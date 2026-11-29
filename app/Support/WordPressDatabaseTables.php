@@ -674,9 +674,10 @@ class WordPressDatabaseTables
      */
     public function listColumns(string $schema, string $table): array
     {
-        return collect($this->columns($schema, $table))
+        // 並びは、一覧表の列の共通のルール（左端に ID・名前、右端に作成日・更新日・同期日。D-139-01）
+        return ListColumns::order(collect($this->columns($schema, $table))
             ->reject(fn ($column) => in_array($column['type'], ['mediumtext', 'longtext', 'json'], true) || str_contains($column['type'], 'blob'))
-            ->pluck('name')->values()->all();
+            ->pluck('name')->values()->all(), $this->primaryKey($schema, $table));
     }
 
     /**

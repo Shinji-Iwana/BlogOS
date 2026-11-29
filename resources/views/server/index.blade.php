@@ -97,11 +97,11 @@
         @include('partials.history-count', ['paginator' => $backupPage])
         <div style="overflow-x:auto;">
             <table class="data">
-                <thead><tr><th>作った日時</th><th>状態</th><th>ファイル（押すとダウンロード）</th><th>合計</th></tr></thead>
+                {{-- 列の並び：作った日時（作成日に当たる）は右端（D-139-01） --}}
+                <thead><tr><th>状態</th><th>ファイル（押すとダウンロード）</th><th>合計</th><th>作った日時</th></tr></thead>
                 <tbody>
                     @foreach ($backupPage as $backup)
                         <tr>
-                            <td style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($backup->finished_at ?? $backup->started_at, 'Y-m-d H:i') }}</td>
                             <td style="white-space:nowrap;">
                                 <span class="{{ [\App\Models\Backup::FAILED => 'text-error', \App\Models\Backup::RUNNING => 'text-warn'][$backup->status] ?? '' }}">{{ $backup->statusLabel() }}</span>
                                 @if ($backup->status === \App\Models\Backup::SUCCEEDED)
@@ -125,6 +125,7 @@
                                 @endif
                             </td>
                             <td class="cell-num" style="white-space:nowrap;">{{ $backup->total_bytes !== null ? $size($backup->total_bytes) : '-' }}</td>
+                            <td style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($backup->finished_at ?? $backup->started_at, 'Y-m-d H:i') }}</td>
                         </tr>
                     @endforeach
                 </tbody>

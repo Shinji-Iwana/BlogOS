@@ -31,8 +31,8 @@ class WordPressApiListTest extends TestCase
             ->assertSee('<select name="orderby" id="api-orderby">', false)
             ->assertSee('条件に合う全ての件数')
             ->getContent();
-        // 列：ID・status・名前・タイトル・mime_type
-        $this->assertMatchesRegularExpression('/<thead>\s*<tr>\s*<th[^>]*>ID<\/th>\s*<th[^>]*>status<\/th>\s*<th[^>]*>名前・タイトル<\/th>\s*<th[^>]*>mime_type<\/th>/u', $html);
+        // 列：ID・名前・タイトル・status・mime_type（左端に ID・名前。D-139-01）
+        $this->assertMatchesRegularExpression('/<thead>\s*<tr>\s*<th[^>]*>ID<\/th>\s*<th[^>]*>名前・タイトル<\/th>\s*<th[^>]*>status<\/th>\s*<th[^>]*>mime_type<\/th>/u', $html);
 
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'orderby=id') && str_contains($request->url(), 'order=asc'));
     }
@@ -72,8 +72,8 @@ class WordPressApiListTest extends TestCase
             ->assertDontSee(route('wp-api.resources.show', ['search', 3]), false)
             ->assertSee('<a href="https://blog.example.test/cors.html" target="_blank" rel="noopener">', false)
             ->getContent();
-        // 列：ID・type・subtype・名前・タイトル・url
-        $this->assertMatchesRegularExpression('/<thead>\s*<tr>\s*<th[^>]*>ID<\/th>\s*<th[^>]*>type<\/th>\s*<th[^>]*>subtype<\/th>\s*<th[^>]*>名前・タイトル<\/th>\s*<th[^>]*>url<\/th>/u', $html);
+        // 列：ID・名前・タイトル・type・subtype・url（左端に ID・名前。D-139-01）
+        $this->assertMatchesRegularExpression('/<thead>\s*<tr>\s*<th[^>]*>ID<\/th>\s*<th[^>]*>名前・タイトル<\/th>\s*<th[^>]*>type<\/th>\s*<th[^>]*>subtype<\/th>\s*<th[^>]*>url<\/th>/u', $html);
 
         // ほかと同じく、指定したページを1回だけ取得する（初めは20件）
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/wp/v2/search?') && str_contains($request->url(), 'search=CORS') && str_contains($request->url(), 'type=post') && str_contains($request->url(), 'per_page=20'));

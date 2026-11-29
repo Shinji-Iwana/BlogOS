@@ -118,20 +118,20 @@
                     <thead>
                         <tr>
                             <th><input type="checkbox" onclick="document.querySelectorAll('.material-check').forEach(c => c.checked = this.checked)"></th>
-                            <th>種類</th><th>名前</th><th>版・出版日</th><th>カテゴリ・分野の語句</th><th>レベル・向いている場面</th><th>状態</th><th>記事で紹介に使えるか</th><th>使っている記事</th><th title="GA4 の離脱クリックのうち、この教材のリンクと決められたもの（購入された数ではありません）">リンクのクリック（28日・90日）</th><th>AIで調べた日</th>
+                            <th>名前</th><th>種類</th><th>版・出版日</th><th>カテゴリ・分野の語句</th><th>レベル・向いている場面</th><th>状態</th><th>記事で紹介に使えるか</th><th>使っている記事</th><th title="GA4 の離脱クリックのうち、この教材のリンクと決められたもの（購入された数ではありません）">リンクのクリック（28日・90日）</th><th>AIで調べた日</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($materials as $material)
                             <tr>
                                 <td><input type="checkbox" class="material-check" name="selected[]" value="{{ $material->id }}" @checked($material->researched_at === null)></td>
-                                <td>{{ $material->kind->label() }}</td>
                                 <td>
                                     <a href="{{ route('materials.edit', ['id' => $material->id]) }}">{{ $material->name }}</a>
                                     @if ($material->successors->isNotEmpty())<br><span class="text-warn">新しい版：{{ $material->successors->pluck('name')->implode('、') }}</span>@endif
                                     @if ($material->previous)<br><span class="text-muted">前の版：{{ $material->previous->name }}</span>@endif
                                     @if ($programProblems[$material->id] ?? [])<br><span class="text-error">提携中でないリンク：{{ implode('／', $programProblems[$material->id]) }}</span>@endif
                                 </td>
+                                <td>{{ $material->kind->label() }}</td>
                                 <td>{{ $material->edition }} {{ $material->published_on?->format('Y-m-d') }}</td>
                                 <td style="max-width:260px;">
                                     {{ $material->categories->pluck('name')->implode('、') }}

@@ -677,14 +677,15 @@
     @include('partials.history-count', ['paginator' => $historiesPage])
     <div style="overflow-x:auto;">
         <table class="data">
-            <thead><tr><th>日時</th><th>項目</th><th>変更前</th><th>変更後</th></tr></thead>
+            {{-- 列の並び：変わった日時（更新日に当たる）は右端（D-139-01） --}}
+            <thead><tr><th>項目</th><th>変更前</th><th>変更後</th><th>日時</th></tr></thead>
             <tbody>
                 @forelse ($historiesPage as $history)
                     <tr>
-                        <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                         <td>{{ $history->field }}</td>
                         <td>{{ \Illuminate\Support\Str::limit((string) \App\Support\DisplayTime::value($history->field, $history->old_value), 200) }}</td>
                         <td>{{ \Illuminate\Support\Str::limit((string) \App\Support\DisplayTime::value($history->field, $history->new_value), 200) }}</td>
+                        <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="4">ありません。</td></tr>

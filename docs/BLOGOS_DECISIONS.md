@@ -2165,6 +2165,19 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 取り込んだWordPressのデータの画面（/wordpress/records/…）などの、/database/ の外へは移らない。
 * テスト：tests/Feature/BlogOsDbTest.php（一時的な WordPress の DB を作り、投稿の詳細の3つのリンク・編集案のカテゴリの一覧・反映記録と同期の問題の種類ごとの行き先・行がないもの・0・WordPress の DB が見えないブログ）。
 
+### 項目139：一覧表の列の並び（全画面の見直し。2026-11-29）
+
+**D-139-01 一覧表は、左端に「ID」「名前」、右端に「作成日」「更新日」「同期日」の順に並べる（共通のルール）**
+* 一覧表の列の並びが、画面によってばらばらだった（例：DB確認の一覧は DB の列の順のため、作成日・更新日・同期日が途中に出て、名前が後ろにある。教材の画面は「種類」の後に「名前」、ブログ情報の同期履歴は「変更日時」が左端。利用者の指摘）。
+* 全画面の一覧表（見出しのある表）を、描いた画面から全て拾って調べた（442 個の表。確認画面 list-columns）。
+* 意味が同じなら、見出しの言葉が違っても同じに扱う（利用者の判断）：名前には、タイトル（title・タイトル・名前・タイトル・title_raw）も含める。slug・ユーザー名は含めない。更新日には、変更日時（changed_at）と、WordPress 側の更新日時（wordpress_modified など）も含める。同期日には、fetched_at（Google・PageSpeed などから取得した日時）も含める。WordPress 側の作成日時（wordpress_date など）は、聞いていないため含めていない。
+* 直したもの：
+  * DB の列の名前で並べる一覧（BlogOS の DB のテーブルの一覧、WordPress の DB のテーブルの一覧、取り込んだWordPressのデータの一覧）：共通の部品 App\Support\ListColumns で並べる（DatabaseTables::listColumns・WordPressDatabaseTables::listColumns・WordPressRecordController）。
+  * 画面ごとに見出しを書く一覧：ブログ情報の同期履歴（2つの表。変更日時を右端へ）、記事の詳細の管理情報の変更履歴（日時を右端へ）、XServer情報のバックアップ（作った日時を右端へ）、教材一覧・検知した教材・教材の案（名前を種類の前へ）、WordPress API情報の一覧とサイト内検索（名前・タイトルを ID の次へ。ApiInspectionService::COLUMNS）。
+* 選ぶためのチェックボックスの列と、操作のリンクだけの列は、今の位置のまま（チェックボックスは左端、操作は右端）。
+* 決まりは BLOGOS_UI 3-7。
+* テスト：tests/Unit/ListColumnsTest.php（並べ方）と、全てのテスト。
+
 
 
 | 事項 | 決める時期 |

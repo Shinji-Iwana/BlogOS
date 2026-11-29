@@ -279,9 +279,10 @@ class DatabaseTables
      */
     public static function listColumns(string $table): array
     {
-        return collect(self::columns($table))
+        // 並びは、一覧表の列の共通のルール（左端に ID・名前、右端に作成日・更新日・同期日。D-139-01）
+        return ListColumns::order(collect(self::columns($table))
             ->reject(fn ($column) => preg_match('/text|json|blob/i', (string) $column['type_name']))
-            ->pluck('name')->values()->all();
+            ->pluck('name')->values()->all(), self::primaryKey($table));
     }
 
     /**

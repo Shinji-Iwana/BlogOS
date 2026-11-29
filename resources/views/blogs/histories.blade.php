@@ -21,14 +21,14 @@
             <table class="data">
                 <thead>
                     <tr>
-                        <th>変更日時</th><th>ブログ</th><th>項目</th><th>変更前</th><th>変更後</th>
-                        <th>変更元</th><th>利用者</th><th>変更のまとまり</th>
+                        {{-- 列の並び：変更日時（更新日に当たる）は右端（D-139-01） --}}
+                        <th>ブログ</th><th>項目</th><th>変更前</th><th>変更後</th>
+                        <th>変更元</th><th>利用者</th><th>変更のまとまり</th><th>変更日時</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($histories as $history)
                         <tr>
-                            <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                             <td>{{ $history->blog?->display_name }}</td>
                             <td>{{ $history->field }}</td>
                             <td>{{ \App\Support\UrlLink::html(\App\Support\DisplayTime::value($history->field, $history->old_value)) }}</td>
@@ -36,6 +36,7 @@
                             <td>{{ $history->source->value }}</td>
                             <td>{{ $history->user?->name }}</td>
                             <td><small>{{ $history->change_set_id }}</small></td>
+                            <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="8">記録はありません。</td></tr>
@@ -53,14 +54,14 @@
             <table class="data">
                 <thead>
                     <tr>
-                        <th>変更日時</th><th>ブログ</th><th>キー</th><th>項目</th><th>変更前</th><th>変更後</th>
-                        <th>変更元</th><th>変更のまとまり</th>
+                        {{-- 列の並び：変更日時（更新日に当たる）は右端（D-139-01） --}}
+                        <th>ブログ</th><th>キー</th><th>項目</th><th>変更前</th><th>変更後</th>
+                        <th>変更元</th><th>変更のまとまり</th><th>変更日時</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($settingHistories as $history)
                         <tr>
-                            <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                             <td>{{ $history->blog?->display_name }}</td>
                             <td>{{ $history->setting?->key }}</td>
                             <td>{{ $history->field }}</td>
@@ -68,6 +69,7 @@
                             <td>{{ \App\Support\UrlLink::html(\App\Support\DisplayTime::value($history->field, $history->new_value)) }}</td>
                             <td>{{ $history->source->value }}</td>
                             <td><small>{{ $history->change_set_id }}</small></td>
+                            <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="8">記録はありません。</td></tr>

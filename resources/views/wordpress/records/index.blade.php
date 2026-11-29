@@ -30,18 +30,22 @@
         <table class="data">
             <thead>
                 <tr>
+                    {{-- 列の並び：左端に id・名前、右端に作成日・更新日・同期日（D-139-01）。「WordPress側で削除」は右端の日時の前 --}}
                     <th>id</th>
-                    @foreach ($definition['columns'] as $column)
+                    @foreach ($columns as $column)
                         <th>{{ $column }}</th>
                     @endforeach
                     <th>WordPress側で削除</th>
+                    @foreach ($rightColumns as $column)
+                        <th>{{ $column }}</th>
+                    @endforeach
                 </tr>
             </thead>
             <tbody>
                 @forelse ($records as $record)
                     <tr>
                         <td><a href="{{ route('wordpress.records.show', ['table' => $table, 'id' => $record->id]) }}">{{ $record->id }}</a></td>
-                        @foreach ($definition['columns'] as $column)
+                        @foreach ($columns as $column)
                             {{-- URL の値は、別のタブで開くリンク（D-113-01） --}}
                             <td>{{ \App\Support\UrlLink::html($column === 'slug' ? \App\Support\Slug::display($record->getRawOriginal($column)) : $record->getRawOriginal($column), 80) }}</td>
                         @endforeach
@@ -50,6 +54,9 @@
                                 <strong class="text-error">{{ \App\Support\DisplayTime::format($record->wordpress_deleted_at) }}</strong>
                             @endif
                         </td>
+                        @foreach ($rightColumns as $column)
+                            <td>{{ $record->getRawOriginal($column) }}</td>
+                        @endforeach
                     </tr>
                 @empty
                     <tr>

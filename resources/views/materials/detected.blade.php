@@ -36,18 +36,11 @@
             @include('partials.history-count', ['paginator' => $detectedPage, 'order' => '見つけた順'])
             <div style="overflow-x:auto;">
                 <table class="data">
-                    <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.detected-check:not(:disabled)').forEach(c => c.checked = this.checked)" checked></th><th>種類</th><th>名前</th><th>リンク</th><th>使っている記事</th></tr></thead>
+                    <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.detected-check:not(:disabled)').forEach(c => c.checked = this.checked)" checked></th><th>名前</th><th>種類</th><th>リンク</th><th>使っている記事</th></tr></thead>
                     <tbody>
                         @foreach ($detectedPage as $index => $item)
                             <tr @class(['text-dim' => $item['material'] !== null])>
                                 <td><input type="checkbox" class="detected-check" name="selected[]" value="{{ $index }}" @checked($item['material'] === null) @disabled($item['material'] !== null)></td>
-                                <td>
-                                    <select name="items[{{ $index }}][kind]" @disabled($item['material'] !== null)>
-                                        @foreach (\App\Enums\MaterialKind::cases() as $option)
-                                            <option value="{{ $option->value }}" @selected($item['kind'] === $option)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
-                                </td>
                                 <td>
                                     @if ($item['material'])
                                         登録済み：<a href="{{ route('materials.edit', ['id' => $item['material']->id]) }}">{{ $item['material']->name }}</a>
@@ -57,6 +50,13 @@
                                             <br><span class="text-muted">記事での表記：{{ implode('／', array_keys($item['names'])) }}</span>
                                         @endif
                                     @endif
+                                </td>
+                                <td>
+                                    <select name="items[{{ $index }}][kind]" @disabled($item['material'] !== null)>
+                                        @foreach (\App\Enums\MaterialKind::cases() as $option)
+                                            <option value="{{ $option->value }}" @selected($item['kind'] === $option)>{{ $option->label() }}</option>
+                                        @endforeach
+                                    </select>
                                 </td>
                                 <td style="max-width:360px; word-break:break-all; font-size:12px;">
                                     @foreach (['Amazon' => $item['amazon_url'], '楽天' => $item['rakuten_url'], 'リンク' => $item['affiliate_url']] as $label => $url)

@@ -16,6 +16,7 @@ use App\Models\Taxonomy;
 use App\Models\Type;
 use App\Models\WordPressRecord;
 use App\Repositories\BlogRepository;
+use App\Support\ListColumns;
 use App\Support\ListPage;
 use Illuminate\Http\Request;
 
@@ -99,12 +100,19 @@ class WordPressRecordController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
+        // 列の並びは、一覧表の列の共通のルール（左端に id・名前、右端に作成日・更新日・同期日。D-139-01）。
+        // 「WordPress側で削除」は、右端の日時の列の前に置く
+        $ordered = ListColumns::order(['id', ...$definition['columns']], 'id');
+        $right = ListColumns::rightEnd($definition['columns']);
+
         return view('wordpress.records.index', [
-            'table'      => $table,
-            'definition' => $definition,
-            'records'    => $records,
-            'keyword'    => $keyword,
-            'blog'       => $blog,
+            'table'        => $table,
+            'definition'   => $definition,
+            'columns'      => array_values(array_diff($ordered, ['id', ...$right])),
+            'rightColumns' => $right,
+            'records'      => $records,
+            'keyword'      => $keyword,
+            'blog'         => $blog,
         ]);
     }
 

@@ -61,19 +61,20 @@ class ApiInspectionService
     ];
 
     /**
-     * 一覧の表に出す列（順番どおり。id・status・slug・mime_type は折り返さない。D-72-13）
+     * 一覧の表に出す列（順番どおり。id・status・slug・mime_type は折り返さない。D-72-13）。
+     * 並びは、一覧表の列の共通のルール（左端に ID・名前（title：名前・タイトル）。D-139-01）
      */
     public const COLUMNS = [
-        'posts'      => ['id', 'status', 'title'],
-        'pages'      => ['id', 'status', 'slug', 'title'],
-        'categories' => ['id', 'slug', 'title'],
-        'tags'       => ['id', 'slug', 'title'],
-        'users'      => ['id', 'slug', 'title'],
-        'media'      => ['id', 'status', 'title', 'mime_type'],
-        'statuses'   => ['id', 'slug', 'title'],
-        'types'      => ['id', 'slug', 'title'],
-        'taxonomies' => ['id', 'slug', 'title'],
-        'search'     => ['id', 'type', 'subtype', 'title', 'url'],
+        'posts'      => ['id', 'title', 'status'],
+        'pages'      => ['id', 'title', 'status', 'slug'],
+        'categories' => ['id', 'title', 'slug'],
+        'tags'       => ['id', 'title', 'slug'],
+        'users'      => ['id', 'title', 'slug'],
+        'media'      => ['id', 'title', 'status', 'mime_type'],
+        'statuses'   => ['id', 'title', 'slug'],
+        'types'      => ['id', 'title', 'slug'],
+        'taxonomies' => ['id', 'title', 'slug'],
+        'search'     => ['id', 'title', 'type', 'subtype', 'url'],
     ];
 
     /**
