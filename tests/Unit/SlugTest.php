@@ -30,4 +30,21 @@ class SlugTest extends TestCase
         $this->assertFalse(Slug::same('データ', 'データベース'));
         $this->assertFalse(Slug::same(null, ''));
     }
+
+    /**
+     * DB確認の詳細の「（読める形：…）」（D-140-01）：URL 用の文字の値（スラッグ・URL など）だけを、読める形に戻す
+     */
+    public function test_readable_form_for_encoded_values(): void
+    {
+        $this->assertSame('データベース', Slug::readable('%e3%83%87%e3%83%bc%e3%82%bf%e3%83%99%e3%83%bc%e3%82%b9'));
+        $this->assertSame('https://si-note.com/tag/データ', Slug::readable('https://si-note.com/tag/%e3%83%87%e3%83%bc%e3%82%bf'));
+        $this->assertSame('https://twitter.com/intent/tweet?url=https://si-note.com/', Slug::readable('https://twitter.com/intent/tweet?url=https%3A%2F%2Fsi-note.com%2F'));
+        // 戻しても同じ・数値・空・長い文章（300字より長い）・戻すと文字が壊れるものは出さない
+        $this->assertNull(Slug::readable('javascript-basic'));
+        $this->assertNull(Slug::readable('100%'));
+        $this->assertNull(Slug::readable(12));
+        $this->assertNull(Slug::readable(null));
+        $this->assertNull(Slug::readable(str_repeat('a', 300) . '%e3%83%87'));
+        $this->assertNull(Slug::readable('%ff%fe'));
+    }
 }

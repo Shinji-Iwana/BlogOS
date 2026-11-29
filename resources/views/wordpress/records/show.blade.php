@@ -64,8 +64,9 @@
                                 @if (! empty($relationsByColumn[$column]['items']))
                                     （{!! $relationLinks($relationsByColumn[$column]['items']) !!}）
                                 @endif
-                                @if ($column === 'slug' && \App\Support\Slug::display($value) !== $value)
-                                    <br><span class="text-muted">（読める形：{{ \App\Support\Slug::display($value) }}）</span>
+                                {{-- URL 用の文字（%E3… の形）の値（スラッグ・URL など）は、下に「（読める形：…）」を出す（D-140-01） --}}
+                                @if (($readable = \App\Support\Slug::readable($value)) !== null)
+                                    <br><span class="text-muted">（読める形：{{ $readable }}）</span>
                                 @endif
                             @endif
                         </td>
@@ -131,6 +132,10 @@
                                     {{-- つながる先：詳細と同じく、値の横に「（リンク）」で出す。なければ出さない（D-72-15） --}}
                                     @if (! empty($historyLinks[$history->id][$column]))
                                         （{!! $relationLinks($historyLinks[$history->id][$column]) !!}）
+                                    @endif
+                                    {{-- URL 用の文字（%E3… の形）の値（スラッグ・URL など）は、下に「（読める形：…）」を出す（D-140-01） --}}
+                                    @if (($readable = \App\Support\Slug::readable($shown)) !== null)
+                                        <br><span class="text-muted">（読める形：{{ $readable }}）</span>
                                     @endif
                                 </td>
                             </tr>

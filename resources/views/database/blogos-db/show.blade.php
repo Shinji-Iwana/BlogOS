@@ -53,6 +53,10 @@
                             @elseif (($valueLabel = \App\Support\ValueLabels::label(\App\Support\DatabaseColumns::describe($table, $column), $value)) !== null)
                                 （{{ $valueLabel }}）
                             @endif
+                            {{-- URL 用の文字（%E3… の形）の値（スラッグ・URL など）は、下に「（読める形：…）」を出す（D-140-01） --}}
+                            @if (($readable = \App\Support\Slug::readable($shown)) !== null)
+                                <br><span class="text-muted">（読める形：{{ $readable }}）</span>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
@@ -122,6 +126,10 @@
                                             （{!! $relationLinks($historyLinks[$history->id][$column]) !!}）
                                         @elseif (($valueLabel = \App\Support\ValueLabels::label(in_array($column, ['old_value', 'new_value'], true) ? \App\Support\DatabaseColumns::describe($table, (string) $history->field) : \App\Support\DatabaseColumns::describe($historyTable, $column), $value)) !== null)
                                             （{{ $valueLabel }}）
+                                        @endif
+                                        {{-- URL 用の文字（%E3… の形）の値（スラッグ・URL など）は、下に「（読める形：…）」を出す（D-140-01） --}}
+                                        @if (($readable = \App\Support\Slug::readable($shown)) !== null)
+                                            <br><span class="text-muted">（読める形：{{ $readable }}）</span>
                                         @endif
                                     </td>
                                 </tr>

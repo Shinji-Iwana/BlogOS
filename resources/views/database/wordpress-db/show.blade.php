@@ -55,6 +55,10 @@
                             @elseif (isset($valueLabels[$column]))
                                 （{{ $valueLabels[$column] }}）
                             @endif
+                            {{-- URL 用の文字（%E3… の形）の値（スラッグ・URL など）は、下に「（読める形：…）」を出す（D-140-01） --}}
+                            @if (($readable = \App\Support\Slug::readable($shown)) !== null)
+                                <br><span class="text-muted">（読める形：{{ $readable }}）</span>
+                            @endif
                         </td>
                     </tr>
                 @endforeach

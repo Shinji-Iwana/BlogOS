@@ -314,6 +314,25 @@ class BlogOsDbTest extends TestCase
     }
 
     /**
+     * URL 用の文字（%E3… の形）の値（スラッグ・URL など）は、詳細の値の下に「（読める形：…）」を出す（D-140-01）
+     */
+    public function test_encoded_values_show_readable_form(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $post = \App\Models\Post::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'title_raw' => 'データベースとは', 'status' => 'publish', 'slug' => '%e3%83%87%e3%83%bc%e3%82%bf', 'link' => 'https://blog.example.test/%e3%83%87%e3%83%bc%e3%82%bf.html']);
+
+        $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+            ->assertSeeInOrder(['slug', '%e3%83%87%e3%83%bc%e3%82%bf', '（読める形：データ）'], false)
+            ->assertSee('（読める形：https://blog.example.test/データ.html）', false)
+            // 読める形に戻しても同じ値には出さない
+            ->assertDontSee('（読める形：publish）', false);
+        $this->get(route('wordpress.records.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+            ->assertSee('（読める形：データ）', false)
+            ->assertSee('（読める形：https://blog.example.test/データ.html）', false);
+    }
+
+    /**
      * WordPress 側の値（wordpress_id など）は、値の横に、WordPress の DB のその行への「（名前 #ID）」のリンクを出す（D-138-01）。
      * WordPress の DB は、行のブログの DB（options の home がブログの URL と同じもの）。見えないとき・値が 0 のときは、リンクを出さない
      */

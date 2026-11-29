@@ -2178,6 +2178,19 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 決まりは BLOGOS_UI 3-7。
 * テスト：tests/Unit/ListColumnsTest.php（並べ方）と、全てのテスト。
 
+### 項目140：DB確認の詳細の、URL 用の文字の値の読める形（全画面の見直し。2026-11-29）
+
+**D-140-01 URL 用の文字（%E3… の形）で入っている値は、詳細の値の下に「（読める形：…）」を出す**
+* 投稿の slug は、取り込んだWordPressのデータの詳細（/wordpress/records/posts/{id}）には「（読める形：…）」があり、BlogOS の DB の詳細（/database/blogos-db/posts/{id}）にはなかった（確認画面 mock-db-overlap。利用者の指摘）。BlogOS の DB の詳細にも出す（利用者の判断）。
+* slug のほかにも、URL 用の文字で入っている値を、全ての列から調べた（このパソコンと本番の DB を読むだけで調べた。2026-11-29）：
+  * BlogOS の DB：投稿・メディア・タグの slug、メディア・タグの link（URL）、GA4 の外へのクリックの link_url（URL の中の URL）。編集案の slug（このパソコンの古い記録。本番は読める形で入っている）
+  * WordPress の DB：投稿の post_name（スラッグ）・guid（URL）、項目（wp_terms）の slug
+  * AI の入出力・本文などの長い文章の中にも出てくるが、文章の中の一部のため対象にしない
+* 列を決めず、値で決める：値が URL 用の文字を含み、読める形に戻すと違う文字になるものに出す（これから列が増えても同じに出る）。戻すと文字が壊れるもの・300字より長い文章には出さない。
+* 対象の画面：BlogOS の DB のテーブルの詳細、WordPress の DB のテーブルの詳細、取り込んだWordPressのデータの詳細（これまでは slug だけ）。変更履歴の値（変更前・変更後など）にも出す。
+* 部品は App\Support\Slug::readable。決まりは BLOGOS_UI 1-1。
+* テスト：tests/Unit/SlugTest.php（読める形にするもの・しないもの）、tests/Feature/BlogOsDbTest.php（投稿の詳細の slug・link）。
+
 
 
 | 事項 | 決める時期 |
