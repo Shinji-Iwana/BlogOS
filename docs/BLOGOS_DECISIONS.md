@@ -2143,6 +2143,28 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 決まりは DEVELOPMENT_RULES 5-2。
 * テスト：全てのテスト。
 
+### 項目138：BlogOS の DB の詳細の、WordPress 側の値のリンク（全画面の見直し。2026-11-29）
+
+**D-138-01 WordPress 側の値（WordPress の ID）は、WordPress の DB の画面のその行へのリンクにする**
+* BlogOS の DB の詳細で、wordpress_author_id・wordpress_featured_media_id などの WordPress 側の値は、リンクになっていなかった（BlogOS 側の同じものは、対になる author_id・featured_media_id のリンクで開ける。利用者の指摘）。
+* WordPress 側と紐づけるための値のため、押すと WordPress 側のデータ（WordPress の DB の画面。/database/wordpress-db/…）を開くのが、値と動きとして正しい（利用者の判断。BlogOS の行へのリンクにする案・何もしない案もあった）。
+* 対象（BlogOS の DB の全ての列から、WordPress 側の値を持つ列を全て調べた。日時の列と、BlogOS の反映記録の番号 wordpress_push_operation_id は除く）：
+  * 投稿・固定ページ・メディア・カスタム投稿の wordpress_id、wordpress_featured_media_id、wordpress_parent_id（固定ページ・カスタム投稿）、wordpress_post_id（メディアの添付先）→ WordPress の posts の行
+  * 投稿者の wordpress_id、wordpress_author_id → WordPress の users の行
+  * カテゴリ・タグ・カスタムタクソノミーの項目の wordpress_id、wordpress_parent_id（カテゴリ・カスタムタクソノミーの項目）→ WordPress の terms の行（term_id。WordPress の API のカテゴリ・タグの ID と同じ）
+  * 編集案の wordpress_category_ids・wordpress_tag_ids（ID の一覧）→ WordPress の terms の行。これまでは BlogOS のカテゴリ・タグへのリンクだった（D-130-01）が、WordPress 側の値のため、WordPress の DB へ移した。wordpress_featured_media_id・wordpress_parent_id も同じ
+  * 記事のメディアの wordpress_media_id → WordPress の posts の行
+  * 反映記録の wordpress_id、同期の問題の resource_key（ID のとき）→ 行の resource_type（対象の種類）で決める（投稿・固定ページ・メディアは posts、カテゴリ・タグは terms、投稿者は users）。スラッグなど ID でない値は、リンクにしない
+* 形は、ほかのつながる先と同じ「値 （名前 #ID）」（例：「5 （管理人 #5）」。名前は WordPress の DB の行の題名・名前など）。行がなければ「値（記録にない）」でリンクなし。値が 0（なし）のときは出さない。
+* WordPress の DB は、行の blog_id のブログの DB（見える DB のうち、options の home がブログの URL と同じもの。WordPressDatabaseTables::schemaForBlog）。見えないとき（このパソコンなど）は、値だけを出す。
+* 変更履歴の変更前・変更後の値も、変わった項目が WordPress 側の値なら、同じリンクを出す。
+* 列は App\Support\DatabaseTables::WORDPRESS_KEYS に書く。決まりは BLOGOS_UI 1-1。
+
+**D-138-02 BlogOS の DB の画面のパネルの中のリンクは、/database/ の中で移る（D-130-02 を広げる）**
+* D-130-02 では、BlogOS の DB のテーブルの画面の中で移る、としていた。D-138-01 で WordPress の DB の画面へ移るため、/database/ の中（BlogOS の DB と WordPress の DB のテーブルの画面）で移る、に広げた（利用者の判断。D-136・D-137 で、/database/ の中はこの2つの画面だけになった）。
+* 取り込んだWordPressのデータの画面（/wordpress/records/…）などの、/database/ の外へは移らない。
+* テスト：tests/Feature/BlogOsDbTest.php（一時的な WordPress の DB を作り、投稿の詳細の3つのリンク・編集案のカテゴリの一覧・反映記録と同期の問題の種類ごとの行き先・行がないもの・0・WordPress の DB が見えないブログ）。
+
 
 
 | 事項 | 決める時期 |

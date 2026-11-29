@@ -542,6 +542,21 @@ class WordPressDatabaseTables
     }
 
     /**
+     * ブログの WordPress の DB の名前（見える DB のうち、options の home がブログの URL と同じもの。なければ null）。
+     * BlogOS の DB の詳細の、WordPress 側の値（wordpress_id など）から WordPress の DB の画面を開くときに使う（D-138-01）。1回の表示の中で使い回す
+     */
+    public function schemaForBlog(int $blogId): ?string
+    {
+        if (! array_key_exists($blogId, $this->memo['schemaForBlog'] ?? [])) {
+            $server = app(ServerStatusService::class);
+            $this->memo['schemaForBlog'][$blogId] = collect($this->schemas())
+                ->first(fn (string $schema) => $this->prefix($schema) !== null && $server->blogForSchema($schema)?->id === $blogId);
+        }
+
+        return $this->memo['schemaForBlog'][$blogId];
+    }
+
+    /**
      * DB のテーブル名の一覧
      *
      * @return list<string>

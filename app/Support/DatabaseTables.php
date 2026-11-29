@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * BlogOS の DB のテーブル（DB確認画面の全テーブルの一覧・詳細。D-80）。
  *
  * テーブルの日本語名・秘密の値の列・変更履歴のテーブルを持ち、列・主キー・外部キーは DB から読む。
- * 取り込んだ WordPress のデータの11テーブルは、その画面（WordPressRecordController）の名前を使う。画面のパネルの中のリンクは、11テーブルの行も、この画面（BlogOS の DB のテーブルの一覧・詳細）へ移る（D-130-02）。
+ * 取り込んだ WordPress のデータの11テーブルは、その画面（WordPressRecordController）の名前を使う。画面のパネルの中のリンクは、11テーブルの行も、この画面（BlogOS の DB のテーブルの一覧・詳細）へ移る（D-130-02）。WordPress 側の値は、WordPress の DB の画面へ移る（/database/ の中で移る。D-138）。
  * テーブルを足したときは、LABELS に日本語名を足す（ない名前はテーブル名だけで出す）。
  */
 class DatabaseTables
@@ -172,7 +172,6 @@ class DatabaseTables
         'custom_terms'           => ['taxonomy' => ['taxonomies', 'slug', false]],
         'types'                  => ['taxonomies' => ['taxonomies', 'slug', true]],
         'taxonomies'             => ['types' => ['types', 'slug', true]],
-        'article_drafts'         => ['wordpress_category_ids' => ['categories', 'wordpress_id', true], 'wordpress_tag_ids' => ['tags', 'wordpress_id', true]],
         'topic_suggestions'      => ['material_ids' => ['materials', 'id', true], 'link_post_ids' => ['posts', 'id', true]],
         'blog_histories'         => ['sync_run_id' => ['sync_runs', 'id', false]],
         'blog_setting_histories' => ['sync_run_id' => ['sync_runs', 'id', false]],
@@ -180,6 +179,35 @@ class DatabaseTables
         'ai_price_changes'       => ['price_key' => ['ai_prices', 'price_key', false]],
         'ai_generations'         => ['model' => ['ai_prices', 'price_key', false]],
         'ai_batches'             => ['model' => ['ai_prices', 'price_key', false]],
+    ];
+
+    /**
+     * WordPress 側の値（WordPress の ID）を持つ列（D-138-01）。詳細の値の横に、WordPress の DB のその行への「（名前 #ID）」のリンクを出す（WordPress の DB の画面。/database/ の中で移る）。
+     * テーブル => [列 => WordPress の本体のテーブル（posts：投稿・固定ページ・メディアなど、users：ユーザー、terms：カテゴリ・タグなど）、
+     * または「resource_type」（行の resource_type の値で決める）]。末尾が「[]」のものは、値が ID の一覧（JSON）。
+     * WordPress の DB は、行の blog_id のブログの DB（WordPressDatabaseTables::schemaForBlog）。見えなければ、リンクを出さない。値が 0 のものは「なし」のため出さない
+     */
+    protected const WORDPRESS_KEYS = [
+        'posts'                     => ['wordpress_id' => 'posts', 'wordpress_author_id' => 'users', 'wordpress_featured_media_id' => 'posts'],
+        'pages'                     => ['wordpress_id' => 'posts', 'wordpress_author_id' => 'users', 'wordpress_featured_media_id' => 'posts', 'wordpress_parent_id' => 'posts'],
+        'media'                     => ['wordpress_id' => 'posts', 'wordpress_author_id' => 'users', 'wordpress_post_id' => 'posts'],
+        'custom_contents'           => ['wordpress_id' => 'posts', 'wordpress_author_id' => 'users', 'wordpress_featured_media_id' => 'posts', 'wordpress_parent_id' => 'posts'],
+        'categories'                => ['wordpress_id' => 'terms', 'wordpress_parent_id' => 'terms'],
+        'tags'                      => ['wordpress_id' => 'terms'],
+        'custom_terms'              => ['wordpress_id' => 'terms', 'wordpress_parent_id' => 'terms'],
+        'authors'                   => ['wordpress_id' => 'users'],
+        'article_drafts'            => ['wordpress_category_ids' => 'terms[]', 'wordpress_tag_ids' => 'terms[]', 'wordpress_featured_media_id' => 'posts', 'wordpress_parent_id' => 'posts'],
+        'article_media'             => ['wordpress_media_id' => 'posts'],
+        'wordpress_push_operations' => ['wordpress_id' => 'resource_type'],
+        'sync_issues'               => ['resource_key' => 'resource_type'],
+    ];
+
+    /**
+     * resource_type の値から、WordPress の本体のテーブル（反映記録は post・category など、同期の問題は posts・categories など）
+     */
+    protected const WORDPRESS_RESOURCES = [
+        'post' => 'posts', 'page' => 'posts', 'media' => 'posts', 'category' => 'terms', 'tag' => 'terms',
+        'posts' => 'posts', 'pages' => 'posts', 'custom_contents' => 'posts', 'categories' => 'terms', 'tags' => 'terms', 'custom_terms' => 'terms', 'authors' => 'users',
     ];
 
     /** @var array<string, mixed> DB から読んだテーブルの構造を使い回す（構造は migrate のときだけ変わる） */
@@ -337,7 +365,7 @@ class DatabaseTables
     /**
      * 一覧の画面の URL（BlogOS の DB のテーブルの一覧）。
      * 取り込んだ WordPress のデータの11テーブルも、こちらの画面にする：BlogOS の DB のテーブルの画面のパネルの中のリンクは、
-     * BlogOS の DB のテーブルの画面の中で移る（取り込んだWordPressのデータの画面へは移らない。D-130-02）
+     * BlogOS の DB のテーブルの画面の中で移る（取り込んだWordPressのデータの画面へは移らない。D-130-02。WordPress 側の値は WordPress の DB の画面へ。D-138-01）
      */
     public static function listUrl(string $table, array $query = []): string
     {
@@ -386,13 +414,51 @@ class DatabaseTables
     }
 
     /**
-     * ほかのテーブルの行を指している列（列 => つながる先のテーブル）：外部キーと、外部キーの定義のない列（LOGICAL_KEYS。D-130-01）
+     * ほかのテーブルの行を指している列（列 => つながる先のテーブル）：外部キーと、外部キーの定義のない列（LOGICAL_KEYS。D-130-01）と、
+     * WordPress 側の値の列（WORDPRESS_KEYS。つながる先は「wordpress:本体のテーブル」。D-138-01）
      *
      * @return array<string, string>
      */
     public static function relationColumns(string $table): array
     {
-        return self::foreignKeys($table) + array_map(fn ($key) => $key[0], self::LOGICAL_KEYS[$table] ?? []);
+        return self::foreignKeys($table)
+            + array_map(fn ($key) => $key[0], self::LOGICAL_KEYS[$table] ?? [])
+            + array_map(fn ($core) => 'wordpress:' . rtrim($core, '[]'), self::WORDPRESS_KEYS[$table] ?? []);
+    }
+
+    /**
+     * WordPress 側の値の、WordPress の DB のその行へのリンク（D-138-01）。「名前 #ID」（行がなければ「ID（記録にない）」）。
+     * WordPress の DB が見えない・値が空や 0 のときは []（値だけを出す）
+     *
+     * @return list<array{text: string, url: string|null}>
+     */
+    protected static function wordpressLinks(string $table, string $column, mixed $value, array $row): array
+    {
+        $core = self::WORDPRESS_KEYS[$table][$column];
+        if ($core === 'resource_type') {
+            $core = self::WORDPRESS_RESOURCES[(string) ($row['resource_type'] ?? '')] ?? null;
+        }
+        if ($core === null || ! isset($row['blog_id'])) {
+            return [];
+        }
+        $many = str_ends_with($core, '[]');
+        $core = rtrim($core, '[]');
+        $values = $many ? (array) (json_decode((string) $value, true) ?? []) : [$value];
+        $values = array_values(array_filter($values, fn ($item) => is_scalar($item) && preg_match('/^[1-9][0-9]*$/', (string) $item)));
+        if ($values === []) {
+            return [];
+        }
+
+        $wordpress = app(WordPressDatabaseTables::class);
+        if (($schema = $wordpress->schemaForBlog((int) $row['blog_id'])) === null) {
+            return [];
+        }
+        $wpTable = $wordpress->tableName($schema, $core);
+        if (! $wordpress->exists($schema, $wpTable)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(fn ($item) => $wordpress->link($schema, $wpTable, $item), $values)));
     }
 
     /**
@@ -406,6 +472,9 @@ class DatabaseTables
     {
         if (isset(self::foreignKeys($table)[$column])) {
             return array_values(array_filter([self::link(self::foreignKeys($table)[$column], $value)]));
+        }
+        if (isset(self::WORDPRESS_KEYS[$table][$column])) {
+            return self::wordpressLinks($table, $column, $value, $row);
         }
         if (! isset(self::LOGICAL_KEYS[$table][$column])) {
             return [];

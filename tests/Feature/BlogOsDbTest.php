@@ -312,4 +312,63 @@ class BlogOsDbTest extends TestCase
 
         $this->assertSame([], $missing, '詳細を開けないテーブル（主キーが1列でない）があります。主キーを1列にしてください。');
     }
+
+    /**
+     * WordPress 側の値（wordpress_id など）は、値の横に、WordPress の DB のその行への「（名前 #ID）」のリンクを出す（D-138-01）。
+     * WordPress の DB は、行のブログの DB（options の home がブログの URL と同じもの）。見えないとき・値が 0 のときは、リンクを出さない
+     */
+    public function test_wordpress_values_link_to_wordpress_db(): void
+    {
+        // 決めた列は、全て DB にある
+        $keys = (new \ReflectionClassConstant(DatabaseTables::class, 'WORDPRESS_KEYS'))->getValue();
+        foreach ($keys as $table => $columns) {
+            foreach (array_keys($columns) as $column) {
+                $this->assertTrue(DatabaseTables::hasColumn($table, $column), "{$table}.{$column}");
+            }
+        }
+
+        $s = 'blogos_testing_wplinks';
+        try {
+            DB::statement("create database if not exists `{$s}`");
+        } catch (\Throwable) {
+            $this->markTestSkipped('テスト用の DB を作れない');
+        }
+        try {
+            DB::statement("create table `{$s}`.`wp_options` (option_id bigint unsigned primary key auto_increment, option_name varchar(191), option_value longtext, autoload varchar(20))");
+            DB::statement("create table `{$s}`.`wp_users` (ID bigint unsigned primary key, user_login varchar(60), display_name varchar(250))");
+            DB::statement("create table `{$s}`.`wp_posts` (ID bigint unsigned primary key, post_author bigint unsigned, post_title text, post_type varchar(20), post_parent bigint unsigned)");
+            DB::statement("create table `{$s}`.`wp_terms` (term_id bigint unsigned primary key, name varchar(200), slug varchar(200), term_group bigint)");
+            DB::table("{$s}.wp_options")->insert(['option_name' => 'home', 'option_value' => 'https://blog.example.test', 'autoload' => 'yes']);
+            DB::table("{$s}.wp_users")->insert(['ID' => 5, 'user_login' => 'admin', 'display_name' => '管理人']);
+            DB::table("{$s}.wp_posts")->insert([
+                ['ID' => 100, 'post_author' => 5, 'post_title' => 'はじめての記事', 'post_type' => 'post', 'post_parent' => 0],
+                ['ID' => 903, 'post_author' => 5, 'post_title' => 'アイキャッチ', 'post_type' => 'attachment', 'post_parent' => 100],
+            ]);
+            DB::table("{$s}.wp_terms")->insert([['term_id' => 3, 'name' => 'JavaScript', 'slug' => 'js', 'term_group' => 0], ['term_id' => 7, 'name' => 'DOM', 'slug' => 'dom', 'term_group' => 0]]);
+
+            $this->actingAs(User::factory()->create());
+            $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+            $post = \App\Models\Post::create(['blog_id' => $blog->id, 'wordpress_id' => 100, 'title_raw' => 'はじめての記事', 'status' => 'publish', 'link' => 'https://blog.example.test/1.html', 'wordpress_author_id' => 5, 'wordpress_featured_media_id' => 903]);
+            $wpShow = fn (string $table, int $id) => route('database.wordpress-db.show', ['schema' => $s, 'table' => $table, 'id' => $id]);
+
+            // 投稿の詳細：wordpress_id・wordpress_author_id・wordpress_featured_media_id の横に、WordPress の DB の行へのリンク
+            $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+                ->assertSeeInOrder(['wordpress_id', '100', '（<a href="' . $wpShow('wp_posts', 100) . '">はじめての記事 #100</a>）'], false)
+                ->assertSeeInOrder(['wordpress_author_id', '5', '（<a href="' . $wpShow('wp_users', 5) . '">管理人 #5</a>）'], false)
+                ->assertSeeInOrder(['wordpress_featured_media_id', '903', '（<a href="' . $wpShow('wp_posts', 903) . '">アイキャッチ #903</a>）'], false);
+
+            // 一覧の値（編集案のカテゴリ）・種類で決まる値（反映記録・同期の問題）・行がないもの・0・WordPress の DB が見えないブログ
+            $row = ['blog_id' => $blog->id];
+            $this->assertSame([['text' => 'JavaScript #3', 'url' => $wpShow('wp_terms', 3)], ['text' => 'DOM #7', 'url' => $wpShow('wp_terms', 7)]], DatabaseTables::linksFor('article_drafts', 'wordpress_category_ids', '[3,7]', $row));
+            $this->assertSame([['text' => 'アイキャッチ #903', 'url' => $wpShow('wp_posts', 903)]], DatabaseTables::linksFor('wordpress_push_operations', 'wordpress_id', 903, $row + ['resource_type' => 'media']));
+            $this->assertSame([['text' => 'JavaScript #3', 'url' => $wpShow('wp_terms', 3)]], DatabaseTables::linksFor('sync_issues', 'resource_key', '3', $row + ['resource_type' => 'categories']));
+            $this->assertSame([], DatabaseTables::linksFor('sync_issues', 'resource_key', 'some-slug', $row + ['resource_type' => 'statuses']));
+            $this->assertSame([['text' => '999（記録にない）', 'url' => null]], DatabaseTables::linksFor('media', 'wordpress_post_id', 999, $row));
+            $this->assertSame([], DatabaseTables::linksFor('media', 'wordpress_post_id', 0, $row));
+            $other = Blog::create(['home' => 'https://other.example.test', 'display_name' => 'Other Blog']);
+            $this->assertSame([], DatabaseTables::linksFor('posts', 'wordpress_id', 100, ['blog_id' => $other->id]));
+        } finally {
+            DB::statement("drop database if exists `{$s}`");
+        }
+    }
 }
