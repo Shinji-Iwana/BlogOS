@@ -68,7 +68,7 @@ class DatabaseTablesTest extends TestCase
             ->assertSee('（<a href="' . route('database.tables.show', ['table' => 'blogs', 'id' => $blog->id]) . '">Example Blog #' . $blog->id . '</a>）', false)
             ->assertSee('（<a href="' . route('database.tables.show', ['table' => 'users', 'id' => $user->id]) . '">管理者 #' . $user->id . '</a>）', false)
             ->assertSeeInOrder(['<h2>関連', '同期の対象ごとの結果（sync_run_resources）', 'sync_run_id', '>1</a>'], false)
-            ->assertDontSee('<h2>変更履歴', false);
+            ->assertDontSee('<span class="panel-title-text">変更履歴</span>', false);
 
         // 関連の件数から開く一覧は、その行に絞る
         $this->get(route('database.tables.index', ['table' => 'sync_run_resources', 'column' => 'sync_run_id', 'value' => $old]))->assertOk()
@@ -114,10 +114,36 @@ class DatabaseTablesTest extends TestCase
 
         // 変更履歴のパネル（履歴のテーブルは、関連のパネルには出さない）
         $this->get(route('database.tables.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()
-            ->assertSeeInOrder(['<h2>変更履歴</h2>', '旧名'], false)
-            // アコーディオンの題名の項目は「 / 」でつなぐ（D-114-01）
-            ->assertSee(' / blogos_manual / display_name</summary>', false)
+            ->assertSeeInOrder(['<span class="panel-title-text">変更履歴</span>', '旧名'], false)
+            // アコーディオンの題名の項目は「 / 」でつなぐ（D-114-01）。変更の元は日本語の名前（D-134-03）
+            ->assertSee(' / BlogOS の画面での手動の編集 / display_name</summary>', false)
             ->assertDontSee('ブログの変更履歴（blog_histories）');
+    }
+
+    /**
+     * 取り込んだ WordPress のデータの11テーブルの詳細にも変更履歴パネルを出し、関連パネルには変更履歴の行を出さない（D-134-01）。
+     * 題名の右端の DB のアイコンは、このレコードに絞った変更履歴一覧を開く（D-134-02）。アコーディオンを開くと、変更履歴の全ての項目を出す
+     */
+    public function test_history_panel_with_db_icon(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $post = \App\Models\Post::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'title_raw' => 'はじめての記事', 'status' => 'publish', 'link' => 'https://blog.example.test/1.html']);
+        DB::table('post_histories')->insert(['post_id' => $post->id, 'blog_id' => $blog->id, 'change_set_id' => 'set-1', 'field' => 'title_raw', 'old_value' => '古い題名', 'new_value' => 'はじめての記事', 'source' => 'wp_sync', 'changed_at' => now()]);
+        $listUrl = route('database.tables.index', ['table' => 'post_histories', 'column' => 'post_id', 'value' => $post->id]);
+
+        $this->get(route('database.tables.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+            ->assertSeeInOrder(['<span class="panel-title-text">変更履歴</span>', 'href="' . e($listUrl) . '"', 'title="DB（変更履歴一覧）"', '表示件数：1件'], false)
+            ->assertSee(' / 同期で取り込んだ WordPress 側の変更 / title_raw</summary>', false)
+            ->assertSeeInOrder(['change_set_id', 'set-1', 'field', 'title_raw', 'old_value', '古い題名', 'new_value', 'source', 'wp_sync', 'changed_at'], false)
+            ->assertDontSee('（post_histories）');
+
+        // DB のアイコンで開く一覧は、その投稿の変更履歴に絞る
+        $this->get($listUrl)->assertOk()->assertSee('post_id が ' . $post->id . ' の行');
+
+        // 履歴のテーブルのない詳細には、変更履歴パネルも DB のアイコンも出さない
+        $this->get(route('database.tables.show', ['table' => 'users', 'id' => auth()->id()]))->assertOk()
+            ->assertDontSee('DB（変更履歴一覧）');
     }
 
     /**

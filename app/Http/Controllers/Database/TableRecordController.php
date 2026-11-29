@@ -78,23 +78,27 @@ class TableRecordController extends Controller
         abort_if($record === null, 404);
 
         $histories = null;
+        $historyListUrl = null;
         if (($history = DatabaseTables::history($table)) !== null) {
             [$historyTable, $historyKey] = $history;
             $histories = DB::table($historyTable)->where($historyKey, $record->{$key})
                 ->orderByDesc('changed_at')->orderByDesc('id')
                 ->paginate(ListPage::PER_PAGE)->withQueryString();
+            // 変更履歴パネルの DB のアイコンで開く、このレコードに絞った変更履歴一覧（D-134-02）
+            $historyListUrl = DatabaseTables::listUrl($historyTable, ['column' => $historyKey, 'value' => $record->{$key}]);
         }
 
         return view('database.tables.show', [
-            'table'        => $table,
-            'label'        => DatabaseTables::label($table),
-            'primaryKey'   => $key,
-            'record'       => $record,
-            'links'        => $this->links($table, (array) $record),
-            'references'   => $this->references($table, $record->{$key}, $history[0] ?? null),
-            'historyTable' => $history[0] ?? null,
-            'histories'    => $histories,
-            'historyLinks' => $histories ? $this->historyLinks($table, $history[0], $histories) : [],
+            'table'          => $table,
+            'label'          => DatabaseTables::label($table),
+            'primaryKey'     => $key,
+            'record'         => $record,
+            'links'          => $this->links($table, (array) $record),
+            'references'     => $this->references($table, $record->{$key}, $history[0] ?? null),
+            'historyTable'   => $history[0] ?? null,
+            'histories'      => $histories,
+            'historyListUrl' => $historyListUrl,
+            'historyLinks'   => $histories ? $this->historyLinks($table, $history[0], $histories) : [],
         ]);
     }
 

@@ -561,6 +561,11 @@ table.data.data-compact > * > tr > td {
     display: block;
 }
 
+/* 画面を開くアイコン（DB。partials/panel-title。D-134-02）はリンク。下線を付けない */
+.panel-icon-link {
+    text-decoration: none;
+}
+
 /* 種類のアイコン（定期実行。D-103-01）：モードのアイコンの右に、同じ枠で出す（間は少し詰める） */
 .modal-kind-icon {
     margin-left: -4px;

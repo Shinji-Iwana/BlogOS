@@ -128,13 +128,25 @@ class DatabaseTables
 
     /**
      * 変更履歴のテーブルを持つテーブル（テーブル => [履歴のテーブル, 履歴の元を指す列]）。
-     * 取り込んだ WordPress のデータの11テーブルは、その画面で出す
+     * 詳細に変更履歴パネルを出し、関連パネルには出さない。取り込んだ WordPress のデータの11テーブルも同じ（D-134-01）。
+     * ログイン履歴（login_histories）は、変更の履歴ではないため含めない（利用者の詳細の関連パネルに出す）
      */
     protected const HISTORIES = [
         'article_drafts'      => ['article_draft_histories', 'article_draft_id'],
         'article_managements' => ['article_management_histories', 'article_management_id'],
         'blogs'               => ['blog_histories', 'blog_id'],
         'blog_settings'       => ['blog_setting_histories', 'blog_setting_id'],
+        'posts'               => ['post_histories', 'post_id'],
+        'pages'               => ['page_histories', 'page_id'],
+        'media'               => ['media_histories', 'media_id'],
+        'categories'          => ['category_histories', 'category_id'],
+        'tags'                => ['tag_histories', 'tag_id'],
+        'authors'             => ['author_histories', 'author_id'],
+        'custom_contents'     => ['custom_content_histories', 'custom_content_id'],
+        'custom_terms'        => ['custom_term_histories', 'custom_term_id'],
+        'statuses'            => ['status_histories', 'status_id'],
+        'types'               => ['type_histories', 'type_id'],
+        'taxonomies'          => ['taxonomy_histories', 'taxonomy_id'],
     ];
 
     /**

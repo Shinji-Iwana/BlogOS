@@ -1,6 +1,6 @@
 {{--
     BlogOS の DB のテーブルの1レコード（DB確認画面。取り込んだ WordPress のデータの詳細と同じ形。D-80）。
-    詳細（全ての列。外部キーの列は、値の横に「（リンク）」）・関連（このレコードを指しているテーブルと件数。あれば）・変更履歴（履歴のテーブルがあれば）を出す。
+    詳細（全ての列。外部キーの列は、値の横に「（リンク）」）・関連（このレコードを指しているテーブルと件数。あれば。変更履歴のテーブルは除く）・変更履歴（履歴のテーブルがあれば）を出す。
     秘密の値は「****（説明）」と出す
 --}}
 
@@ -80,16 +80,17 @@
         </section>
     @endif
 
-    {{-- 変更履歴：日時・変更の元・項目の行だけを出し、押すと、その履歴の全ての項目を開く（取り込んだ WordPress のデータの詳細と同じ形） --}}
+    {{-- 変更履歴：日時・変更の元・項目の行だけを出し、押すと、その履歴の全ての項目を開く（変更履歴の詳細と同じ。取り込んだ WordPress のデータの詳細と同じ形）。
+         題名の右端の DB のアイコンは、このレコードに絞った変更履歴一覧を開く（D-134-02） --}}
     @if ($histories !== null)
         <section class="panel">
-        <h2>変更履歴</h2>
+        @include('partials.panel-title', ['title' => '変更履歴', 'dbUrl' => $historyListUrl, 'dbTitle' => '変更履歴一覧'])
         @include('partials.history-count', ['paginator' => $histories])
 
         @forelse ($histories as $history)
             <details class="record-history">
-                {{-- 題名の項目は「 / 」でつなぐ（D-114-01） --}}
-                <summary>{{ \App\Support\DisplayTime::format($history->changed_at) }} / {{ $history->source }} / {{ $history->field }}</summary>
+                {{-- 題名の項目は「 / 」でつなぐ（D-114-01）。変更の元は日本語の名前（「?」の説明の「値：意味」から。名前がなければ値。D-134-03） --}}
+                <summary>{{ \App\Support\DisplayTime::format($history->changed_at) }} / {{ \App\Support\ValueLabels::label(\App\Support\DatabaseColumns::describe($historyTable, 'source'), $history->source) ?? $history->source }} / {{ $history->field }}</summary>
                 <div style="overflow-x:auto;">
                     <table class="data">
                         <tbody>

@@ -80,7 +80,8 @@ legend {
 button:not(.blog-switch-button),
 input[type="submit"],
 input[type="button"],
-input[type="file"]::file-selector-button {
+input[type="file"]::file-selector-button,
+a.panel-icon-link {
     padding: 5px 16px;
     font-family: var(--im-font-hud);
     font-size: 15px;
@@ -125,17 +126,21 @@ input[type="submit"]:disabled {
    ・.btn-secondary：補助の操作（HUD の青白い線）
    ・赤枠の .btn-danger（取り消せない・壊す操作）は、なくした。削除・破棄・取り消し・解除も、主な操作と同じ見た目（D-122）
    ・a.button-link：主な操作へのリンクを、ボタンの形で出す
+   ・a.panel-icon-link：パネルの題名の行の右端の、画面を開くアイコン（DB。partials/panel-title。D-134-02）。補助の操作のボタンと同じ見た目
    public/css/blogos.css では何もしないため、blank の見た目は変わらない。
    ========================================================== */
 
-button.btn-secondary {
+button.btn-secondary,
+a.panel-icon-link {
     color: var(--im-cyan);
     background: rgba(102, 217, 255, 0.06);
     border-color: var(--im-line-strong);
 }
 
 button.btn-secondary:hover,
-button.btn-secondary:focus-visible {
+button.btn-secondary:focus-visible,
+a.panel-icon-link:hover,
+a.panel-icon-link:focus-visible {
     color: var(--im-cyan-bright);
     border-color: var(--im-cyan);
     box-shadow: var(--im-glow);
@@ -177,7 +182,8 @@ a.button-link:focus-visible {
    ========================================================== */
 
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button),
-a.button-link {
+a.button-link,
+a.panel-icon-link {
     --btn-fill: linear-gradient(180deg, var(--im-red-mid), var(--im-red-deep));
     --btn-line: var(--im-gold-deep);
     --btn-glow: rgba(242, 194, 91, 0.45);
@@ -195,7 +201,9 @@ a.button-link {
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button)::before,
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button)::after,
 a.button-link::before,
-a.button-link::after {
+a.button-link::after,
+a.panel-icon-link::before,
+a.panel-icon-link::after {
     content: "";
     position: absolute;
     inset: calc(-1 * var(--btn-bw));
@@ -205,7 +213,8 @@ a.button-link::after {
 
 /* 背景 */
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button)::before,
-a.button-link::before {
+a.button-link::before,
+a.panel-icon-link::before {
     background: var(--btn-fill);
     clip-path: polygon(
         var(--btn-cut) 0, calc(100% - var(--btn-cut)) 0, 100% var(--btn-cut), 100% calc(100% - var(--btn-cut)),
@@ -214,7 +223,8 @@ a.button-link::before {
 
 /* 枠の線（外の八角形から、線の太さだけ内側の八角形を抜いた輪） */
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button)::after,
-a.button-link::after {
+a.button-link::after,
+a.panel-icon-link::after {
     background: var(--btn-line);
     transition: background var(--im-ease);
     clip-path: polygon(evenodd,
@@ -231,7 +241,9 @@ a.button-link::after {
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button):hover,
 button:not(.blog-switch-button):not(.logout-button):not(.voice-button):focus-visible,
 a.button-link:hover,
-a.button-link:focus-visible {
+a.button-link:focus-visible,
+a.panel-icon-link:hover,
+a.panel-icon-link:focus-visible {
     --btn-line: var(--im-gold);
     border-color: transparent;
     box-shadow: none;
@@ -239,7 +251,8 @@ a.button-link:focus-visible {
 }
 
 /* 補助の操作（HUD の青白い線） */
-button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-button) {
+button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-button),
+a.panel-icon-link {
     --btn-fill: rgba(102, 217, 255, 0.06);
     --btn-line: var(--im-line-strong);
     --btn-glow: rgba(102, 217, 255, 0.45);
@@ -247,7 +260,9 @@ button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-but
 }
 
 button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-button):hover,
-button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-button):focus-visible {
+button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-button):focus-visible,
+a.panel-icon-link:hover,
+a.panel-icon-link:focus-visible {
     --btn-line: var(--im-cyan);
     filter: drop-shadow(0 0 6px var(--btn-glow));
 }
@@ -278,4 +293,13 @@ button:disabled:not(.blog-switch-button):not(.logout-button):not(.voice-button) 
 /* 定期実行のポップアップの「前回」が失敗のとき（D-63-06） */
 .schedule-run-failed {
     color: var(--im-red);
+}
+
+/* パネルの題名の行の右端の、画面を開くアイコン（a.panel-icon-link。D-134-02）：リンクの下線と文字の光を付けず、ボタンと同じ高さにする */
+a.panel-icon-link,
+a.panel-icon-link:hover,
+a.panel-icon-link:focus-visible {
+    text-decoration: none;
+    text-shadow: none;
+    line-height: normal;
 }
