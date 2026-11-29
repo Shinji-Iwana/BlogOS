@@ -42,8 +42,8 @@
     <section class="panel">
     {{-- DB のアイコン：親カテゴリで絞り込んでいるときは、BlogOS の DB のカテゴリの一覧も同じカテゴリと子・孫に絞って開く（branch。D-146-01） --}}
     @include('partials.panel-title', ['title' => '一覧', 'dbUrl' => route('database.blogos-db.index', ['table' => 'categories'] + ($parentFilter ? ['branch' => $parentFilter->id] : [])), 'dbTitle' => 'カテゴリ一覧', 'createModal' => 'category-create-modal'])
-    {{-- 絞り込んだときは、一覧のパネルの一番上に、絞り込んだ項目名と値を2列の表で出す（D-145-01） --}}
-    @include('partials.filter-conditions', ['conditions' => $parentFilter ? ['親カテゴリ' => $parentFilter->pathName()] : []])
+    {{-- 絞り込んだときは、一覧のパネルの一番上に、絞り込んだ項目名・値・「解除」ボタンの表を出す（D-145-01・D-147-01） --}}
+    @include('partials.filter-conditions', ['conditions' => $parentFilter ? ['親カテゴリ' => ['value' => $parentFilter->pathName(), 'clear' => route('categories.index')]] : []])
     @php $categoryPage = \App\Support\ListPage::of($categories); @endphp
     @include('partials.history-count', ['paginator' => $categoryPage, 'order' => 'カテゴリの順'])
     <table class="data" style="width:100%;">

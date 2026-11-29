@@ -8,6 +8,7 @@ use App\Support\DatabaseTables;
 use App\Support\ListPage;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,7 +46,7 @@ class BlogOsDbController extends Controller
         $blog = $this->blogRepository->findSelected();
         $scoped = $filterColumn === null && DatabaseTables::scopedByBlog($table);
 
-        $records = DB::table($table)
+        $query = DB::table($table)
             ->when($scoped, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('blog_id')->when($blog, fn (Builder $query) => $query->orWhere('blog_id', $blog->id))))
             ->when($filterColumn !== null, fn (Builder $query) => $query->where($filterColumn, $filterValue))
             ->when($branch !== null, fn (Builder $query) => $query->whereIn($key, $branchIds))
@@ -55,26 +56,38 @@ class BlogOsDbController extends Controller
                         $query->orWhere($column, 'like', '%' . addcslashes($keyword, '%_\\') . '%');
                     }
                 });
-            })
-            ->when($key !== null, fn (Builder $query) => $query->orderByDesc($key))
-            ->paginate(ListPage::PER_PAGE)
-            ->withQueryString();
+            });
 
-        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。D-146-01。BLOGOS_UI 3-8）。選択中のブログで絞る説明も、ここに出す
+        // カテゴリは、カテゴリ一覧（/categories）と同じ親子の順に並べ、名前の列を深さで字下げする（D-147-02）。ほかのテーブルは主キーの降順（新しい順）
+        $treeColumn = DatabaseTables::treeOrderColumn($table);
+        $depths = [];
+        if ($treeColumn !== null && $key !== null) {
+            [$ordered, $depths] = DatabaseTables::treeOrder($table, $query->orderBy($treeColumn)->orderBy($key)->get());
+            $records = ListPage::of($ordered);
+        } else {
+            $records = $query->when($key !== null, fn (Builder $query) => $query->orderByDesc($key))
+                ->paginate(ListPage::PER_PAGE)
+                ->withQueryString();
+        }
+
+        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。D-146-01。BLOGOS_UI 3-8）。選択中のブログで絞る説明も、ここに出す。
+        // 選択中のブログ以外の条件は、1つずつ「解除」できる（その条件だけを外した一覧の URL。ページは1ページ目に戻す。D-147-01）
+        $without = fn (array $keys) => route('database.blogos-db.index', ['table' => $table] + Arr::except($request->query(), [...$keys, 'page']));
         $conditions = [];
+        // 選択中のブログで絞ること：項目名はほかの条件と同じく列名（blog_id）、値は「ID（ブログの名前）の行と、どのブログにも属さない行」（D-147-01）
         if ($scoped) {
-            $conditions['ブログ'] = '選択中のブログ' . ($blog ? '（' . $blog->display_name . '）' : '') . 'の行と、どのブログにも属さない行';
+            $conditions['blog_id'] = ($blog ? $blog->id . '（' . $blog->display_name . '）の行と、' : '') . 'どのブログにも属さない行';
         }
         if ($filterColumn !== null) {
             $link = DatabaseTables::link(DatabaseTables::foreignKeys($table)[$filterColumn], $filterValue);
-            $conditions[$filterColumn] = $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : '');
+            $conditions[$filterColumn] = ['value' => $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : ''), 'clear' => $without(['column', 'value'])];
         }
         if ($branch !== null) {
             $link = DatabaseTables::link($table, $branch);
-            $conditions[$key] = $branch . ' （' . $link['text'] . '）と、その子・孫（' . DatabaseTables::treeColumn($table) . ' でたどる）';
+            $conditions[$key] = ['value' => $branch . ' （' . $link['text'] . '）と、その子・孫（' . DatabaseTables::treeColumn($table) . ' でたどる）', 'clear' => $without(['branch'])];
         }
         if ($keyword !== '' && $searchColumns !== []) {
-            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = $keyword;
+            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = ['value' => $keyword, 'clear' => $without(['q'])];
         }
 
         return view('database.blogos-db.index', [
@@ -86,6 +99,9 @@ class BlogOsDbController extends Controller
             'columns'       => DatabaseTables::listColumns($table),
             'searchColumns' => $searchColumns,
             'records'       => $records,
+            // 親子の順に並べたとき：兄弟の並びの列（名前の列。ここを字下げする）と、主キー => 深さ（D-147-02）
+            'treeColumn'    => $treeColumn,
+            'depths'        => $depths,
             'keyword'       => $keyword,
             'filterColumn'  => $filterColumn,
             'filterValue'   => $filterValue,

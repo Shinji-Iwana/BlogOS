@@ -21,6 +21,10 @@ class DeleteButtonStyleTest extends TestCase
             // 送るボタン（1行に書いたもの）の、開始タグと名前
             preg_match_all('/<button\b([^\n]*?)>(?:@include\([^)]*\))?([^<\n]*)<\/button>/u', $file->getContents(), $matches, PREG_SET_ORDER);
             foreach ($matches as [, $attributes, $label]) {
+                // 一覧の「絞り込み条件」の「解除」は、絞り込みの条件を外して開き直すだけ（何も変えない GET）のため、「絞り込む」と同じ見た目（btn-secondary。D-147-01）
+                if ($relative === 'partials/filter-conditions.blade.php') {
+                    continue;
+                }
                 if (str_contains($attributes, 'type="button"') || ! preg_match('/削除|ゴミ箱|破棄|取り消す|解除/u', $label)) {
                     continue;
                 }

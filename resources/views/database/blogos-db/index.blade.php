@@ -13,12 +13,9 @@
     <p><a href="{{ route('server.index') }}">XServer情報へ</a></p>
 
     {{-- 絞り込みの条件（取り込んだ WordPress のデータの一覧と同じ形。ページ内のパネルの題名は日本語だけ（英字の札を付けない。D-117-01）） --}}
-    {{-- 絞り込んでいる条件（選択中のブログ・関連のパネルからの column=value・カテゴリ一覧からの branch・文字）は、一覧のパネルの一番上の「絞り込み条件」の表に出す（D-146-01） --}}
+    {{-- 絞り込んでいる条件（選択中のブログ・関連のパネルからの column=value・カテゴリ一覧からの branch・文字）は、一覧のパネルの一番上の「絞り込み条件」の表に出し、条件ごとの「解除」で外す（D-146-01・D-147-01） --}}
     <section class="panel">
     @include('partials.panel-title', ['title' => '条件'])
-    @if ($filterColumn !== null || $branch !== null)
-        <p><a href="{{ route('database.blogos-db.index', ['table' => $table]) }}">絞り込みを解除する</a></p>
-    @endif
     {{-- ブログで絞らない一覧は、どの行を出しているかを補足する（D-80-06） --}}
     @if ($filterColumn === null && ! $scoped)
         @if (\App\Support\DatabaseTables::hasColumn($table, 'blog_id'))
@@ -44,11 +41,11 @@
     @endif
     </section>
 
-    {{-- 一覧（1ページ最大50件。並びは、主キーの降順＝新しい順）。題名は「一覧」（以前は「レコード」。D-146-02）。一番上に「絞り込み条件」の表（D-146-01） --}}
+    {{-- 一覧（1ページ最大50件。並びは、主キーの降順＝新しい順。カテゴリは、カテゴリ一覧と同じ親子の順。D-147-02）。題名は「一覧」（以前は「レコード」。D-146-02）。一番上に「絞り込み条件」の表（D-146-01） --}}
     <section class="panel">
     @include('partials.panel-title', ['title' => '一覧'])
     @include('partials.filter-conditions', ['conditions' => $conditions])
-    @include('partials.history-count', ['paginator' => $records, 'order' => $primaryKey ? $primaryKey . '降順' : null])
+    @include('partials.history-count', ['paginator' => $records, 'order' => $treeColumn ? '親子の順' : ($primaryKey ? $primaryKey . '降順' : null)])
 
     <div style="overflow-x:auto;">
         <table class="data">
@@ -67,8 +64,13 @@
                                 $value = \App\Support\DatabaseTables::display($table, $column, $record->{$column});
                                 $shown = \Illuminate\Support\Str::limit((string) $value, 80);
                             @endphp
-                            {{-- 主キーは、詳細へのリンク。URL の値は、別のタブで開くリンク（D-113-01） --}}
-                            <td>@if ($column === $primaryKey)<a href="{{ \App\Support\DatabaseTables::recordUrl($table, $record->{$column}) }}">{{ $shown }}</a>@else{{ \App\Support\UrlLink::html($value, 80) }}@endif</td>
+                            {{-- 主キーは、詳細へのリンク。URL の値は、別のタブで開くリンク（D-113-01）。
+                                 親子の順に並べたときは、名前の列を深さで字下げし、子には「└」を付ける（カテゴリ一覧と同じ形。D-147-02） --}}
+                            @php
+                                $depth = $treeColumn === $column ? ($depths[$record->{$primaryKey}] ?? 0) : 0;
+                                $branchMark = $depth > 0 ? '<span class="text-muted">└ </span>' : '';
+                            @endphp
+                            <td @if ($treeColumn === $column) style="padding-left:{{ 4 + $depth * 20 }}px;" @endif>{!! $branchMark !!}@if ($column === $primaryKey)<a href="{{ \App\Support\DatabaseTables::recordUrl($table, $record->{$column}) }}">{{ $shown }}</a>@else{{ \App\Support\UrlLink::html($value, 80) }}@endif</td>
                         @endforeach
                     </tr>
                 @empty

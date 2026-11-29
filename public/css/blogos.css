@@ -546,6 +546,17 @@ table.data.data-compact > * > tr > td {
     overflow-wrap: anywhere;
 }
 
+/* 一覧の「絞り込み条件」の表の3列目（partials/filter-conditions。D-147-01）：「解除」ボタンは、値の右に、幅を取らずに置く */
+.filter-conditions td.filter-clear {
+    width: 1%;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.filter-conditions td.filter-clear form {
+    margin: 0;
+}
+
 /* パネルの題名の行（partials/panel-title。D-126-01）：題名は左、操作のアイコン（削除：ごみ箱）は右端。
    アイコンは、右のパネルの再読み込み（.screen-drawer-reload）と同じ枠で、中央に出す */
 .panel-title-row {

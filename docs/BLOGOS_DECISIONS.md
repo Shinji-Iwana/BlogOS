@@ -2285,6 +2285,22 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * /database/ の外の、取り込んだWordPressのデータの一覧（/wordpress/records/{table}）とWordPress API情報の画面は、まだ「レコード」のまま（今回の対象外）。
 * テスト：tests/Feature/BlogOsDbTest.php（「一覧」パネル・絞り込み条件の表（ブログ・関連のパネルからの絞り込み・文字）、branch の絞り込み）、tests/Feature/WordPressDbTest.php（絞り込み条件の表）、tests/Feature/Push/CategoryListTest.php（絞り込んだときの DB のアイコンのリンク）、tests/Feature/ListPanelTest.php（DB確認の一覧も「一覧」のパネル）。
 
+### 項目147：絞り込み条件の「解除」と、BlogOS の DB のカテゴリの一覧の並びと列（全画面の見直し。2026-11-29）
+
+**D-147-01 「絞り込み条件」の表の3列目に「解除」ボタンを置き、条件ごとに外す。選択中のブログの項目名は blog_id**
+* DB確認の一覧の「条件」パネルの「絞り込みを解除する」のリンク（全ての条件を外す）を、「絞り込み条件」の表の各条件の右（3列目）の「解除」ボタン（「絞り込む」と同じ見た目）にし、1つの条件ずつ外せるようにした（利用者の判断）。外すと、その条件だけを外した一覧を開く（ほかの条件は残し、ページは1ページ目に戻す）。共通の部品 partials/filter-conditions にしたため、カテゴリ一覧の「親カテゴリ」にも「解除」を出す。「解除」は何も変えない GET のため、取り消せない操作のボタンの見た目（D-122-01。主な操作と同じ）にはしない。
+* 選択中のブログで絞ることは外せないため、「解除」を出さない。
+* 選択中のブログで絞ることの項目名を「ブログ」から「blog_id」にし、値を「1（現役システムエンジニアの備忘録）の行と、どのブログにも属さない行」の形（ブログの ID（名前））にした（利用者の判断。ほかの条件と同じく、項目名は列名）。
+
+**D-147-02 BlogOS の DB のカテゴリの一覧を、カテゴリ一覧（/categories）と同じ親子の順に並べる**
+* 利用者の判断。親 → 子・孫の順で、兄弟は名前の順（カテゴリ一覧と同じく DB の名前の並び）。name の列を深さで字下げし、子には「└」を付ける（カテゴリ一覧と同じ形）。表示件数の行の括弧は「親子の順」。
+* 並べるのは、決めたテーブル（DatabaseTables の TREE_ORDER。今は categories だけ）。親子の列を持つほかのテーブル（固定ページ・カスタムタームなど）は、これまでどおり主キーの降順。
+* 親が一覧の中にない行（branch の一番上・親が別のブログの行など）は、上の階層として扱う。
+
+**D-147-03 BlogOS の DB のカテゴリの一覧の列は id・name・slug・synced_at だけにする**
+* 利用者の判断。ほかの列（blog_id・wordpress_id・parent_id など）は、詳細で見る。列を決めたテーブルは DatabaseTables の LIST_COLUMNS（今は categories だけ）。並びは一覧表の列の共通のルール（D-139-01）。
+* テスト：tests/Feature/BlogOsDbTest.php（blog_id の条件、条件ごとの「解除」と残す条件、カテゴリの親子の順・字下げ・列）、tests/Feature/WordPressDbTest.php・tests/Feature/Push/CategoryListTest.php（「解除」）、tests/Feature/DeleteButtonStyleTest.php（絞り込みの「解除」は対象外）。
+
 
 
 | 事項 | 決める時期 |

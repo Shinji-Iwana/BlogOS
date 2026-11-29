@@ -14,12 +14,9 @@
     <p class="text-warn">DB：{{ $schema }}（WordPress の DB。読むだけで、書き換えません）</p>
 
     {{-- 絞り込みの条件（ページ内のパネルの題名は日本語だけ（英字の札を付けない。D-117-01）） --}}
-    {{-- 絞り込んでいる条件（関連のパネルからの column=value・文字）は、一覧のパネルの一番上の「絞り込み条件」の表に出す（D-146-01） --}}
+    {{-- 絞り込んでいる条件（関連のパネルからの column=value・文字）は、一覧のパネルの一番上の「絞り込み条件」の表に出し、条件ごとの「解除」で外す（D-146-01・D-147-01） --}}
     <section class="panel">
     @include('partials.panel-title', ['title' => '条件'])
-    @if ($filterColumn !== null)
-        <p><a href="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">絞り込みを解除する</a></p>
-    @endif
     @if ($searchColumns !== [])
         <form method="GET" action="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">
             @if ($filterColumn !== null)

@@ -155,6 +155,20 @@ class DatabaseTables
     protected const UNSCOPED = ['blog_ai_settings', 'blog_credentials', 'blog_google_properties', 'blog_histories', 'blog_settings', 'blog_setting_histories'];
 
     /**
+     * 一覧に出す列を決めたテーブル（ほかの列は、詳細だけで出す。利用者の判断。D-147-03）
+     */
+    protected const LIST_COLUMNS = [
+        'categories' => ['id', 'name', 'slug', 'synced_at'],
+    ];
+
+    /**
+     * 一覧を親子の順（カテゴリ一覧と同じ）に並べるテーブル => 兄弟の並びに使う列（利用者の判断。D-147-02）
+     */
+    protected const TREE_ORDER = [
+        'categories' => 'name',
+    ];
+
+    /**
      * リンクの文字に使う列（先にあるものを使う）
      */
     protected const TEXT_COLUMNS = ['display_name', 'name', 'title', 'title_raw', 'email', 'key', 'task_key', 'price_key', 'migration', 'slug'];
@@ -279,10 +293,60 @@ class DatabaseTables
      */
     public static function listColumns(string $table): array
     {
-        // 並びは、一覧表の列の共通のルール（左端に ID・名前、右端に作成日・更新日・同期日。D-139-01）
-        return ListColumns::order(collect(self::columns($table))
+        // 列を決めたテーブルは、その列だけ（D-147-03）
+        $columns = self::LIST_COLUMNS[$table] ?? collect(self::columns($table))
             ->reject(fn ($column) => preg_match('/text|json|blob/i', (string) $column['type_name']))
-            ->pluck('name')->values()->all(), self::primaryKey($table));
+            ->pluck('name')->values()->all();
+
+        // 並びは、一覧表の列の共通のルール（左端に ID・名前、右端に作成日・更新日・同期日。D-139-01）
+        return ListColumns::order($columns, self::primaryKey($table));
+    }
+
+    /**
+     * 一覧を親子の順に並べるテーブル（テーブル => 兄弟の並びに使う列）。カテゴリ一覧（/categories）と同じ並び（D-147-02）
+     */
+    public static function treeOrderColumn(string $table): ?string
+    {
+        return self::TREE_ORDER[$table] ?? null;
+    }
+
+    /**
+     * 行を親子の順に並べる（親 → 子・孫）。兄弟は、渡した行の順のまま（DB で treeOrderColumn の順に読んで渡す。カテゴリ一覧と同じ並び）。
+     * 親が行の中にない行は、上の階層として扱う。各行の深さは、主キー => 深さ で返す（D-147-02）
+     *
+     * @param  iterable<object>  $rows
+     * @return array{0: list<object>, 1: array<int|string, int>}
+     */
+    public static function treeOrder(string $table, iterable $rows): array
+    {
+        $key = self::primaryKey($table);
+        $parent = self::treeColumn($table);
+        $rows = collect($rows)->values();
+        $ids = $rows->pluck($key)->map(fn ($id) => (string) $id)->flip();
+        $children = $rows->groupBy(fn ($row) => $row->{$parent} !== null && $ids->has((string) $row->{$parent}) ? (string) $row->{$parent} : '');
+
+        $ordered = [];
+        $depths = [];
+        $walk = function (string $parentId, int $depth) use (&$walk, &$ordered, &$depths, $children, $key): void {
+            foreach ($children->get($parentId, collect()) as $row) {
+                if (isset($depths[$row->{$key}])) {
+                    continue;
+                }
+                $depths[$row->{$key}] = $depth;
+                $ordered[] = $row;
+                $walk((string) $row->{$key}, $depth + 1);
+            }
+        };
+        $walk('', 0);
+        // 親子が輪になっていて、どこからもたどれない行は、最後に
+        foreach ($rows as $row) {
+            if (! isset($depths[$row->{$key}])) {
+                $depths[$row->{$key}] = 0;
+                $ordered[] = $row;
+            }
+        }
+
+        return [$ordered, $depths];
     }
 
     /**

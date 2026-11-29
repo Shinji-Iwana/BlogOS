@@ -289,7 +289,7 @@ class CategoryListTest extends TestCase
         // 親カテゴリを指定：そのカテゴリと子だけ。一覧のパネルの一番上に「絞り込み条件」と、項目名と値の表
         $html = $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->getContent();
         $this->assertStringContainsString('<option value="' . $javascript->id . '" selected>JavaScript</option>', $html);
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p>絞り込み条件</p>\s*<table class="data detail-table filter-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td></tr>\s*</table>\s*<p>表示件数：2件#su', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p>絞り込み条件</p>\s*<table class="data detail-table filter-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td><td class="filter-clear"><form method="GET" action="' . preg_quote(route('categories.index'), '#') . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>\s*</table>\s*<p>表示件数：2件#su', $html);
         $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $basic->id]) . '">基礎</a>', $html);
         $this->assertStringNotContainsString('>未分類</a>', $html);
         // DB のアイコンは、BlogOS の DB のカテゴリの一覧も同じカテゴリと子・孫に絞って開く（D-146-01）

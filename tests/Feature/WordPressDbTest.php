@@ -146,7 +146,9 @@ class WordPressDbTest extends TestCase
         // 関連の件数から開く一覧は、その行に絞る
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'column' => 'post_parent', 'value' => $postId]))->assertOk()
             // 一覧のパネル（以前は「レコード」。D-146-02）の一番上の「絞り込み条件」の表に出す（D-146-01）
-            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '絞り込みを解除する', '<span class="panel-title-text">一覧</span>', '<p>絞り込み条件</p>', '<tr><th>post_parent</th><td>' . $postId . ' （はじめての記事 #' . $postId . '）</td></tr>', '<p>表示件数：'], false)
+            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '<span class="panel-title-text">一覧</span>', '<p>絞り込み条件</p>', '<tr><th>post_parent</th><td>' . $postId . ' （はじめての記事 #' . $postId . '）</td><td class="filter-clear"><form method="GET" action="' . route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']) . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>', '<p>表示件数：'], false)
+            // 条件ごとの「解除」にした（以前の「絞り込みを解除する」のリンクはない。D-147-01）
+            ->assertDontSee('絞り込みを解除する')
             ->assertDontSee('<h2>レコード</h2>', false);
         // 文字で絞り込んだとき
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'q' => 'はじめて']))->assertOk()

@@ -7,6 +7,7 @@ use App\Support\ListPage;
 use App\Support\WordPressDatabaseTables;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -49,14 +50,16 @@ class WordPressDbController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
-        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。BlogOS の DB の一覧と同じ形。D-146-01）
+        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。BlogOS の DB の一覧と同じ形。D-146-01）。
+        // 条件は1つずつ「解除」できる（その条件だけを外した一覧の URL。ページは1ページ目に戻す。D-147-01）
+        $without = fn (array $keys) => route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table] + Arr::except($request->query(), [...$keys, 'page']));
         $conditions = [];
         if ($filterColumn !== null) {
             $link = $this->tables->link($schema, $this->tables->foreignKeys($schema, $table)[$filterColumn], $filterValue);
-            $conditions[$filterColumn] = $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : '');
+            $conditions[$filterColumn] = ['value' => $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : ''), 'clear' => $without(['column', 'value'])];
         }
         if ($keyword !== '' && $searchColumns !== []) {
-            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = $keyword;
+            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = ['value' => $keyword, 'clear' => $without(['q'])];
         }
 
         return view('database.wordpress-db.index', [
