@@ -80,16 +80,17 @@
             <thead>
                 <tr>
                     <th>タイトル</th>
-                    <th>ステータス</th>
-                    <th>記事種類</th>
+                    {{-- ステータス・記事種類は折り返さない（D-148-01） --}}
+                    <th class="cell-nowrap">ステータス</th>
+                    <th class="cell-nowrap">記事種類</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($posts as $post)
                     <tr>
                         <td><a href="{{ route('articles.show', ['type' => 'posts', 'id' => $post->id]) }}">{{ $post->title_raw ?: '（タイトルなし）' }}</a></td>
-                        <td>{{ $statusLabels[$post->status] ?? $post->status }}</td>
-                        <td>@if (filled($post->article_type)){{ $typeLabels[$post->article_type] ?? $post->article_type }}@else<span class="text-muted">（未設定）</span>@endif</td>
+                        <td class="cell-nowrap">{{ $statusLabels[$post->status] ?? $post->status }}</td>
+                        <td class="cell-nowrap">@if (filled($post->article_type)){{ $typeLabels[$post->article_type] ?? $post->article_type }}@else<span class="text-muted">（未設定）</span>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="3">このカテゴリの記事はありません。</td></tr>

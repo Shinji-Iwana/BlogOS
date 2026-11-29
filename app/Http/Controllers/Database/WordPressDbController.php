@@ -55,8 +55,9 @@ class WordPressDbController extends Controller
         $without = fn (array $keys) => route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table] + Arr::except($request->query(), [...$keys, 'page']));
         $conditions = [];
         if ($filterColumn !== null) {
+            // 値は「ID（名前）」（BlogOS の DB の一覧と同じ形。D-148-05）
             $link = $this->tables->link($schema, $this->tables->foreignKeys($schema, $table)[$filterColumn], $filterValue);
-            $conditions[$filterColumn] = ['value' => $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : ''), 'clear' => $without(['column', 'value'])];
+            $conditions[$filterColumn] = ['value' => $filterValue . ($link['url'] ?? null ? '（' . preg_replace('/ #[^ ]+$/u', '', $link['text']) . '）' : ''), 'clear' => $without(['column', 'value'])];
         }
         if ($keyword !== '' && $searchColumns !== []) {
             $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = ['value' => $keyword, 'clear' => $without(['q'])];

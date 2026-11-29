@@ -312,9 +312,9 @@ class CategoryListTest extends TestCase
         $html = $this->get(route('categories.show', ['id' => $basic->id]))->assertOk()->getContent();
         // 「詳細」パネルの下に「関連記事」パネル。表示件数の行・列の見出し
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">関連記事</span>'), strpos($html, '<span class="panel-title-text">詳細</span>'));
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>\s*</h2>\s*<p>表示件数：2件（公開日の新しい順）</p>.*?<tr>\s*<th>タイトル</th>\s*<th>ステータス</th>\s*<th>記事種類</th>\s*</tr>#su', $html);
-        // タイトルは投稿一覧と同じく記事の詳細へ。ステータスと記事種類は日本語
-        $this->assertMatchesRegularExpression('#<td><a href="' . preg_quote(route('articles.show', ['type' => 'posts', 'id' => $post->id]), '#') . '">Title 101</a></td>\s*<td>公開済み</td>\s*<td>集客記事</td>#u', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>\s*</h2>\s*<p>表示件数：2件（公開日の新しい順）</p>.*?<tr>\s*<th>タイトル</th>\s*<th class="cell-nowrap">ステータス</th>\s*<th class="cell-nowrap">記事種類</th>\s*</tr>#su', $html);
+        // タイトルは投稿一覧と同じく記事の詳細へ。ステータスと記事種類は日本語で、折り返さない（D-148-01）
+        $this->assertMatchesRegularExpression('#<td><a href="' . preg_quote(route('articles.show', ['type' => 'posts', 'id' => $post->id]), '#') . '">Title 101</a></td>\s*<td class="cell-nowrap">公開済み</td>\s*<td class="cell-nowrap">集客記事</td>#u', $html);
         $this->assertStringContainsString('<span class="text-muted">（未設定）</span>', $html);
 
         // 親カテゴリ（JavaScript）には、直接付いた投稿（101）だけ。カテゴリ一覧の「記事」の数と同じ

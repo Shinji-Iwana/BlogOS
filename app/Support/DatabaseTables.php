@@ -158,7 +158,32 @@ class DatabaseTables
      * 一覧に出す列を決めたテーブル（ほかの列は、詳細だけで出す。利用者の判断。D-147-03）
      */
     protected const LIST_COLUMNS = [
-        'categories' => ['id', 'name', 'slug', 'synced_at'],
+        'categories'         => ['id', 'name', 'slug', 'synced_at'],
+        'category_histories' => ['id', 'category_id', 'source', 'field', 'changed_at'],
+    ];
+
+    /**
+     * 一覧で、値の代わりに、つながる先の名前（リンク）を出す列（利用者の判断。D-148-02）
+     */
+    protected const LIST_NAMES = [
+        'category_histories' => ['category_id'],
+    ];
+
+    /**
+     * 一覧で、値の代わりに、日本語の名前（列の説明の「値：名前」。ValueLabels）を出す列（利用者の判断。D-148-02）
+     */
+    protected const LIST_VALUE_LABELS = [
+        'category_histories' => ['source'],
+    ];
+
+    /**
+     * 「条件」パネルで、つながる先の行を選ぶ欄で絞り込む列（テーブル => [列, 選ぶ先のテーブル, 子を持つ行だけか]。利用者の判断。D-148-03・D-148-04）。
+     * 選ぶ先が同じテーブルなら、選んだ行と、その子・孫で絞る（branch。カテゴリ一覧の「親カテゴリ」と同じ）。違うテーブルなら、その列の値で絞る（column=value）。
+     * 選択肢は、選ぶ先の行を親子の順に並べ、字下げと「└」を付けて「ID（名前）」で出す
+     */
+    protected const SELECT_FILTERS = [
+        'categories'         => ['id', 'categories', true],
+        'category_histories' => ['category_id', 'categories', false],
     ];
 
     /**
@@ -505,10 +530,100 @@ class DatabaseTables
     protected static function rowLink(string $table, object $row): array
     {
         $id = $row->{self::primaryKey($table)};
-        $text = collect(self::TEXT_COLUMNS)->map(fn ($column) => $row->{$column} ?? null)->first(fn ($value) => $value !== null && $value !== '');
-        $text = $text !== null ? \Illuminate\Support\Str::limit((string) $text, 60) : (self::label($table) ?? $table);
 
-        return ['text' => "{$text} #{$id}", 'url' => self::recordUrl($table, $id)];
+        return ['text' => self::rowName($table, $row) . " #{$id}", 'url' => self::recordUrl($table, $id)];
+    }
+
+    /**
+     * 行の名前（TEXT_COLUMNS の先にある列。なければテーブルの日本語名）
+     */
+    protected static function rowName(string $table, object $row): string
+    {
+        $text = collect(self::TEXT_COLUMNS)->map(fn ($column) => $row->{$column} ?? null)->first(fn ($value) => $value !== null && $value !== '');
+
+        return $text !== null ? \Illuminate\Support\Str::limit((string) $text, 60) : (self::label($table) ?? $table);
+    }
+
+    /**
+     * 「絞り込み条件」の値の形：「ID（名前）」（選択中のブログの「1（ブログの名前）」と同じ形。D-148-05）。行がなければ ID だけ
+     */
+    public static function idWithName(string $table, mixed $id): string
+    {
+        $key = self::primaryKey($table);
+        $row = $key !== null && self::exists($table) ? DB::table($table)->where($key, $id)->first() : null;
+
+        return $row !== null ? "{$id}（" . self::rowName($table, $row) . '）' : (string) $id;
+    }
+
+    /**
+     * 一覧で名前を出す列の、値 => つながる先の {text: 名前, url: 詳細}（列 => 値 => …。表示する行の分だけ、まとめて読む。D-148-02）
+     *
+     * @param  iterable<object>  $rows
+     * @return array<string, array<string, array{text: string, url: string}>>
+     */
+    public static function listNames(string $table, iterable $rows): array
+    {
+        $names = [];
+        foreach (self::LIST_NAMES[$table] ?? [] as $column) {
+            $target = self::foreignKeys($table)[$column] ?? null;
+            $key = $target !== null ? self::primaryKey($target) : null;
+            if ($key === null) {
+                continue;
+            }
+            $values = collect($rows)->pluck($column)->filter(fn ($value) => $value !== null && $value !== '')->unique()->values()->all();
+            $names[$column] = DB::table($target)->whereIn($key, $values)->get()
+                ->mapWithKeys(fn ($row) => [(string) $row->{$key} => ['text' => self::rowName($target, $row), 'url' => self::recordUrl($target, $row->{$key})]])
+                ->all();
+        }
+
+        return $names;
+    }
+
+    /**
+     * 一覧で日本語の名前を出す列の、値 => 名前（列 => 値 => 名前。D-148-02）
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function listValueLabels(string $table): array
+    {
+        return collect(self::LIST_VALUE_LABELS[$table] ?? [])
+            ->mapWithKeys(fn ($column) => [$column => ValueLabels::parse(DatabaseColumns::describe($table, $column))])
+            ->all();
+    }
+
+    /**
+     * 「条件」パネルの、つながる先の行を選ぶ欄（なければ null。D-148-03・D-148-04）。
+     * column：項目名（絞り込む列）、branch：選んだ行と子・孫で絞るか（同じテーブル）、options：親子の順の [value, text, depth]。
+     * 選択肢は、選ぶ先のテーブルが blog_id を持つなら、選択中のブログと、どのブログにも属さない行（一覧と同じ）
+     *
+     * @return array{column: string, branch: bool, options: list<array{value: string, text: string, depth: int}>}|null
+     */
+    public static function selectFilter(string $table, ?int $blogId): ?array
+    {
+        if (! isset(self::SELECT_FILTERS[$table])) {
+            return null;
+        }
+        [$column, $target, $parentsOnly] = self::SELECT_FILTERS[$table];
+        $key = self::primaryKey($target);
+        $parent = self::treeColumn($target);
+        $order = self::treeOrderColumn($target);
+        $rows = DB::table($target)
+            ->when(self::scopedByBlog($target), fn ($query) => $query->where(fn ($query) => $query->whereNull('blog_id')->when($blogId, fn ($query) => $query->orWhere('blog_id', $blogId))))
+            ->when($order !== null, fn ($query) => $query->orderBy($order))
+            ->orderBy($key)
+            ->get();
+        [$ordered, $depths] = $parent !== null ? self::treeOrder($target, $rows) : [$rows->all(), []];
+        $parentIds = $parent !== null ? $rows->pluck($parent)->filter()->map(fn ($id) => (string) $id)->flip() : collect();
+
+        $options = [];
+        foreach ($ordered as $row) {
+            if ($parentsOnly && ! $parentIds->has((string) $row->{$key})) {
+                continue;
+            }
+            $options[] = ['value' => (string) $row->{$key}, 'text' => $row->{$key} . '（' . self::rowName($target, $row) . '）', 'depth' => $depths[$row->{$key}] ?? 0];
+        }
+
+        return ['column' => $column, 'branch' => $target === $table, 'options' => $options];
     }
 
     /**

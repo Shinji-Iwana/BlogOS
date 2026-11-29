@@ -2301,6 +2301,31 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 利用者の判断。ほかの列（blog_id・wordpress_id・parent_id など）は、詳細で見る。列を決めたテーブルは DatabaseTables の LIST_COLUMNS（今は categories だけ）。並びは一覧表の列の共通のルール（D-139-01）。
 * テスト：tests/Feature/BlogOsDbTest.php（blog_id の条件、条件ごとの「解除」と残す条件、カテゴリの親子の順・字下げ・列）、tests/Feature/WordPressDbTest.php・tests/Feature/Push/CategoryListTest.php（「解除」）、tests/Feature/DeleteButtonStyleTest.php（絞り込みの「解除」は対象外）。
 
+### 項目148：カテゴリ詳細の関連記事の折り返しと、DB確認のカテゴリ・カテゴリの変更履歴の一覧の絞り込みと列（全画面の見直し。2026-11-30）
+
+**D-148-01 カテゴリ詳細の「関連記事」の表の「ステータス」「記事種類」は折り返さない**
+* 利用者の判断。見出しと値のセルに `.cell-nowrap`（3-5 と同じ、折り返さないセル）を付ける。タイトルは、これまでどおり折り返す。
+
+**D-148-02 カテゴリの変更履歴（category_histories）の一覧の列は id・category_id・source・field・changed_at。category_id はカテゴリの名前、source は日本語の名前で出す**
+* 利用者の判断（依頼の「chaged_at」は列名の changed_at）。列を決めたテーブル（DatabaseTables の LIST_COLUMNS。D-147-03）に足した。
+* category_id の値は、カテゴリの名前（BlogOS の DB のカテゴリの詳細へのリンク）で出す。名前で出す列は DatabaseTables の LIST_NAMES（今は category_histories の category_id だけ）。表示する行の分のカテゴリを、まとめて読む。
+* source の値は、列の説明の「値：名前」（D-133-01 の「?」の説明と同じ）の日本語の名前で出す（例：wp_sync →「同期で取り込んだ WordPress 側の変更」）。日本語の名前で出す列は DatabaseTables の LIST_VALUE_LABELS（今は category_histories の source だけ）。
+
+**D-148-03 カテゴリの変更履歴の一覧の「条件」パネルに、category_id の選ぶ欄を置く**
+* 利用者の判断。項目名は「category_id」。選択肢は、全てのカテゴリ（選択中のブログの分。WordPress 側で削除されたものも含む。DB確認の画面のため）を、カテゴリのポップアップの親カテゴリの選ぶ欄（D-141-01）と同じ親子の順に並べ、子は字下げと「└」で出す。選択肢の文字は「ID（名前）」（D-148-05）。初めは「（指定なし）」。
+* 選ぶと、関連のパネルからの絞り込みと同じ column=category_id&value=ID で開く（カテゴリの詳細の変更履歴パネルの DB のアイコンから開いたときも、選んだ状態で出る）。値が空（指定なし）なら絞り込まない。文字の絞り込みと同じフォームで送る。
+* ほかの列で絞り込んでいる（関連のパネルからの sync_run_id など）ときは、その条件を残すため、この欄を出さない。
+
+**D-148-04 BlogOS の DB のカテゴリの一覧の「条件」パネルに、親カテゴリの選ぶ欄を置く**
+* 利用者の判断。カテゴリ一覧（/categories）の「親カテゴリ」と同じく、選んだカテゴリと、その子・孫だけを出す（branch。D-146-01）。選択肢は、子カテゴリを持つカテゴリ（カテゴリ一覧と同じ）。DB確認の画面のため、項目名は列名の「id」、選択肢の文字は「ID（名前）」。
+* 選ぶ欄を置くテーブルは DatabaseTables の SELECT_FILTERS（今は categories と category_histories）。選ぶ先が同じテーブルなら branch、違うテーブルなら column=value で絞る。
+
+**D-148-05 「絞り込み条件」の表の値の、つながる先の行は「ID（名前）」で出す**
+* 選択中のブログの値（「1（現役システムエンジニアの備忘録）の行と、…」。D-147-01）と、選ぶ欄の選択肢の文字にそろえた（利用者の「id＋カテゴリ名の形」の指示から）。以前は「ID （名前 #ID）」。
+* 関連のパネルからの絞り込み（例：「category_id / 2（JavaScript）」）、branch（例：「id / 2（JavaScript）と、その子・孫（parent_id でたどる）」）、WordPress の DB の一覧の関連の絞り込みも同じ形。つながる先の行がなければ ID だけ。
+* 詳細の画面の値の横の「（名前 #ID）」（D-80-04・D-130-01）は、今のまま。
+* テスト：tests/Feature/BlogOsDbTest.php（カテゴリの選ぶ欄・カテゴリの変更履歴の列と値・category_id の選ぶ欄と絞り込み・「ID（名前）」）、tests/Feature/WordPressDbTest.php（「ID（名前）」）、tests/Feature/Push/CategoryListTest.php（関連記事の折り返さないセル）。
+
 
 
 | 事項 | 決める時期 |

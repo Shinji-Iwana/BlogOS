@@ -24,19 +24,40 @@
             <p class="text-muted">ブログの列（blog_id）を持たないテーブルのため、選択中のブログによらず、全ての行を出します。</p>
         @endif
     @endif
-    @if ($searchColumns !== [])
+    {{-- つながる先の行を選ぶ欄（カテゴリ：親カテゴリ＝id。カテゴリの変更履歴：category_id。D-148-03・D-148-04）。項目名は列名、選択肢は親子の順の「ID（名前）」。
+         ほかの列の絞り込み（関連のパネルからの column=value）中は、その条件を残すため、この欄は出さない --}}
+    @php
+        $select = $selectFilter !== null && ($selectFilter['branch'] || $filterColumn === null || $filterColumn === $selectFilter['column']) ? $selectFilter : null;
+        $selected = $select === null ? null : ($select['branch'] ? $branch : $filterValue);
+    @endphp
+    @if ($searchColumns !== [] || $select !== null)
         <form method="GET" action="{{ route('database.blogos-db.index', ['table' => $table]) }}">
-            @if ($filterColumn !== null)
+            @if ($select !== null && ! $select['branch'])
+                <input type="hidden" name="column" value="{{ $select['column'] }}">
+            @elseif ($filterColumn !== null)
                 <input type="hidden" name="column" value="{{ $filterColumn }}">
                 <input type="hidden" name="value" value="{{ $filterValue }}">
             @endif
-            @if ($branch !== null)
+            @if ($branch !== null && ($select === null || ! $select['branch']))
                 <input type="hidden" name="branch" value="{{ $branch }}">
             @endif
-            <input type="text" name="q" value="{{ $keyword }}" placeholder="{{ implode(' / ', $searchColumns) }}で絞り込み">
+            @if ($select !== null)
+                <label>{{ $select['column'] }}
+                    <select name="{{ $select['branch'] ? 'branch' : 'value' }}">
+                        <option value="">（指定なし）</option>
+                        @foreach ($select['options'] as $option)
+                            <option value="{{ $option['value'] }}" @selected((string) $selected === $option['value'])>{{ str_repeat('　', $option['depth']) }}{{ $option['depth'] > 0 ? '└ ' : '' }}{{ $option['text'] }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
+            @if ($searchColumns !== [])
+                <input type="text" name="q" value="{{ $keyword }}" placeholder="{{ implode(' / ', $searchColumns) }}で絞り込み">
+            @endif
             <button class="btn-secondary" type="submit">絞り込む</button>
         </form>
-    @else
+    @endif
+    @if ($searchColumns === [])
         <p class="text-muted">文字で絞り込める列はありません。</p>
     @endif
     </section>
@@ -70,7 +91,12 @@
                                 $depth = $treeColumn === $column ? ($depths[$record->{$primaryKey}] ?? 0) : 0;
                                 $branchMark = $depth > 0 ? '<span class="text-muted">└ </span>' : '';
                             @endphp
-                            <td @if ($treeColumn === $column) style="padding-left:{{ 4 + $depth * 20 }}px;" @endif>{!! $branchMark !!}@if ($column === $primaryKey)<a href="{{ \App\Support\DatabaseTables::recordUrl($table, $record->{$column}) }}">{{ $shown }}</a>@else{{ \App\Support\UrlLink::html($value, 80) }}@endif</td>
+                            {{-- つながる先の名前を出す列（例：カテゴリの変更履歴の category_id はカテゴリの名前）・日本語の名前を出す列（例：source）。D-148-02 --}}
+                            @php
+                                $name = $names[$column][(string) $record->{$column}] ?? null;
+                                $valueLabel = $valueLabels[$column][(string) $record->{$column}] ?? null;
+                            @endphp
+                            <td @if ($treeColumn === $column) style="padding-left:{{ 4 + $depth * 20 }}px;" @endif>{!! $branchMark !!}@if ($column === $primaryKey)<a href="{{ \App\Support\DatabaseTables::recordUrl($table, $record->{$column}) }}">{{ $shown }}</a>@elseif ($name !== null)<a href="{{ $name['url'] }}">{{ $name['text'] }}</a>@elseif ($valueLabel !== null){{ $valueLabel }}@else{{ \App\Support\UrlLink::html($value, 80) }}@endif</td>
                         @endforeach
                     </tr>
                 @empty

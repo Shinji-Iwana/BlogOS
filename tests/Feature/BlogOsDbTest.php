@@ -79,7 +79,7 @@ class BlogOsDbTest extends TestCase
         // 関連の件数から開く一覧は、その行に絞る
         $this->get(route('database.blogos-db.index', ['table' => 'sync_run_resources', 'column' => 'sync_run_id', 'value' => $old]))->assertOk()
             // 条件ごとの「解除」（「絞り込む」と同じ見た目のボタン）。その条件を外した一覧を開く（D-147-01）。以前の「絞り込みを解除する」のリンクはない
-            ->assertSee('<tr><th>sync_run_id</th><td>' . $old . ' （WordPressとの同期の記録 #' . $old . '）</td><td class="filter-clear"><form method="GET" action="' . route('database.blogos-db.index', ['table' => 'sync_run_resources']) . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>', false)
+            ->assertSee('<tr><th>sync_run_id</th><td>' . $old . '（WordPressとの同期の記録）</td><td class="filter-clear"><form method="GET" action="' . route('database.blogos-db.index', ['table' => 'sync_run_resources']) . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>', false)
             ->assertDontSee('絞り込みを解除する')
             // 関連のパネルからの絞り込みでは、ブログで絞らない
             ->assertDontSee('<tr><th>blog_id</th>', false);
@@ -157,7 +157,7 @@ class BlogOsDbTest extends TestCase
             ->assertDontSee('（post_histories）');
 
         // DB のアイコンで開く一覧は、その投稿の変更履歴に絞る
-        $this->get($listUrl)->assertOk()->assertSee('<tr><th>post_id</th><td>' . $post->id . ' （はじめての記事 #' . $post->id . '）</td><td class="filter-clear"><form method="GET" action="', false);
+        $this->get($listUrl)->assertOk()->assertSee('<tr><th>post_id</th><td>' . $post->id . '（はじめての記事）</td><td class="filter-clear"><form method="GET" action="', false);
 
         // 履歴のテーブルのない詳細には、変更履歴パネルも DB のアイコンも出さない
         $this->get(route('database.blogos-db.show', ['table' => 'users', 'id' => auth()->id()]))->assertOk()
@@ -423,10 +423,11 @@ class BlogOsDbTest extends TestCase
 
         $response = $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $root]))->assertOk();
         $this->assertEqualsCanonicalizing([$root, $child, $grandchild], collect($response->viewData('records')->items())->pluck('id')->all());
-        $response->assertSeeInOrder(['<p>絞り込み条件</p>', '<tr><th>blog_id</th>', '<tr><th>id</th><td>' . $root . ' （JavaScript #' . $root . '）と、その子・孫（parent_id でたどる）</td><td class="filter-clear"><form method="GET" action="' . route('database.blogos-db.index', ['table' => 'categories']) . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>'], false)
+        $response->assertSeeInOrder(['<p>絞り込み条件</p>', '<tr><th>blog_id</th>', '<tr><th>id</th><td>' . $root . '（JavaScript）と、その子・孫（parent_id でたどる）</td><td class="filter-clear"><form method="GET" action="' . route('database.blogos-db.index', ['table' => 'categories']) . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>'], false)
             ->assertDontSee('絞り込みを解除する')
-            // 文字で絞り込むときも、branch を持ったまま送る
-            ->assertSee('<input type="hidden" name="branch" value="' . $root . '">', false);
+            // 文字で絞り込むときも、branch を持ったまま送る（「条件」パネルの id の選ぶ欄で選んだまま。D-148-04）
+            ->assertSee('<option value="' . $root . '" selected>' . $root . '（JavaScript）</option>', false)
+            ->assertDontSee('<input type="hidden" name="branch"', false);
 
         // 条件が2つ（branch と文字）のとき：「解除」は、その条件だけを外す（ほかの条件は hidden で送る。ページは1ページ目に戻す。D-147-01）
         $html = $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $root, 'q' => 'js', 'page' => 2]))->assertOk()->getContent();
@@ -454,5 +455,51 @@ class BlogOsDbTest extends TestCase
         $this->assertSame(4, $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => 999999]))->assertDontSee('と、その子・孫')->viewData('records')->total());
         $this->get(route('database.blogos-db.index', ['table' => 'sync_runs', 'branch' => 1]))->assertOk()->assertDontSee('と、その子・孫');
         $this->assertNotNull($other);
+    }
+
+    /**
+     * 「条件」パネルの、カテゴリを選ぶ欄（D-148-03・D-148-04）と、カテゴリの変更履歴の一覧の列・値の出し方（D-148-02）
+     */
+    public function test_category_select_filters_and_history_list(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $root = DB::table('categories')->insertGetId(['blog_id' => $blog->id, 'wordpress_id' => 10, 'name' => 'JavaScript', 'slug' => 'js']);
+        $child = DB::table('categories')->insertGetId(['blog_id' => $blog->id, 'wordpress_id' => 11, 'name' => '基礎', 'slug' => 'js-basic', 'parent_id' => $root]);
+        $other = DB::table('categories')->insertGetId(['blog_id' => $blog->id, 'wordpress_id' => 1, 'name' => '未分類', 'slug' => 'uncategorized']);
+        $history = fn (int $category, string $source) => DB::table('category_histories')->insertGetId([
+            'blog_id' => $blog->id, 'category_id' => $category, 'change_set_id' => (string) \Illuminate\Support\Str::uuid(),
+            'field' => '__created', 'source' => $source, 'changed_at' => now(),
+        ]);
+        $history($root, 'wp_sync');
+        $history($child, 'blogos_push');
+
+        // カテゴリ（BlogOS の DB）：項目名は「id」、選択肢は子を持つカテゴリだけ（カテゴリ一覧の「親カテゴリ」と同じ）。初めは指定なし
+        $response = $this->get(route('database.blogos-db.index', ['table' => 'categories']))->assertOk();
+        $response->assertSeeInOrder(['<label>id', '<select name="branch">', '<option value="">（指定なし）</option>', '<option value="' . $root . '" >' . $root . '（JavaScript）</option>', '</select>'], false)
+            ->assertDontSee('（基礎）</option>', false)
+            ->assertDontSee('（未分類）</option>', false);
+        // 指定なしで送ると、絞り込まない
+        $this->assertSame(3, $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => '']))->viewData('records')->total());
+
+        // カテゴリの変更履歴：列は id・category_id・source・field・changed_at。category_id はカテゴリの名前（詳細へのリンク）、source は日本語の名前
+        $response = $this->get(route('database.blogos-db.index', ['table' => 'category_histories']))->assertOk();
+        $this->assertSame(['id', 'category_id', 'source', 'field', 'changed_at'], $response->viewData('columns'));
+        $response->assertSee('<a href="' . route('database.blogos-db.show', ['table' => 'categories', 'id' => $child]) . '">基礎</a>', false)
+            ->assertSee('同期で取り込んだ WordPress 側の変更')
+            ->assertSee('BlogOS から反映した結果')
+            ->assertDontSee('<td >wp_sync</td>', false)
+            ->assertDontSee('<th>change_set_id</th>', false);
+        // category_id の選ぶ欄：全てのカテゴリを親子の順に（子は字下げと「└」）、「ID（名前）」で出す
+        $response->assertSeeInOrder(['<input type="hidden" name="column" value="category_id">', '<label>category_id', '<select name="value">', '<option value="">（指定なし）</option>',
+            '<option value="' . $root . '" >' . $root . '（JavaScript）</option>', '<option value="' . $child . '" >　└ ' . $child . '（基礎）</option>', '<option value="' . $other . '" >' . $other . '（未分類）</option>'], false);
+
+        // 選んで絞り込む：そのカテゴリの履歴だけ。「絞り込み条件」は「ID（名前）」
+        $response = $this->get(route('database.blogos-db.index', ['table' => 'category_histories', 'column' => 'category_id', 'value' => $child]))->assertOk();
+        $this->assertSame(1, $response->viewData('records')->total());
+        $response->assertSee('<option value="' . $child . '" selected>', false)
+            ->assertSee('<tr><th>category_id</th><td>' . $child . '（基礎）</td>', false);
+        // 指定なし（値が空）なら、絞り込まない
+        $this->assertSame(2, $this->get(route('database.blogos-db.index', ['table' => 'category_histories', 'column' => 'category_id', 'value' => '']))->viewData('records')->total());
     }
 }

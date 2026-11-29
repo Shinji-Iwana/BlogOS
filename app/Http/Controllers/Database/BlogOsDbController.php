@@ -37,6 +37,10 @@ class BlogOsDbController extends Controller
         $filterColumn = (string) $request->query('column', '');
         $filterColumn = array_key_exists($filterColumn, DatabaseTables::foreignKeys($table)) ? $filterColumn : null;
         $filterValue = $filterColumn !== null ? (string) $request->query('value', '') : null;
+        // 値が空（「条件」パネルの選ぶ欄の「（指定なし）」）なら、絞り込まない（D-148-03）
+        if ($filterValue === '') {
+            $filterColumn = $filterValue = null;
+        }
 
         // 指定した行と、その子・孫（branch=主キー。親子をたどる列のあるテーブルだけ。カテゴリ一覧で親カテゴリを絞り込んだときの DB のアイコンから開く。D-146-01）
         $branch = $request->filled('branch') && DatabaseTables::treeColumn($table) !== null ? (string) $request->query('branch') : null;
@@ -79,12 +83,11 @@ class BlogOsDbController extends Controller
             $conditions['blog_id'] = ($blog ? $blog->id . '（' . $blog->display_name . '）の行と、' : '') . 'どのブログにも属さない行';
         }
         if ($filterColumn !== null) {
-            $link = DatabaseTables::link(DatabaseTables::foreignKeys($table)[$filterColumn], $filterValue);
-            $conditions[$filterColumn] = ['value' => $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : ''), 'clear' => $without(['column', 'value'])];
+            // 値は「ID（名前）」（選択中のブログと同じ形。D-148-05）
+            $conditions[$filterColumn] = ['value' => DatabaseTables::idWithName(DatabaseTables::foreignKeys($table)[$filterColumn], $filterValue), 'clear' => $without(['column', 'value'])];
         }
         if ($branch !== null) {
-            $link = DatabaseTables::link($table, $branch);
-            $conditions[$key] = ['value' => $branch . ' （' . $link['text'] . '）と、その子・孫（' . DatabaseTables::treeColumn($table) . ' でたどる）', 'clear' => $without(['branch'])];
+            $conditions[$key] = ['value' => DatabaseTables::idWithName($table, $branch) . 'と、その子・孫（' . DatabaseTables::treeColumn($table) . ' でたどる）', 'clear' => $without(['branch'])];
         }
         if ($keyword !== '' && $searchColumns !== []) {
             $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = ['value' => $keyword, 'clear' => $without(['q'])];
@@ -102,6 +105,11 @@ class BlogOsDbController extends Controller
             // 親子の順に並べたとき：兄弟の並びの列（名前の列。ここを字下げする）と、主キー => 深さ（D-147-02）
             'treeColumn'    => $treeColumn,
             'depths'        => $depths,
+            // 名前を出す列（値 => {text, url}）と、日本語の名前を出す列（値 => 名前）。D-148-02
+            'names'         => DatabaseTables::listNames($table, $records->items()),
+            'valueLabels'   => DatabaseTables::listValueLabels($table),
+            // 「条件」パネルの、つながる先の行を選ぶ欄（D-148-03・D-148-04）
+            'selectFilter'  => DatabaseTables::selectFilter($table, $blog?->id),
             'keyword'       => $keyword,
             'filterColumn'  => $filterColumn,
             'filterValue'   => $filterValue,
