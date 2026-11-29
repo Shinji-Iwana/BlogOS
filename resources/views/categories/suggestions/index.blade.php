@@ -6,6 +6,7 @@
     並びは、親カテゴリはカテゴリ一覧と同じ順、その中は優先度（高・中・低）の順。一覧の共通ルール（パネル・表示件数の行・ページ送り。BLOGOS_UI 3-8）。
     採用・見送りは、記事の企画と同じ送り先（topics.review。BlogOS の中の案の状態だけを変え、WordPress は変えない）。
     案に付いている最初の記事の案（以前の AI の出力。D-149-01 で出さなくなった）は出さない。
+    パネルの題名の行の右端の AI（OpenAI）のアイコン（ツールチップ「企画」）から、AI のモードのポップアップ（partials/ai-modal）を開いて、AI に子カテゴリの案を出させる（D-150-02）。
 --}}
 
 @extends('layouts.app')
@@ -16,10 +17,14 @@
 
     <p><a href="{{ route('categories.index') }}">カテゴリ一覧へ</a></p>
 
-    @include('partials.flash')
+    @php $planningFailed = old('_form') === 'category-planning' && $errors->any(); @endphp
+    {{-- 「企画」のポップアップの誤りは、ポップアップの中に出す（D-128-03 と同じ） --}}
+    @unless ($planningFailed)
+        @include('partials.flash')
+    @endunless
 
     <section class="panel">
-    @include('partials.panel-title', ['title' => '確認待ちの子カテゴリの案'])
+    @include('partials.panel-title', ['title' => '確認待ちの子カテゴリの案', 'aiModal' => 'category-planning-modal', 'aiTitle' => '企画'])
     @include('partials.history-count', ['paginator' => $pending, 'order' => '親カテゴリ・優先度の順'])
     <div style="overflow-x:auto;">
         <table class="data">
@@ -66,5 +71,19 @@
     </div>
     {{ $pending->links() }}
     </section>
+
+    {{-- 「企画」のポップアップ（AI のモード）。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
+    @include('partials.ai-modal', [
+        'id'         => 'category-planning-modal',
+        'title'      => '子カテゴリの企画',
+        'action'     => route('topics.store'),
+        'formName'   => 'category-planning',
+        'fields'     => 'categories.suggestions.partials.planning-fields',
+        'fieldsData' => ['planningParents' => $planningParents],
+        'api'        => $api,
+        'method'     => $method,
+        'webSearch'  => true,
+        'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。',
+    ])
 
 @endsection

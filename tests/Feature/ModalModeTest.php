@@ -125,11 +125,39 @@ class ModalModeTest extends TestCase
     }
 
     /**
+     * AI のモード（D-150-01）：OpenAI のアイコン（BlogOS の中の SVG）、送るボタンは「実行」（アークリアクターのアイコン）と「キャンセル」。
+     * 共通の AI のポップアップ（partials/ai-modal）は「実行方式」の枠に、手動実行・API実行、モデルと推論の深さ（左右に半分ずつ）、その下に Web検索を使う
+     */
+    public function test_ai_mode_has_openai_icon_and_run_button(): void
+    {
+        $this->assertSame('実行', ModalMode::submitLabel(ModalMode::AI));
+        $this->assertSame('AI', ModalMode::ICON_LABELS[ModalMode::AI]);
+
+        $title = view('partials.modal-title', ['title' => '子カテゴリの企画'])->render();
+        $this->assertMatchesRegularExpression('#<span data-modal-icon="ai" title="AI"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M22\.2819 9\.8211#', $title);
+        $css = file_get_contents(public_path('css/blogos.css'));
+        $this->assertStringContainsString('[data-modal-mode="ai"] .modal-mode-icon > [data-modal-icon="ai"]', $css);
+
+        // API実行を選べる状態（モデル・推論の深さ・Web検索の欄を出す）
+        config(['services.openai.key' => 'sk-test']);
+        \App\Models\Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $html = $this->get(route('categories.suggestions.index'))->assertOk()->getContent();
+        $modal = $this->modalHtml($html, 'category-planning-modal');
+        $this->assertStringContainsString('data-modal-mode="ai"', $modal);
+        $this->assertStringContainsString('<span class="modal-title-text">子カテゴリの企画</span>', $modal);
+        $this->assertMatchesRegularExpression('/<button type="submit" data-modal-submit\s*>\s*<span class="button-icon" data-button-icon="blogos"[^>]*>.*?<\/span>\s*<span data-modal-submit-label>実行<\/span><\/button>\s*<button type="button" class="btn-secondary" data-modal-close>キャンセル<\/button>/us', $modal);
+        $this->assertMatchesRegularExpression('#<fieldset class="ai-modal-method">\s*<legend>実行方式</legend>.*?name="execution_method" value="manual".*?name="execution_method" value="api".*?<div class="modal-field-row">.*?name="model".*?name="reasoning_effort".*?</div>\s*<p class="ai-modal-web-search">.*?name="web_search" value="1".*?</fieldset>#us', $modal);
+        // 消した文言
+        $this->assertStringNotContainsString('記事の案は出しません', $modal);
+        $this->assertStringNotContainsString('に届きます', $modal);
+    }
+
+    /**
      * ゴミ箱へ移動のモードは、なくした（D-124-01。D-123-01 で足したもの）。削除のアイコンも、×のない元の形に戻した
      */
     public function test_trash_mode_is_removed_and_delete_icon_is_plain(): void
     {
-        $this->assertSame([ModalMode::CREATE, ModalMode::EDIT, ModalMode::SWITCH, ModalMode::INFO, ModalMode::DELETE], ModalMode::ALL);
+        $this->assertSame([ModalMode::CREATE, ModalMode::EDIT, ModalMode::SWITCH, ModalMode::INFO, ModalMode::DELETE, ModalMode::AI], ModalMode::ALL);
         $this->assertNotContains('ゴミ箱へ移動', ModalMode::SUBMIT_LABELS);
 
         $title = view('partials.modal-title', ['title' => 'カテゴリ'])->render();

@@ -63,6 +63,50 @@ class CategorySuggestionTest extends TestCase
         $this->get(route('categories.index'))->assertOk()->assertSee('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案</a>', false);
     }
 
+    /**
+     * 「確認待ちの子カテゴリの案」パネルの右端の AI（OpenAI）のアイコン「企画」から、AI のモードのポップアップを開いて、子カテゴリの案を企画する（D-150-02）
+     */
+    public function test_planning_popup(): void
+    {
+        $this->actingAs(User::factory()->create());
+        config(['services.openai.key' => null]);
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true, 'quality_profile' => 'si-note']);
+        $js = Category::create(['blog_id' => $blog->id, 'wordpress_id' => 10, 'name' => 'JavaScript', 'slug' => 'js']);
+        Category::create(['blog_id' => $blog->id, 'wordpress_id' => 11, 'name' => '基礎', 'slug' => 'js-basic', 'parent_id' => $js->id]);
+        Category::create(['blog_id' => $blog->id, 'wordpress_id' => 12, 'name' => 'DOM', 'slug' => 'js-dom', 'parent_id' => $js->id]);
+        $aws = Category::create(['blog_id' => $blog->id, 'wordpress_id' => 20, 'name' => 'AWS', 'slug' => 'aws']);
+
+        $html = $this->get(route('categories.suggestions.index'))->assertOk()->getContent();
+        // パネルの題名の行の右端のアイコン（ツールチップ「企画」）
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">確認待ちの子カテゴリの案</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-planning-modal" data-modal-mode="ai" title="企画" aria-label="企画"><svg#u', $html);
+        // ポップアップ：送り先は記事の企画（単位は親カテゴリの、足りない子カテゴリ）。親カテゴリは、子カテゴリの数を付けて、カテゴリ一覧と同じ順
+        $this->assertStringContainsString('<form method="POST" action="' . route('topics.store') . '">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="unit" value="categories">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="_form" value="category-planning">', $html);
+        $this->assertMatchesRegularExpression('#<option value="' . $aws->id . '" >AWS（子カテゴリ 0個）</option>\s*<option value="' . $js->id . '" >JavaScript（子カテゴリ 2個）</option>#u', $html);
+        $this->assertStringNotContainsString('>基礎（子カテゴリ', $html);
+        $this->assertStringContainsString('選んだ親カテゴリの下に、足りない子カテゴリ（名前・スラッグ・範囲・ロードマップの中の位置）の案を出します。</p>', $html);
+        $this->assertStringContainsString('Web検索ありの API 実行で、1回あたり約 $0.05 です。</p>', $html);
+        // 初めて開いたときは、ポップアップを閉じたまま
+        $this->assertDoesNotMatchRegularExpression('#id="category-planning-modal"[^>]*data-modal-autoopen#', $html);
+
+        // 実行（手動実行）：記事の企画と同じく、AI の実行を作る
+        $this->from(route('categories.suggestions.index'))->post(route('topics.store'), [
+            'selected_blog_id' => $blog->id, '_form' => 'category-planning', 'unit' => 'categories', 'category_id' => $js->id, 'notes' => '', 'execution_method' => 'manual',
+        ])->assertRedirect();
+        $generation = \App\Models\AiGeneration::sole();
+        $this->assertStringContainsString('親カテゴリの、足りない子カテゴリ', $generation->input);
+
+        // 入力の誤りで戻ったときは、ポップアップを開いたままにして、中に誤りを出す
+        $this->from(route('categories.suggestions.index'))->post(route('topics.store'), [
+            'selected_blog_id' => $blog->id, '_form' => 'category-planning', 'unit' => 'categories', 'category_id' => $js->id, 'notes' => 'React に重点', 'execution_method' => 'unknown',
+        ])->assertRedirect(route('categories.suggestions.index'));
+        $html = $this->get(route('categories.suggestions.index'))->getContent();
+        $this->assertMatchesRegularExpression('#id="category-planning-modal"[^>]*data-modal-autoopen#', $html);
+        $this->assertStringContainsString('>React に重点</textarea>', $html);
+        $this->assertMatchesRegularExpression('#<option value="' . $js->id . '" selected>JavaScript#u', $html);
+    }
+
     public function test_empty_state(): void
     {
         $this->actingAs(User::factory()->create());

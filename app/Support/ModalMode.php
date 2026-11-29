@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * ポップアップのモード（D-100-01。docs/BLOGOS_UI.md 4-2）
  *
- * ポップアップは、開くときのモード（新規・編集・切替・情報・削除）で、題名の左のアイコンと、送るボタンの名前を変える。
+ * ポップアップは、開くときのモード（新規・編集・切替・情報・削除・AI）で、題名の左のアイコンと、送るボタンの名前を変える。
  * 削除のモード（D-120-01）の送るボタンも、ほかのモードと同じ見た目にする（赤枠の btn-danger にはしない）。
  * 同じポップアップを、モードを変えて開くこともある（開く要素に data-modal-mode を付ける。layouts/header の JavaScript）。
  * 題名は partials/modal-title、送るボタンは partials/modal-submit で出す。
@@ -23,8 +23,11 @@ final class ModalMode
     /** 削除（D-120-01） */
     public const DELETE = 'delete';
 
+    /** AI（AI の作業の指示を送る。題名の左は OpenAI のアイコン、送るボタンは「実行」。D-150-01） */
+    public const AI = 'ai';
+
     /** 全てのモード */
-    public const ALL = [self::CREATE, self::EDIT, self::SWITCH, self::INFO, self::DELETE];
+    public const ALL = [self::CREATE, self::EDIT, self::SWITCH, self::INFO, self::DELETE, self::AI];
 
     /** 送るボタンの名前（情報のモードは、送るボタンを出さない） */
     public const SUBMIT_LABELS = [
@@ -32,6 +35,7 @@ final class ModalMode
         self::EDIT   => '更新',
         self::SWITCH => '切替',
         self::DELETE => '削除',
+        self::AI     => '実行',
     ];
 
     /** アイコンの説明（読み上げ用） */
@@ -41,6 +45,7 @@ final class ModalMode
         self::SWITCH => '切替',
         self::INFO   => '情報',
         self::DELETE => '削除',
+        self::AI     => 'AI',
     ];
 
     /**
