@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Http\Controllers\Database\WordPressRecordController;
+use App\Http\Controllers\WordPress\WordPressRecordController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -341,7 +341,7 @@ class DatabaseTables
      */
     public static function listUrl(string $table, array $query = []): string
     {
-        return route('database.tables.index', ['table' => $table] + $query);
+        return route('database.blogos-db.index', ['table' => $table] + $query);
     }
 
     /**
@@ -349,7 +349,7 @@ class DatabaseTables
      */
     public static function recordUrl(string $table, mixed $id): string
     {
-        return route('database.tables.show', ['table' => $table, 'id' => $id]);
+        return route('database.blogos-db.show', ['table' => $table, 'id' => $id]);
     }
 
     /**

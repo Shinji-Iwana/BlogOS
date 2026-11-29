@@ -10,7 +10,7 @@
 
     <p>
         <a href="{{ route('articles.index', ['type' => $type]) }}">一覧に戻る</a>
-        / <a href="{{ route('database.wordpress-records.show', ['table' => $type, 'id' => $article->id]) }}">DBの値と変更履歴</a>
+        / <a href="{{ route('wordpress.records.show', ['table' => $type, 'id' => $article->id]) }}">DBの値と変更履歴</a>
         @if ($article->link)
             / <a href="{{ $article->link }}" target="_blank" rel="noopener noreferrer">WordPressで見る</a>
         @endif
@@ -554,7 +554,7 @@
                     <div style="font-size:13px; word-break:break-all;">
                         @if ($item->media)
                             {{-- 取り込んだメディアの詳細（DB確認画面）へ --}}
-                            <a href="{{ route('database.wordpress-records.show', ['table' => 'media', 'id' => $item->media->id]) }}">{{ $item->media->title_raw ?: basename(parse_url($item->source_url, PHP_URL_PATH) ?: $item->source_url) }}</a><br>
+                            <a href="{{ route('wordpress.records.show', ['table' => 'media', 'id' => $item->media->id]) }}">{{ $item->media->title_raw ?: basename(parse_url($item->source_url, PHP_URL_PATH) ?: $item->source_url) }}</a><br>
                             @if ($item->media->width && $item->media->height){{ $item->media->width }}×{{ $item->media->height }} / @endif{{ $item->media->mime_type }}
                             {{-- メディアライブラリの代替テキスト（本文の img の alt とは違うことがある） --}}
                             <br><span class="text-muted">メディアの代替テキスト：{{ filled($item->media->alt_text) ? $item->media->alt_text : 'なし' }}</span>

@@ -27,7 +27,7 @@
 
     <p>
         @if ($type === 'categories')<a href="{{ route('categories.index') }}">カテゴリの一覧に戻る</a> / @endif
-        <a href="{{ route('database.wordpress-records.show', ['table' => $type, 'id' => $record->id]) }}">DBの値と変更履歴</a>
+        <a href="{{ route('wordpress.records.show', ['table' => $type, 'id' => $record->id]) }}">DBの値と変更履歴</a>
     </p>
 
     {{-- 編集のポップアップの誤りは、ポップアップの中に出す（D-128-03） --}}

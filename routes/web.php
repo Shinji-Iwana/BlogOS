@@ -21,18 +21,16 @@ use App\Http\Controllers\Articles\DraftPreviewController;
 use App\Http\Controllers\Articles\DraftPushController;
 use App\Http\Controllers\Articles\LinkSwitchController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\LoginHistoryController;
 use App\Http\Controllers\Blogs\BlogCredentialController;
+use App\Http\Controllers\Blogs\BlogDetailController;
+use App\Http\Controllers\Blogs\BlogHistoryListController;
+use App\Http\Controllers\Blogs\BlogListController;
 use App\Http\Controllers\Blogs\BlogRegistrationController;
 use App\Http\Controllers\BlogSwitchController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Database\BlogDetailController as DatabaseBlogDetailController;
-use App\Http\Controllers\Database\BlogHistoryListController as DatabaseBlogHistoryListController;
-use App\Http\Controllers\Database\BlogListController as DatabaseBlogListController;
-use App\Http\Controllers\Database\LoginHistoryController as DatabaseLoginHistoryController;
-use App\Http\Controllers\Database\SyncRunController as DatabaseSyncRunController;
-use App\Http\Controllers\Database\TableRecordController as DatabaseTableRecordController;
+use App\Http\Controllers\Database\BlogOsDbController as DatabaseBlogOsDbController;
 use App\Http\Controllers\Database\WordPressDbController as DatabaseWordPressDbController;
-use App\Http\Controllers\Database\WordPressRecordController as DatabaseWordPressRecordController;
 use App\Http\Controllers\Google\GoogleOAuthController;
 use App\Http\Controllers\Google\GoogleIndexController;
 use App\Http\Controllers\Google\GoogleSettingsController;
@@ -56,6 +54,8 @@ use App\Http\Controllers\Terms\CategoryController;
 use App\Http\Controllers\Terms\TermController;
 use App\Http\Controllers\Sync\SyncIssueController;
 use App\Http\Controllers\Sync\SyncRunController;
+use App\Http\Controllers\WordPress\SyncRunController as WordPressSyncRunController;
+use App\Http\Controllers\WordPress\WordPressRecordController;
 use App\Http\Controllers\WordPressApi\ResourceController as WordPressApiResourceController;
 use App\Http\Middleware\EnsureSelectedBlog;
 use App\Http\Middleware\ShareCurrentBlog;
@@ -201,18 +201,22 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
         Route::post('/sync/issues/{id}/resolve', [SyncIssueController::class, 'resolve'])->whereNumber('id')->name('sync.issues.resolve');
     });
 
+    // ログインの処理：ログイン履歴（D-136-01。以前は /database/login-histories）
+    Route::get('/login/histories', [LoginHistoryController::class, 'index'])->name('login.histories.index');
+    // ブログの処理：ブログ一覧・ブログの詳細・ブログ情報の同期履歴（D-136-01。以前は /database/blog-list・/database/blog-detail/{id}・/database/blog-history-list）
+    Route::get('/blogs', [BlogListController::class, 'index'])->name('blogs.index');
+    Route::get('/blogs/histories', [BlogHistoryListController::class, 'index'])->name('blogs.histories.index');
+    Route::get('/blogs/{id}', [BlogDetailController::class, 'show'])->whereNumber('id')->name('blogs.show');
+    // WordPress の処理：WordPressとの同期履歴・取り込んだWordPressのデータ（D-136-01。以前は /database/sync-runs・/database/wordpress/…。取り込んだデータの画面は、最後は消す予定）
+    Route::get('/wordpress/sync-runs', [WordPressSyncRunController::class, 'index'])->name('wordpress.sync-runs.index');
+    Route::get('/wordpress/records', [WordPressRecordController::class, 'tables'])->name('wordpress.records.tables');
+    Route::get('/wordpress/records/{table}', [WordPressRecordController::class, 'index'])->name('wordpress.records.index');
+    Route::get('/wordpress/records/{table}/{id}', [WordPressRecordController::class, 'show'])->whereNumber('id')->name('wordpress.records.show');
+
     // DB確認画面（D-11-02）
-    Route::get('/database/blog-list', [DatabaseBlogListController::class, 'index'])->name('database-blog-list');
-    Route::get('/database/blog-detail/{id}', [DatabaseBlogDetailController::class, 'show'])->name('database-blog-detail');
-    Route::get('/database/blog-history-list', [DatabaseBlogHistoryListController::class, 'index'])->name('database-blog-history-list');
-    Route::get('/database/login-histories', [DatabaseLoginHistoryController::class, 'index'])->name('database.login-histories.index');
-    Route::get('/database/sync-runs', [DatabaseSyncRunController::class, 'index'])->name('database.sync-runs.index');
-    Route::get('/database/wordpress', [DatabaseWordPressRecordController::class, 'tables'])->name('database.wordpress-records.tables');
-    Route::get('/database/wordpress/{table}', [DatabaseWordPressRecordController::class, 'index'])->name('database.wordpress-records.index');
-    Route::get('/database/wordpress/{table}/{id}', [DatabaseWordPressRecordController::class, 'show'])->whereNumber('id')->name('database.wordpress-records.show');
-    // BlogOS の DB の全テーブルの一覧・詳細（XServer情報の「テーブルごとの件数と容量」から開く。D-80）。URL は WordPress の DB（/database/wordpress-db/）とそろえて /database/blogos-db/（D-132-01。以前は /database/tables/。ルートの名前は database.tables.* のまま）
-    Route::get('/database/blogos-db/{table}', [DatabaseTableRecordController::class, 'index'])->name('database.tables.index');
-    Route::get('/database/blogos-db/{table}/{id}', [DatabaseTableRecordController::class, 'show'])->name('database.tables.show');
+    // BlogOS の DB の全テーブルの一覧・詳細（XServer情報の「テーブルごとの件数と容量」から開く。D-80）。URL は WordPress の DB（/database/wordpress-db/）とそろえて /database/blogos-db/（D-132-01。以前は /database/tables/）。プログラム・画面の部品・ルートの名前も、WordPress の DB の画面とそろえて blogos-db にした（D-137-01。以前は TableRecordController・views/database/tables・database.tables.*）
+    Route::get('/database/blogos-db/{table}', [DatabaseBlogOsDbController::class, 'index'])->name('database.blogos-db.index');
+    Route::get('/database/blogos-db/{table}/{id}', [DatabaseBlogOsDbController::class, 'show'])->name('database.blogos-db.show');
     // WordPress の DB のテーブルの一覧・詳細（XServer情報の DB（WordPress）から開く。読むだけ。D-81）
     Route::get('/database/wordpress-db/{schema}/{table}', [DatabaseWordPressDbController::class, 'index'])->name('database.wordpress-db.index');
     Route::get('/database/wordpress-db/{schema}/{table}/{id}', [DatabaseWordPressDbController::class, 'show'])->name('database.wordpress-db.show');

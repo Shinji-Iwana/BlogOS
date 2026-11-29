@@ -87,7 +87,7 @@ class BlogRegistrationTest extends TestCase
         $response = $this->register();
 
         $blog = Blog::sole();
-        $response->assertRedirect(route('database-blog-detail', ['id' => $blog->id]));
+        $response->assertRedirect(route('blogs.show', ['id' => $blog->id]));
 
         $this->assertSame('https://blog.example.test', $blog->home);
         $this->assertSame('Example Blog', $blog->display_name);

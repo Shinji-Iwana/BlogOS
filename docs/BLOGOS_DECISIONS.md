@@ -2118,6 +2118,31 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 部品は partials/db-title-icon。決まりは BLOGOS_UI 2-3。
 * テスト：tests/Feature/DatabaseTablesTest.php（同期の記録の一覧・詳細）、tests/Feature/WordPressDbTest.php（wp_posts の一覧・詳細）。
 
+### 項目136：/database/ の中の、テーブルの画面でない画面の置き場所（全画面の見直し。2026-11-29）
+
+**D-136-01 URL は処理ごとの場所にまとめ、/database/ の中は DB のテーブルの画面だけにする**
+* 全画面の URL を一覧にすると（確認画面 mock-all-screens）、置き場所と名前の付け方がそろっていなかった（例：履歴の画面が /database/ の中と外に分かれ、/database/blog-list・/database/blog-detail/{id} だけが「-list」「-detail」を付けていた）。少しずつ直す。まずは、/database/ の作業に影響があるところから（利用者の判断）。
+* 移した画面（利用者の判断）：
+  * ログイン履歴：/database/login-histories → /login/histories（ログインの処理）
+  * ブログ一覧・ブログの詳細・ブログ情報の同期履歴：/database/blog-list・/database/blog-detail/{id}・/database/blog-history-list → /blogs・/blogs/{id}・/blogs/histories（ブログの処理。ブログの登録・認証情報の /blogs と同じ場所。/blog ではなく /blogs）
+  * WordPressとの同期履歴：/database/sync-runs → /wordpress/sync-runs（WordPress の処理）
+  * 取り込んだWordPressのデータ：/database/wordpress/… → /wordpress/records/…（WordPress の処理。最後は消す予定だが、まだ調整中のため、消さずに移す。/wordpress/{table} の形は /wordpress/sync-runs とぶつかるため、間に records を入れた）
+* URL を変えても、プログラムのフォルダは変わらない（Laravel の URL はルートの定義で決まる）。プログラムを見ても整理された状態にするため、URL に合わせて、Controller（Database → Auth・Blogs・WordPress）・View（database → auth・blogs・wordpress）のフォルダと、ルートの名前（例：database.sync-runs.index → wordpress.sync-runs.index、database-blog-list → blogs.index）も移した（利用者の判断）。
+* /database/ の中は、BlogOS の DB のテーブルの画面（/database/blogos-db/…）と WordPress の DB のテーブルの画面（/database/wordpress-db/…）だけになった。
+* 画面の見た目・中身は変えていない。古い URL は残していない（ブックマークなどは開けなくなる）。
+* 決まりは BLOGOS_UI 2-6、DEVELOPMENT_RULES 5-2。
+* テスト：全てのテスト（ルートの名前・URL を使うテストを、新しいものにした）。
+
+### 項目137：/database/ の中の画面のプログラムの名前（全画面の見直し。2026-11-29）
+
+**D-137-01 BlogOS の DB のテーブルの画面の、プログラム・画面の部品・ルートの名前・テストを、URL と WordPress の DB の画面にそろえる**
+* D-136 で、/database/ の中は BlogOS の DB と WordPress の DB のテーブルの画面だけになった。/database/ も同じ形で整理されているか確かめた（利用者の指示）。
+* WordPress の DB の画面は、URL（/database/wordpress-db/…）・プログラム（WordPressDbController）・画面の部品（views/database/wordpress-db）・ルートの名前（database.wordpress-db.*）・テスト（WordPressDbTest）がそろっていた。
+* BlogOS の DB の画面は、URL だけを /database/blogos-db/… にしていて（D-132-01。そのときはルートの名前を database.tables.* のままにした）、プログラムは TableRecordController、画面の部品は views/database/tables、ルートの名前は database.tables.*、テストは DatabaseTablesTest だった。WordPress の DB の画面にそろえて、BlogOsDbController・views/database/blogos-db・database.blogos-db.*・BlogOsDbTest にした。
+* URL と画面は変えていない。テーブルの説明などの共通の部品（App\Support\DatabaseTables・DatabaseColumns・WordPressDatabaseTables）は、名前のまま（画面ではなく、DB のテーブルの扱いの部品のため）。
+* 決まりは DEVELOPMENT_RULES 5-2。
+* テスト：全てのテスト。
+
 
 
 | 事項 | 決める時期 |

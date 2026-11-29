@@ -825,7 +825,7 @@ class WordPressDatabaseTables
         // 文字は、DB確認の詳細の表のつながる先と同じ「名前 #ID」（DatabaseTables::link。D-129-04）。開く先は、これまでどおり BlogOS の DB のテーブルの1件
         return [
             'text' => DatabaseTables::link($blogosTable, $id)['text'],
-            'url'  => route('database.tables.show', ['table' => $blogosTable, 'id' => $id]),
+            'url'  => route('database.blogos-db.show', ['table' => $blogosTable, 'id' => $id]),
         ];
     }
 }

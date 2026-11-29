@@ -1,5 +1,5 @@
 {{--
-    WordPress由来のテーブルの1レコード（DB確認画面）。詳細（全ての列）と変更履歴を表示する（D-05-10・D-72-09）。
+    取り込んだWordPressのデータ：WordPress由来のテーブルの1レコード（WordPress の処理。URL は /wordpress/records/{table}/{id}。D-136-01）。詳細（全ての列）と変更履歴を表示する（D-05-10・D-72-09）。
     レコードの列として持つつながりは、詳細の値の横に「（リンク）」で出す（空なら出さない）。列ではなく別の表でつなぐもの（投稿のカテゴリ・タグ）は、
     関連のパネルに分けて出す（そのテーブルの値と、値ではないが関連しているものを分けて確かめるため。D-72-14）
 --}}
@@ -11,7 +11,7 @@
     <h1>{{ $definition['label'] }}（{{ $table }}）#{{ $record->id }}</h1>
 
     <p>
-        <a href="{{ route('database.wordpress-records.index', ['table' => $table]) }}">一覧に戻る</a>
+        <a href="{{ route('wordpress.records.index', ['table' => $table]) }}">一覧に戻る</a>
         @if (in_array($table, ['posts', 'pages'], true))
             ・<a href="{{ route('articles.show', ['type' => $table, 'id' => $record->id]) }}">記事の画面へ（編集案・管理情報）</a>
         @elseif (in_array($table, ['categories', 'tags', 'media'], true))

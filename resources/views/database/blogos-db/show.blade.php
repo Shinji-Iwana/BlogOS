@@ -11,7 +11,7 @@
     <h1>@include('partials.db-title-icon', ['to' => \App\Support\ButtonIcon::BLOGOS]){{ $label ? "{$label}（{$table}）" : $table }}#{{ $record->{$primaryKey} }}</h1>
 
     {{-- 上のリンクは「（テーブルの日本語名）一覧へ」（日本語名がなければテーブル名。WordPress の DB のテーブルの詳細と同じ形。D-132-03） --}}
-    <p><a href="{{ route('database.tables.index', ['table' => $table]) }}">{{ $label ?? $table }}一覧へ</a></p>
+    <p><a href="{{ route('database.blogos-db.index', ['table' => $table]) }}">{{ $label ?? $table }}一覧へ</a></p>
 
     @php
         // つながる先のリンクを「 / 」でつなぐ（D-132-02）（「（」「）」の内側に空白が入らないよう、1つの文字列にする。文字は e() で書き換えてから出す）

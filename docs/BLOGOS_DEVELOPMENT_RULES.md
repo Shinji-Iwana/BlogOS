@@ -1,8 +1,8 @@
 # BlogOS 開発ルール
 
-**バージョン:** 2.0.0
-**最終更新日:** 2026-09-24
-**主な変更:** 2026-09-23 設計監査の決定事項（`BLOGOS_DECISIONS.md` の D-01〜D-13）を反映。他の文書と重複する記述を削り、章ごとに再構成した（D-12-03）
+**バージョン:** 2.1.0
+**最終更新日:** 2026-11-29
+**主な変更:** 2026-09-23 設計監査の決定事項（`BLOGOS_DECISIONS.md` の D-01〜D-13）を反映。他の文書と重複する記述を削り、章ごとに再構成した（D-12-03）。2026-11-29 5-2 DB確認画面の名前空間を、DB のテーブルの画面だけにし、処理の記録の画面は処理ごとの名前空間に置くことにした（D-136-01）。BlogOS の DB のテーブルの画面の名前を blogos-db にそろえた（D-137-01）
 
 ---
 
@@ -198,6 +198,9 @@
 | `Controllers\Database` | DB確認画面 | `database.` | `database/` |
 | `Controllers\Api` | BlogOS自身のJSONエンドポイント | `api.` | ― |
 | 機能ごと（例：`Controllers\Posts`） | 業務画面 | 機能名（例：`posts.`） | 機能名 |
+
+* `Controllers\Database` に置くのは、DB のテーブルの画面（BlogOS の DB・WordPress の DB のテーブルの一覧と詳細。URL は `/database/…`）だけとする（D-136-01）。名前は URL とそろえる：BlogOS の DB は `BlogOsDbController`・`database.blogos-db.*`・`database/blogos-db/`、WordPress の DB は `WordPressDbController`・`database.wordpress-db.*`・`database/wordpress-db/`（D-137-01）。
+* 処理の記録の画面（ログイン履歴・ブログ情報の同期履歴・WordPressとの同期履歴など）と、取り込んだWordPressのデータの画面は、その処理の名前空間・ルート名・Viewのディレクトリに置く（例：ログイン履歴は `Controllers\Auth`・`login.histories.index`・`auth/login-histories/`、WordPressとの同期履歴は `Controllers\WordPress`・`wordpress.sync-runs.index`・`wordpress/sync-runs/`）。URL の置き場所は BLOGOS_UI 2-6。
 
 ## 5-3. ルート名とController
 

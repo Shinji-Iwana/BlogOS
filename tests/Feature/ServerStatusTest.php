@@ -83,7 +83,7 @@ class ServerStatusTest extends TestCase
             ->assertSee('ブログB（アーカイブ）<br><span class="text-muted">件数／容量</span>', false)
             // 新しいテーブルも、日本語名（テーブル名）で全テーブルの一覧へつなぐ
             ->assertSee('DBの使用量の計算</a>（database_usage_measurements）', false);
-        $this->get(route('database.tables.show', ['table' => 'database_usage_measurements', 'id' => $measurement->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'database_usage_measurements', 'id' => $measurement->id]))->assertOk()
             ->assertSee('data-tip="計算にかかった時間（ミリ秒）。"', false)
             ->assertSeeInOrder(['<h2>関連', 'DBの使用量の内訳（database_usage_items）'], false);
     }
@@ -138,9 +138,9 @@ class ServerStatusTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->serverPageWithAllTables()
             ->assertSeeInOrder(['<h2>DB（BlogOS）</h2>', '<th>テーブル</th><th>件数</th><th>うちWordPress側で削除済み</th><th>容量（データと索引）</th>'], false)
-            ->assertSeeInOrder(['<a href="' . route('database.tables.index', ['table' => 'tags']) . '">タグ</a>（tags）</td>', '>2</td>', '>1</td>'], false)
+            ->assertSeeInOrder(['<a href="' . route('database.blogos-db.index', ['table' => 'tags']) . '">タグ</a>（tags）</td>', '>2</td>', '>1</td>'], false)
             // ほかのテーブルも「日本語名（テーブル名）」で、全テーブルの一覧へつなぐ（D-80）
-            ->assertSee('<a href="' . route('database.tables.index', ['table' => 'scheduled_task_runs']) . '">定期実行の記録</a>（scheduled_task_runs）', false);
+            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'scheduled_task_runs']) . '">定期実行の記録</a>（scheduled_task_runs）', false);
     }
 
     public function test_prunable_counts_records_past_retention(): void
@@ -193,7 +193,7 @@ class ServerStatusTest extends TestCase
             $this->actingAs(User::factory()->create())->get(route('server.index'))->assertOk()->assertSee('WordPress：' . $blog->display_name)
                 // WordPress の DB のテーブルは、WordPress の DB の一覧へつなぐ（BlogOS の DB の一覧へのリンクにしない。D-81）
                 ->assertSee('<a href="' . route('database.wordpress-db.index', ['schema' => $schema, 'table' => 'wp_options']) . '">サイトの設定</a>（wp_options）', false)
-                ->assertDontSee(route('database.tables.index', ['table' => 'wp_options']), false);
+                ->assertDontSee(route('database.blogos-db.index', ['table' => 'wp_options']), false);
             $this->assertSame(2, DB::table("{$schema}.wp_options")->count());
         } finally {
             DB::statement("drop database if exists `{$schema}`");

@@ -98,7 +98,7 @@ class LoginHistoryTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('database.login-histories.index'))
+            ->get(route('login.histories.index'))
             ->assertOk()
             ->assertSee('<h1>ログイン履歴 <span class="tip"', false)
             ->assertSee('<h2>ログインの記録</h2>', false)
@@ -108,10 +108,10 @@ class LoginHistoryTest extends TestCase
 
         // メニューの「履歴」の「ログイン履歴」の下に「ブログ情報の同期履歴」（順は D-63-26）。設定の画面には、セキュリティの欄を出さない（D-63-13）
         $html = $this->get(route('scheduled-tasks.runs'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<a href="' . preg_quote(route('database.login-histories.index'), '/') . '"\s*>ログイン履歴<\/a>\s*<\/li>\s*<li><a href="' . preg_quote(route('database-blog-history-list'), '/') . '"\s*>ブログ情報の同期履歴<\/a>/', $html);
+        $this->assertMatchesRegularExpression('/<a href="' . preg_quote(route('login.histories.index'), '/') . '"\s*>ログイン履歴<\/a>\s*<\/li>\s*<li><a href="' . preg_quote(route('blogs.histories.index'), '/') . '"\s*>ブログ情報の同期履歴<\/a>/', $html);
         // ブログ情報の同期履歴（D-63-16）。トップページの「管理」には入口を出さない
-        $this->get(route('database-blog-history-list'))->assertOk()->assertSee('<h1>ブログ情報の同期履歴 <span class="tip"', false);
-        $this->assertNotContains('database-blog-history-list', array_column(array_merge(...array_column(\App\Support\DashboardLinks::GROUPS, 'links')), 'route'));
+        $this->get(route('blogs.histories.index'))->assertOk()->assertSee('<h1>ブログ情報の同期履歴 <span class="tip"', false);
+        $this->assertNotContains('blogs.histories.index', array_column(array_merge(...array_column(\App\Support\DashboardLinks::GROUPS, 'links')), 'route'));
         $this->assertStringNotContainsString('<h2>セキュリティ</h2>', $html);
     }
 }

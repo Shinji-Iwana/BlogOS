@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Database;
+namespace App\Http\Controllers\WordPress;
 
 use App\Http\Controllers\Controller;
 use App\Models\Author;
@@ -20,7 +20,7 @@ use App\Support\ListPage;
 use Illuminate\Http\Request;
 
 /**
- * WordPress由来のテーブルのDB確認画面（D-05-10、D-11-02）。
+ * 取り込んだWordPressのデータ：WordPress由来のテーブルの画面（D-05-10、D-11-02）。WordPress の処理（URL は /wordpress/records/…。以前は DB確認画面の /database/wordpress/…。最後は消す予定。D-136-01）。
  *
  * 選択中のブログのレコードを、WordPress側で完全削除されたもの（論理削除）も含めて表示する。
  * 詳細では、全ての列と変更履歴を表示する。閲覧だけで、変更はしない。
@@ -60,7 +60,7 @@ class WordPressRecordController extends Controller
     }
 
     /**
-     * テーブルの一覧（DB確認画面の入口）
+     * テーブルの一覧（取り込んだWordPressのデータの入口）
      */
     public function tables()
     {
@@ -76,7 +76,7 @@ class WordPressRecordController extends Controller
             ];
         }
 
-        return view('database.wordpress-records.tables', ['blog' => $blog, 'counts' => $counts]);
+        return view('wordpress.records.tables', ['blog' => $blog, 'counts' => $counts]);
     }
 
     public function index(Request $request, string $table)
@@ -99,7 +99,7 @@ class WordPressRecordController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
-        return view('database.wordpress-records.index', [
+        return view('wordpress.records.index', [
             'table'      => $table,
             'definition' => $definition,
             'records'    => $records,
@@ -125,7 +125,7 @@ class WordPressRecordController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
-        return view('database.wordpress-records.show', [
+        return view('wordpress.records.show', [
             'table'      => $table,
             'definition' => $definition,
             'record'     => $record,
@@ -191,7 +191,7 @@ class WordPressRecordController extends Controller
         $relations = [[
             'column' => 'blog_id',
             'label'  => 'ブログ',
-            'items'  => [['text' => $record->blog?->display_name ?? '#' . $record->blog_id, 'url' => route('database-blog-detail', ['id' => $record->blog_id])]],
+            'items'  => [['text' => $record->blog?->display_name ?? '#' . $record->blog_id, 'url' => route('blogs.show', ['id' => $record->blog_id])]],
         ]];
 
         foreach (self::RELATIONS[$table] ?? [] as [$column, $label]) {
@@ -209,7 +209,7 @@ class WordPressRecordController extends Controller
                 $relations[] = [
                     'column' => null,
                     'label'  => $label,
-                    'items'  => $record->{$target}->map(fn ($related) => ['text' => $this->recordName($related), 'url' => route('database.wordpress-records.show', ['table' => $target, 'id' => $related->id])])->all(),
+                    'items'  => $record->{$target}->map(fn ($related) => ['text' => $this->recordName($related), 'url' => route('wordpress.records.show', ['table' => $target, 'id' => $related->id])])->all(),
                 ];
             }
         }
@@ -240,7 +240,7 @@ class WordPressRecordController extends Controller
         $found = $model::where('blog_id', $blogId)->whereIn($key, $values)->get()->keyBy($key);
 
         return array_map(fn ($value) => ($related = $found->get($value))
-            ? ['text' => $this->recordName($related), 'url' => route('database.wordpress-records.show', ['table' => $target, 'id' => $related->id])]
+            ? ['text' => $this->recordName($related), 'url' => route('wordpress.records.show', ['table' => $target, 'id' => $related->id])]
             : ['text' => $value . '（取り込んだデータにない）', 'url' => null], $values);
     }
 
@@ -255,8 +255,8 @@ class WordPressRecordController extends Controller
     {
         $record->loadMissing('blog');
         $users = \App\Models\User::whereIn('id', collect($histories)->pluck('user_id')->filter()->unique()->all())->get()->keyBy('id');
-        $self = [['text' => $this->recordName($record), 'url' => route('database.wordpress-records.show', ['table' => $table, 'id' => $record->id])]];
-        $blog = [['text' => $record->blog?->display_name ?? '#' . $record->blog_id, 'url' => route('database-blog-detail', ['id' => $record->blog_id])]];
+        $self = [['text' => $this->recordName($record), 'url' => route('wordpress.records.show', ['table' => $table, 'id' => $record->id])]];
+        $blog = [['text' => $record->blog?->display_name ?? '#' . $record->blog_id, 'url' => route('blogs.show', ['id' => $record->blog_id])]];
 
         $links = [];
         foreach ($histories as $history) {
@@ -268,7 +268,7 @@ class WordPressRecordController extends Controller
                 $row['wordpress_push_operation_id'] = [['text' => '反映記録 #' . $history->wordpress_push_operation_id, 'url' => route('push-operations.show', ['id' => $history->wordpress_push_operation_id])]];
             }
             if ($history->sync_run_id) {
-                $row['sync_run_id'] = [['text' => '同期の記録 #' . $history->sync_run_id, 'url' => route('database.sync-runs.index')]];
+                $row['sync_run_id'] = [['text' => '同期の記録 #' . $history->sync_run_id, 'url' => route('wordpress.sync-runs.index')]];
             }
             if ($history->user_id && isset($users[$history->user_id])) {
                 $row['user_id'] = [['text' => (string) $users[$history->user_id]->name, 'url' => null]];

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Database;
+namespace App\Http\Controllers\Blogs;
 
 use App\Support\ListPage;
 use App\Http\Controllers\Controller;
@@ -17,7 +17,7 @@ class BlogListController extends Controller
     {
         $blogs = $this->blogRepository->getAll();
 
-        return view('database.blog-list', [
+        return view('blogs.index', [
             'blogs' => ListPage::of($blogs),
             'total' => $blogs->count(),
         ]);

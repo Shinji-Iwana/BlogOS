@@ -208,7 +208,7 @@
         </form>
         <span class="text-muted">登録すると、記事で使えるようになります（記事への組み込みは、記事の改修・作成で行います）。</span>
     @else
-        <p>WordPress のメディア：<a href="{{ $image->media->source_url }}" target="_blank" rel="noopener noreferrer">{{ $image->media->source_url }}</a>（<a href="{{ route('database.wordpress-records.show', ['table' => 'media', 'id' => $image->media->id]) }}">DB確認</a>）</p>
+        <p>WordPress のメディア：<a href="{{ $image->media->source_url }}" target="_blank" rel="noopener noreferrer">{{ $image->media->source_url }}</a>（<a href="{{ route('wordpress.records.show', ['table' => 'media', 'id' => $image->media->id]) }}">DB確認</a>）</p>
     @endif
 
     {{-- 図がまだない図解（記事の「画像の依頼」から作り、自動で図を作れなかった場合など。D-34） --}}

@@ -84,10 +84,10 @@ class PagesSmokeTest extends TestCase
     {
         return [
             'dashboard'               => ['home'],
-            'db blog list'            => ['database-blog-list'],
-            'db blog history list'    => ['database-blog-history-list'],
+            'db blog list'            => ['blogs.index'],
+            'db blog history list'    => ['blogs.histories.index'],
             'site search'             => ['wp-api.resources.index', ['resource' => 'search']],
-            'login histories'         => ['database.login-histories.index'],
+            'login histories'         => ['login.histories.index'],
             'wp api home'             => ['wp-api.home'],
             'wp api root'             => ['wp-api.resources.index', ['resource' => 'root']],
             'wp api settings'         => ['wp-api.resources.index', ['resource' => 'settings']],
@@ -131,7 +131,7 @@ class PagesSmokeTest extends TestCase
         $blog = $this->createBlog();
 
         $this->actingAs($this->user)
-            ->get(route('database-blog-detail', ['id' => $blog->id]))
+            ->get(route('blogs.show', ['id' => $blog->id]))
             ->assertOk();
     }
 

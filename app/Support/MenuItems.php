@@ -23,10 +23,10 @@ class MenuItems
             // アクティビティログ（D-77。全ての作業の記録を新しい順に）
             ['label' => 'アクティビティログ', 'route' => 'activities.index'],
             // ログイン履歴（D-63-13。以前は設定の画面の「セキュリティ」から開いた）
-            ['label' => 'ログイン履歴', 'route' => 'database.login-histories.index'],
+            ['label' => 'ログイン履歴', 'route' => 'login.histories.index'],
             // ブログ情報の同期履歴（D-63-16。以前はトップページの「管理」の「ブログ変更履歴一覧」から開いた）
-            ['label' => 'ブログ情報の同期履歴', 'route' => 'database-blog-history-list'],
-            ['label' => 'WordPressとの同期履歴', 'route' => 'database.sync-runs.index'],
+            ['label' => 'ブログ情報の同期履歴', 'route' => 'blogs.histories.index'],
+            ['label' => 'WordPressとの同期履歴', 'route' => 'wordpress.sync-runs.index'],
             // Googleとの同期履歴（D-63-19。以前は画面「Google連携」の取得の記録）
             ['label' => 'Googleとの同期履歴', 'route' => 'google.fetch-runs.index'],
             // PageSpeed Insightsとの同期履歴（D-78）

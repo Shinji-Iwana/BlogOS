@@ -1,5 +1,5 @@
 {{--
-    WordPress由来のテーブルの一覧（DB確認画面の入口）
+    取り込んだWordPressのデータの入口：WordPress由来のテーブルの一覧（WordPress の処理。URL は /wordpress/records。D-136-01）
 --}}
 
 @extends('layouts.app')
@@ -9,7 +9,7 @@
     <h1>取り込んだWordPressのデータ</h1>
 
     <p>
-        <a href="{{ route('database.sync-runs.index') }}">WordPressとの同期履歴</a>
+        <a href="{{ route('wordpress.sync-runs.index') }}">WordPressとの同期履歴</a>
     </p>
 
     <table class="data">
@@ -23,7 +23,7 @@
         <tbody>
             @foreach ($counts as $table => $count)
                 <tr>
-                    <td><a href="{{ route('database.wordpress-records.index', ['table' => $table]) }}">{{ $count['label'] }}</a>（{{ $table }}）</td>
+                    <td><a href="{{ route('wordpress.records.index', ['table' => $table]) }}">{{ $count['label'] }}</a>（{{ $table }}）</td>
                     <td>{{ $count['total'] }}</td>
                     <td>{{ $count['deleted'] }}</td>
                 </tr>

@@ -421,8 +421,8 @@ class ActivityLogService
 
         return match ($row->source) {
             'sync_runs' => $e === 'start'
-                ? ["WordPressとの同期を開始（{$this->label($m->trigger)}）", route('database.sync-runs.index')]
-                : ["WordPressとの同期を終了：{$this->label($m->status)}" . $this->took($m->started_at, $m->finished_at) . $this->note($m->message), route('database.sync-runs.index')],
+                ? ["WordPressとの同期を開始（{$this->label($m->trigger)}）", route('wordpress.sync-runs.index')]
+                : ["WordPressとの同期を終了：{$this->label($m->status)}" . $this->took($m->started_at, $m->finished_at) . $this->note($m->message), route('wordpress.sync-runs.index')],
             'sync_issues' => $e === 'detected'
                 ? ["同期の問題を検出：{$this->label($m->issue_type)}" . $this->note($m->message), route('sync.issues.index')]
                 : ['同期の問題を解決済みにした：' . $this->label($m->issue_type), route('sync.issues.index')],
@@ -482,14 +482,14 @@ class ActivityLogService
                 : ["料金の変更を「{$this->label($m->status)}」にした：{$m->price_key} の {$m->field}", route('ai.prices.history')],
             'ai_credit_entries' => ["{$this->label($m->type)}を登録：$" . number_format((float) $m->amount, 2), route('ai.credits.index')],
             'wordpress_components' => ["WordPress の本体・プラグイン・テーマの更新を確認（{$row->cnt}件）", route('wordpress-updates.index')],
-            'blog_histories' => $this->changeLine('ブログの情報を変更', $m, 'blog_id', fn ($blog) => ['', route('database-blog-detail', ['id' => $blog->id])]),
-            'blog_setting_histories' => $this->changeLine('ブログの設定を変更', $m, 'blog_id', fn ($blog) => ['', route('database-blog-detail', ['id' => $blog->id])]),
+            'blog_histories' => $this->changeLine('ブログの情報を変更', $m, 'blog_id', fn ($blog) => ['', route('blogs.show', ['id' => $blog->id])]),
+            'blog_setting_histories' => $this->changeLine('ブログの設定を変更', $m, 'blog_id', fn ($blog) => ['', route('blogs.show', ['id' => $blog->id])]),
             'notices' => [
                 ['occurred' => 'お知らせ', 'resolved' => 'お知らせが解消', 'confirmed' => 'お知らせを確認済みにした'][$e]
                     . '（' . ($m->level === 'error' ? '要対応' : '注意') . "）：{$m->message}",
                 route('notices.index'),
             ],
-            'login_histories' => [(self::LOGIN_EVENTS[$this->value($m->event)] ?? $this->value($m->event)) . "（{$m->email} / {$m->ip_address}）", route('database.login-histories.index')],
+            'login_histories' => [(self::LOGIN_EVENTS[$this->value($m->event)] ?? $this->value($m->event)) . "（{$m->email} / {$m->ip_address}）", route('login.histories.index')],
             'voice_turns' => ['音声の会話：「' . Str::limit((string) $m->transcript, 60) . '」' . ($m->error ? '（失敗）' : ''), null],
             default => $this->recordLine($row, $m),
         };
@@ -507,7 +507,7 @@ class ActivityLogService
 
         return $this->changeLine("{$label}の変更", $m, $key . '_id', fn ($record) => [
             $this->quote($record->title_raw ?? $record->name ?? $record->slug ?? null),
-            route('database.wordpress-records.show', ['table' => $table, 'id' => $record->id]),
+            route('wordpress.records.show', ['table' => $table, 'id' => $record->id]),
         ]);
     }
 

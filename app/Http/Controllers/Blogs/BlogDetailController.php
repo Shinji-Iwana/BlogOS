@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Database;
+namespace App\Http\Controllers\Blogs;
 
 use App\Http\Controllers\Controller;
 use App\Repositories\BlogCredentialRepository;
@@ -8,7 +8,7 @@ use App\Repositories\BlogRepository;
 use App\Repositories\BlogSettingRepository;
 
 /**
- * ブログ詳細（DB確認画面）。
+ * ブログ詳細（ブログの処理。URL は /blogs/{id}。以前は DB確認画面の /database/blog-detail/{id}。D-136-01）。
  */
 class BlogDetailController extends Controller
 {
@@ -23,7 +23,7 @@ class BlogDetailController extends Controller
     {
         $blog = $this->blogRepository->findById($id);
 
-        return view('database.blog-detail', [
+        return view('blogs.show', [
             'blog'       => $blog,
             'settings'   => $blog ? $this->blogSettingRepository->getForBlog($blog->id) : collect(),
             'credential' => $blog ? $this->blogCredentialRepository->findForBlog($blog->id) : null,

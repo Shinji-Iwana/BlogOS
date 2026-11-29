@@ -20,7 +20,7 @@
             / <a href="{{ route('articles.show', ['type' => $operation->post ? 'posts' : 'pages', 'id' => $target->id]) }}">記事</a>
         @endif
         @if ($termType)
-            / <a href="{{ route('database.wordpress-records.show', ['table' => $termType, 'id' => $operation->target()->id]) }}">対象のDBの値と変更履歴</a>
+            / <a href="{{ route('wordpress.records.show', ['table' => $termType, 'id' => $operation->target()->id]) }}">対象のDBの値と変更履歴</a>
         @endif
     </p>
 

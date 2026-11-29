@@ -1,5 +1,5 @@
 {{--
-    ブログ詳細（DB確認画面）
+    ブログ詳細（ブログの処理。URL は /blogs/{id}。以前は DB確認画面の /database/blog-detail/{id}。D-136-01）
 
     blogs・blog_settings・blog_credentials の保存内容を表示する。
     Application Password は表示しない（D-03-03）。
@@ -11,7 +11,7 @@
 
     <h1>ブログ詳細</h1>
 
-    <p><a href="{{ route('database-blog-list') }}">ブログ一覧に戻る</a></p>
+    <p><a href="{{ route('blogs.index') }}">ブログ一覧に戻る</a></p>
 
     @if (session('status'))
         <p class="text-ok">{{ session('status') }}</p>

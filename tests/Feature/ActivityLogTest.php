@@ -40,7 +40,7 @@ class ActivityLogTest extends TestCase
             ->assertSee('<h1>アクティビティログ', false)
             ->assertSee('value="' . now('Asia/Tokyo')->subDays(6)->format('Y-m-d') . '"', false)
             ->assertSeeInOrder(['タグの変更『Java』（name）［同期で取り込み］', '定期実行を終了', 'WordPressとの同期を終了：成功（3分0秒）', 'WordPressとの同期を開始（毎日の同期）', '定期実行を開始'])
-            ->assertSee(route('database.wordpress-records.show', ['table' => 'tags', 'id' => $tag->id]))
+            ->assertSee(route('wordpress.records.show', ['table' => 'tags', 'id' => $tag->id]))
             ->assertDontSee('一部失敗')
             ->assertDontSee('WordPressとの同期を終了：失敗')
             ->assertDontSee('<th>ブログ</th>', false);

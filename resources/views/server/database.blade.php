@@ -40,7 +40,7 @@
                     @include('partials.tip', ['tip' => "全体の「データと索引」のうち、ブログごとの分の目安です。\nMySQL はテーブル単位でしか容量を持たないため、テーブルの容量を、行のデータの長さの割合でブログに分けて見積もっています（索引などの分も、同じ割合で分けています）。\nどのブログの行かは blog_id で決め、blog_id のないテーブルは親のテーブル（例：AIの一括処理の対象 → AIの一括処理）でたどります。\nどのブログにも属さない行（利用者・キュー・料金表など）と、行のないテーブルの容量（MySQL が最低限とる分）は「共通」に入れています。\n計算が重いため、画面を開いたときには計算せず、その日の定期実行が全て終わった後に計算した結果を出しています（今すぐ計算するには、メニューの「設定 → 即時実行 → DBの使用量の計算」）。"])
                 </th>
                 <td>
-                    {{ \App\Support\DisplayTime::format($measurement->measured_at, 'Y-m-d H:i') }} 時点（全体 {{ $size((int) $measurement->total_bytes) }} / 計算にかかった時間 {{ number_format($measurement->duration_ms / 1000, 1) }}秒 / <a href="{{ route('database.tables.show', ['table' => 'database_usage_measurements', 'id' => $measurement->id]) }}">計算の記録</a>）
+                    {{ \App\Support\DisplayTime::format($measurement->measured_at, 'Y-m-d H:i') }} 時点（全体 {{ $size((int) $measurement->total_bytes) }} / 計算にかかった時間 {{ number_format($measurement->duration_ms / 1000, 1) }}秒 / <a href="{{ route('database.blogos-db.show', ['table' => 'database_usage_measurements', 'id' => $measurement->id]) }}">計算の記録</a>）
                 </td>
             </tr>
             @foreach ($breakdown['buckets'] as $bucket)
@@ -87,10 +87,10 @@
                 <tr>
                     @if ($wordpressTable)
                         {{-- ほかのテーブルと同じく、BlogOS の DB のテーブルの一覧へつなぐ（取り込んだWordPressのデータの一覧へは移らない。D-131-01） --}}
-                        <td><a href="{{ route('database.tables.index', ['table' => $table['name']]) }}">{{ $wordpressTable['label'] }}</a>（{{ $table['name'] }}）</td>
+                        <td><a href="{{ route('database.blogos-db.index', ['table' => $table['name']]) }}">{{ $wordpressTable['label'] }}</a>（{{ $table['name'] }}）</td>
                     @elseif ($wordpressTables !== [])
                         {{-- BlogOS の DB のほかのテーブルも「日本語名（テーブル名）」で、日本語名を一覧へのリンクにする（日本語名がなければテーブル名のリンク。D-80） --}}
-                        <td><a href="{{ route('database.tables.index', ['table' => $table['name']]) }}">{{ \App\Support\DatabaseTables::label($table['name']) ?? $table['name'] }}</a>@if (\App\Support\DatabaseTables::label($table['name']))（{{ $table['name'] }}）@endif</td>
+                        <td><a href="{{ route('database.blogos-db.index', ['table' => $table['name']]) }}">{{ \App\Support\DatabaseTables::label($table['name']) ?? $table['name'] }}</a>@if (\App\Support\DatabaseTables::label($table['name']))（{{ $table['name'] }}）@endif</td>
                     @elseif ($wp)
                         @php
                             $wpLabel = $wp->label($database['name'], $table['name']);

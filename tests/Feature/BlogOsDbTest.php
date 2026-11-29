@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * BlogOS の DB の全テーブルの一覧・詳細（D-80）
  */
-class DatabaseTablesTest extends TestCase
+class BlogOsDbTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -52,7 +52,7 @@ class DatabaseTablesTest extends TestCase
         DB::table('sync_run_resources')->insert(['sync_run_id' => $old, 'resource_type' => 'posts', 'status' => 'succeeded']);
 
         // 一覧：新しい順。選択中のブログの分だけ。長い文章（message）は一覧に出さない
-        $this->get(route('database.tables.index', ['table' => 'sync_runs']))->assertOk()
+        $this->get(route('database.blogos-db.index', ['table' => 'sync_runs']))->assertOk()
             // 見出しの左に、BlogOS の DB の画面のアイコン（ツールチップなし。D-135-01）
             ->assertSee('<h1><span class="page-title-icon" data-db-title-icon="blogos" aria-hidden="true">', false)
             ->assertSee('</svg></span>WordPressとの同期の記録（sync_runs）</h1>', false)
@@ -62,28 +62,28 @@ class DatabaseTablesTest extends TestCase
             ->assertSeeInOrder(['>' . $new . '</a>', '>' . $old . '</a>'], false)
             ->assertDontSee('<th>message</th>', false)
             ->assertSee('<th>status</th>', false);
-        $this->assertSame(2, $this->get(route('database.tables.index', ['table' => 'sync_runs']))->viewData('records')->total());
+        $this->assertSame(2, $this->get(route('database.blogos-db.index', ['table' => 'sync_runs']))->viewData('records')->total());
 
         // 詳細：全ての列と、外部キーの値の横に「（リンク）」。関連のパネルに、この記録を指している行の件数
-        $this->get(route('database.tables.show', ['table' => 'sync_runs', 'id' => $old]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'sync_runs', 'id' => $old]))->assertOk()
             ->assertSee('<h1><span class="page-title-icon" data-db-title-icon="blogos"', false)
             ->assertSee('古い同期')
-            ->assertSee('（<a href="' . route('database.tables.show', ['table' => 'blogs', 'id' => $blog->id]) . '">Example Blog #' . $blog->id . '</a>）', false)
-            ->assertSee('（<a href="' . route('database.tables.show', ['table' => 'users', 'id' => $user->id]) . '">管理者 #' . $user->id . '</a>）', false)
+            ->assertSee('（<a href="' . route('database.blogos-db.show', ['table' => 'blogs', 'id' => $blog->id]) . '">Example Blog #' . $blog->id . '</a>）', false)
+            ->assertSee('（<a href="' . route('database.blogos-db.show', ['table' => 'users', 'id' => $user->id]) . '">管理者 #' . $user->id . '</a>）', false)
             ->assertSeeInOrder(['<h2>関連', '同期の対象ごとの結果（sync_run_resources）', 'sync_run_id', '>1</a>'], false)
             ->assertDontSee('<span class="panel-title-text">変更履歴</span>', false);
 
         // 関連の件数から開く一覧は、その行に絞る
-        $this->get(route('database.tables.index', ['table' => 'sync_run_resources', 'column' => 'sync_run_id', 'value' => $old]))->assertOk()
+        $this->get(route('database.blogos-db.index', ['table' => 'sync_run_resources', 'column' => 'sync_run_id', 'value' => $old]))->assertOk()
             ->assertSee('sync_run_id が ' . $old . ' の行');
 
         // どのテーブルの一覧も XServer情報の DB の一覧から開くため「XServer情報へ」を出す（D-131-02）。取り込んだ WordPress のデータのテーブル（投稿など）も同じ（D-97-03・D-131-01）
-        $this->get(route('database.tables.index', ['table' => 'sync_runs']))->assertSee('<p><a href="' . route('server.index') . '">XServer情報へ</a></p>', false)->assertDontSee('XServer情報に戻る');
-        $this->get(route('database.tables.index', ['table' => 'posts', 'column' => 'id', 'value' => 1]))->assertOk()->assertSee('XServer情報へ');
+        $this->get(route('database.blogos-db.index', ['table' => 'sync_runs']))->assertSee('<p><a href="' . route('server.index') . '">XServer情報へ</a></p>', false)->assertDontSee('XServer情報に戻る');
+        $this->get(route('database.blogos-db.index', ['table' => 'posts', 'column' => 'id', 'value' => 1]))->assertOk()->assertSee('XServer情報へ');
 
         // 存在しないテーブル・行は 404
-        $this->get(route('database.tables.index', ['table' => 'no_such_table']))->assertNotFound();
-        $this->get(route('database.tables.show', ['table' => 'sync_runs', 'id' => 999999]))->assertNotFound();
+        $this->get(route('database.blogos-db.index', ['table' => 'no_such_table']))->assertNotFound();
+        $this->get(route('database.blogos-db.show', ['table' => 'sync_runs', 'id' => 999999]))->assertNotFound();
     }
 
     public function test_secret_values_are_masked(): void
@@ -91,12 +91,12 @@ class DatabaseTablesTest extends TestCase
         $user = User::factory()->create(['password' => 'secret-password']);
         $this->actingAs($user);
 
-        $content = $this->get(route('database.tables.show', ['table' => 'users', 'id' => $user->id]))->assertOk()
+        $content = $this->get(route('database.blogos-db.show', ['table' => 'users', 'id' => $user->id]))->assertOk()
             ->assertSee('****（パスワードのハッシュを保存）')
             ->getContent();
         $this->assertStringNotContainsString((string) DB::table('users')->where('id', $user->id)->value('password'), $content);
 
-        $this->get(route('database.tables.index', ['table' => 'users']))->assertOk()->assertSee('****（パスワードのハッシュを保存）');
+        $this->get(route('database.blogos-db.index', ['table' => 'users']))->assertOk()->assertSee('****（パスワードのハッシュを保存）');
     }
 
     public function test_blogs_show_all_blogs_and_history(): void
@@ -108,15 +108,15 @@ class DatabaseTablesTest extends TestCase
         DB::table('blog_histories')->insert(['blog_id' => $blog->id, 'change_set_id' => 'set-1', 'field' => 'display_name', 'old_value' => '旧名', 'new_value' => 'Example Blog', 'source' => 'blogos_manual', 'user_id' => $user->id, 'changed_at' => now()]);
 
         // ブログは、選択中のブログによらず全て出す
-        $this->get(route('database.tables.index', ['table' => 'blogs']))->assertOk()->assertSee('Example Blog')->assertSee('Other Blog')
+        $this->get(route('database.blogos-db.index', ['table' => 'blogs']))->assertOk()->assertSee('Example Blog')->assertSee('Other Blog')
             ->assertSee('ブログの列（blog_id）を持たないテーブルのため、選択中のブログによらず、全ての行を出します。');
-        $this->get(route('database.tables.index', ['table' => 'blog_settings']))->assertOk()
+        $this->get(route('database.blogos-db.index', ['table' => 'blog_settings']))->assertOk()
             ->assertSee('ブログの情報のテーブルのため、選択中のブログによらず、全てのブログの行を出します。');
-        $this->get(route('database.wordpress-records.index', ['table' => 'posts']))->assertOk()
+        $this->get(route('wordpress.records.index', ['table' => 'posts']))->assertOk()
             ->assertSee('選択中のブログ（Example Blog）の行を出します（WordPress側で削除済みの行も含みます）。');
 
         // 変更履歴のパネル（履歴のテーブルは、関連のパネルには出さない）
-        $this->get(route('database.tables.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()
             ->assertSeeInOrder(['<span class="panel-title-text">変更履歴</span>', '旧名'], false)
             // アコーディオンの題名の項目は「 / 」でつなぐ（D-114-01）。変更の元は日本語の名前（D-134-03）
             ->assertSee(' / BlogOS の画面での手動の編集 / display_name</summary>', false)
@@ -133,9 +133,9 @@ class DatabaseTablesTest extends TestCase
         $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
         $post = \App\Models\Post::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'title_raw' => 'はじめての記事', 'status' => 'publish', 'link' => 'https://blog.example.test/1.html']);
         DB::table('post_histories')->insert(['post_id' => $post->id, 'blog_id' => $blog->id, 'change_set_id' => 'set-1', 'field' => 'title_raw', 'old_value' => '古い題名', 'new_value' => 'はじめての記事', 'source' => 'wp_sync', 'changed_at' => now()]);
-        $listUrl = route('database.tables.index', ['table' => 'post_histories', 'column' => 'post_id', 'value' => $post->id]);
+        $listUrl = route('database.blogos-db.index', ['table' => 'post_histories', 'column' => 'post_id', 'value' => $post->id]);
 
-        $this->get(route('database.tables.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
             ->assertSeeInOrder(['<span class="panel-title-text">変更履歴</span>', 'href="' . e($listUrl) . '"', 'title="DB（変更履歴一覧）"', '表示件数：1件'], false)
             ->assertSee(' / 同期で取り込んだ WordPress 側の変更 / title_raw</summary>', false)
             ->assertSeeInOrder(['change_set_id', 'set-1', 'field', 'title_raw', 'old_value', '古い題名', 'new_value', 'source', 'wp_sync', 'changed_at'], false)
@@ -145,7 +145,7 @@ class DatabaseTablesTest extends TestCase
         $this->get($listUrl)->assertOk()->assertSee('post_id が ' . $post->id . ' の行');
 
         // 履歴のテーブルのない詳細には、変更履歴パネルも DB のアイコンも出さない
-        $this->get(route('database.tables.show', ['table' => 'users', 'id' => auth()->id()]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'users', 'id' => auth()->id()]))->assertOk()
             ->assertDontSee('DB（変更履歴一覧）');
     }
 
@@ -175,14 +175,14 @@ class DatabaseTablesTest extends TestCase
         $post = \App\Models\Post::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'title_raw' => 'はじめての記事', 'status' => 'publish', 'type' => 'post', 'link' => 'https://blog.example.test/1.html']);
         $link = fn (string $table, int $id, string $text) => '<a href="' . DatabaseTables::recordUrl($table, $id) . '">' . $text . ' #' . $id . '</a>';
 
-        $this->get(route('database.tables.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
             ->assertSee('（' . $link('statuses', $status->id, '公開済み') . '）', false)
             ->assertSee('（' . $link('types', $type->id, '投稿') . '）', false)
             ->assertDontSee('別のブログ #');
         // 値が一覧（JSON）の列は、1つずつ「 / 」でつなぐ（D-132-02）。ない値は「値（記録にない）」（リンクなし）
-        $this->get(route('database.tables.show', ['table' => 'types', 'id' => $type->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'types', 'id' => $type->id]))->assertOk()
             ->assertSee('（' . $link('taxonomies', $taxonomy->id, 'カテゴリー') . ' / unknown_tax（記録にない））', false);
-        $this->get(route('database.tables.show', ['table' => 'taxonomies', 'id' => $taxonomy->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'taxonomies', 'id' => $taxonomy->id]))->assertOk()
             ->assertSee('（' . $link('types', $type->id, '投稿') . '）', false);
     }
 
@@ -221,7 +221,7 @@ class DatabaseTablesTest extends TestCase
         $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
         \App\Models\Status::create(['blog_id' => $blog->id, 'slug' => 'publish', 'name' => '公開済み']);
         $post = \App\Models\Post::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'title_raw' => 'はじめての記事', 'status' => 'publish', 'comment_status' => 'open', 'ping_status' => 'closed', 'sticky' => 0, 'link' => 'https://blog.example.test/1.html']);
-        $this->get(route('database.tables.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
+        $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
             ->assertSeeInOrder(['comment_status', 'open', '（受け付ける）', 'ping_status', 'closed', '（受け付けない）'], false)
             ->assertSeeInOrder(['sticky', '0', '（しない）'], false)
             ->assertDontSee('（公開済み）');
@@ -239,23 +239,23 @@ class DatabaseTablesTest extends TestCase
         $historyId = DB::table('post_histories')->insertGetId(['post_id' => $post->id, 'blog_id' => $blog->id, 'change_set_id' => (string) \Illuminate\Support\Str::uuid(), 'field' => 'status', 'old_value' => 'draft', 'new_value' => 'publish', 'source' => 'sync', 'changed_at' => now()]);
 
         $pages = [
-            $this->get(route('database.tables.index', ['table' => 'posts']))->assertOk()->getContent(),
-            $this->get(route('database.tables.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()->getContent(),
-            $this->get(route('database.tables.show', ['table' => 'statuses', 'id' => $status->id]))->assertOk()->getContent(),
-            $this->get(route('database.tables.show', ['table' => 'post_histories', 'id' => $historyId]))->assertOk()->getContent(),
+            $this->get(route('database.blogos-db.index', ['table' => 'posts']))->assertOk()->getContent(),
+            $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()->getContent(),
+            $this->get(route('database.blogos-db.show', ['table' => 'statuses', 'id' => $status->id]))->assertOk()->getContent(),
+            $this->get(route('database.blogos-db.show', ['table' => 'post_histories', 'id' => $historyId]))->assertOk()->getContent(),
         ];
         foreach ($pages as $html) {
-            // 取り込んだ WordPress のデータの画面（/database/wordpress/…）へのリンクがない
-            $this->assertStringNotContainsString('href="' . url('/database/wordpress') . '/', $html);
+            // 取り込んだ WordPress のデータの画面（/wordpress/records/…。D-136-01）へのリンクがない
+            $this->assertStringNotContainsString('href="' . url('/wordpress/records') . '/', $html);
         }
-        $this->assertStringContainsString('<a href="' . route('database.tables.show', ['table' => 'posts', 'id' => $post->id]) . '">' . $post->id . '</a>', $pages[0]);
+        $this->assertStringContainsString('<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]) . '">' . $post->id . '</a>', $pages[0]);
         // URL は /database/blogos-db/…（D-132-01）。詳細の上のリンクは「（テーブルの日本語名）一覧へ」（D-132-03）
-        $this->assertSame(url('/database/blogos-db/posts/' . $post->id), route('database.tables.show', ['table' => 'posts', 'id' => $post->id]));
-        $this->assertSame(url('/database/blogos-db/posts'), route('database.tables.index', ['table' => 'posts']));
-        $this->assertStringContainsString('<p><a href="' . route('database.tables.index', ['table' => 'posts']) . '">投稿一覧へ</a></p>', $pages[1]);
+        $this->assertSame(url('/database/blogos-db/posts/' . $post->id), route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]));
+        $this->assertSame(url('/database/blogos-db/posts'), route('database.blogos-db.index', ['table' => 'posts']));
+        $this->assertStringContainsString('<p><a href="' . route('database.blogos-db.index', ['table' => 'posts']) . '">投稿一覧へ</a></p>', $pages[1]);
         $this->assertStringNotContainsString('一覧に戻る', $pages[1]);
-        $this->assertStringContainsString('（<a href="' . route('database.tables.show', ['table' => 'statuses', 'id' => $status->id]) . '">公開済み #' . $status->id . '</a>）', $pages[1]);
-        $this->assertStringContainsString('<a href="' . route('database.tables.show', ['table' => 'posts', 'id' => $post->id]) . '">はじめての記事 #' . $post->id . '</a>', $pages[3]);
+        $this->assertStringContainsString('（<a href="' . route('database.blogos-db.show', ['table' => 'statuses', 'id' => $status->id]) . '">公開済み #' . $status->id . '</a>）', $pages[1]);
+        $this->assertStringContainsString('<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]) . '">はじめての記事 #' . $post->id . '</a>', $pages[3]);
     }
 
     /**
@@ -268,10 +268,10 @@ class DatabaseTablesTest extends TestCase
         $link = '<a href="https://blog.example.test" target="_blank" rel="noopener">https://blog.example.test</a>';
 
         // DB の確認の画面（一覧・詳細）と、管理の画面（ブログ一覧・ブログ詳細）で、同じ出し方
-        $this->get(route('database.tables.index', ['table' => 'blogs']))->assertOk()->assertSee($link, false);
-        $this->get(route('database.tables.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()->assertSee($link, false);
-        $this->get(route('database-blog-list'))->assertOk()->assertSee($link, false);
-        $this->get(route('database-blog-detail', ['id' => $blog->id]))->assertOk()->assertSee($link, false);
+        $this->get(route('database.blogos-db.index', ['table' => 'blogs']))->assertOk()->assertSee($link, false);
+        $this->get(route('database.blogos-db.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()->assertSee($link, false);
+        $this->get(route('blogs.index'))->assertOk()->assertSee($link, false);
+        $this->get(route('blogs.show', ['id' => $blog->id]))->assertOk()->assertSee($link, false);
 
         // URL でない値・秘密の値は、リンクにしない。長い URL は、見せる文字だけを縮め、リンク先は元の URL のまま
         $this->assertSame('Example Blog', (string) \App\Support\UrlLink::html('Example Blog'));
@@ -293,12 +293,12 @@ class DatabaseTablesTest extends TestCase
 
         // テーブルの一覧は50件ずつのため、全ページをつないで見る（D-98-01）
         $html = $this->serverPageWithAllTables()
-            ->assertSee('<a href="' . route('database.tables.index', ['table' => 'sync_runs']) . '">WordPressとの同期の記録</a>（sync_runs）', false)
+            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'sync_runs']) . '">WordPressとの同期の記録</a>（sync_runs）', false)
             ->getContent();
 
         // 全てのテーブルの一覧に、XServer情報から行ける（D-110-01）。取り込んだ WordPress のデータの11テーブルも、BlogOS の DB のテーブルの一覧を開く（D-131-01）
         $missing = array_values(array_filter(DatabaseTables::names(), fn ($table) => ! str_contains($html, 'href="' . e(DatabaseTables::listUrl($table)) . '"')));
-        $this->assertStringNotContainsString('href="' . url('/database/wordpress') . '/', $html);
+        $this->assertStringNotContainsString('href="' . url('/wordpress/records') . '/', $html);
         $this->assertSame([], $missing, 'XServer情報の DB の一覧から行けないテーブルがあります。');
     }
 

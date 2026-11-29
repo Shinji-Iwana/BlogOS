@@ -1,5 +1,5 @@
 {{--
-    ブログ一覧（DB確認画面）
+    ブログ一覧（ブログの処理。URL は /blogs。以前は DB確認画面の /database/blog-list。D-136-01）
 
     blogs の保存内容を表示する。サイト名などWordPressの設定は blog_settings にあり、詳細画面で表示する。
 --}}
@@ -30,7 +30,7 @@
             <tbody>
                 @forelse ($blogs as $blog)
                     <tr>
-                        <td><a href="{{ route('database-blog-detail', $blog->id) }}">{{ $blog->id }}</a></td>
+                        <td><a href="{{ route('blogs.show', $blog->id) }}">{{ $blog->id }}</a></td>
                         <td>{{ $blog->display_name }}</td>
                         <td><a href="{{ $blog->home }}" target="_blank" rel="noopener">{{ $blog->home }}</a></td>
                         <td>{{ $blog->quality_profile ?? '（未設定）' }}</td>

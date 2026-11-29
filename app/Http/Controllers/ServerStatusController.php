@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Database\WordPressRecordController;
+use App\Http\Controllers\WordPress\WordPressRecordController;
 use App\Services\ServerStatusService;
 
 /**

@@ -177,12 +177,12 @@ class SyncScreensTest extends TestCase
         $wp->install();
         app(SyncService::class)->run($this->blog, SyncTrigger::Initial);
 
-        $this->actingAs($this->user)->get(route('database.wordpress-records.tables'))->assertOk();
-        $runs = $this->actingAs($this->user)->get(route('database.sync-runs.index'))->assertOk()->assertSee('初回取得');
+        $this->actingAs($this->user)->get(route('wordpress.records.tables'))->assertOk();
+        $runs = $this->actingAs($this->user)->get(route('wordpress.sync-runs.index'))->assertOk()->assertSee('初回取得');
         // アコーディオンの題名の項目は「 / 」でつなぐ（D-114-01）
         $this->assertMatchesRegularExpression('~<summary>\s*<strong>#\d+</strong>\s+/ 初回取得\s+/ [^<]+\s+/ \d{4}-~u', $runs->getContent());
 
-        $response = $this->actingAs($this->user)->get(route('database.wordpress-records.index', ['table' => $table]))->assertOk();
+        $response = $this->actingAs($this->user)->get(route('wordpress.records.index', ['table' => $table]))->assertOk();
 
         $model = [
             'posts' => \App\Models\Post::class, 'pages' => \App\Models\Page::class, 'media' => \App\Models\Media::class,
@@ -192,7 +192,7 @@ class SyncScreensTest extends TestCase
         $record = $model::firstOrFail();
 
         $show = $this->actingAs($this->user)
-            ->get(route('database.wordpress-records.show', ['table' => $table, 'id' => $record->id]))
+            ->get(route('wordpress.records.show', ['table' => $table, 'id' => $record->id]))
             ->assertOk()
             ->assertSee('__created');
         // 変更履歴のアコーディオンの題名も「 / 」でつなぐ（D-114-01）
@@ -202,7 +202,7 @@ class SyncScreensTest extends TestCase
     public function test_unknown_table_is_not_found(): void
     {
         $this->actingAs($this->user)
-            ->get(route('database.wordpress-records.index', ['table' => 'users']))
+            ->get(route('wordpress.records.index', ['table' => 'users']))
             ->assertNotFound();
     }
 
@@ -218,7 +218,7 @@ class SyncScreensTest extends TestCase
         $this->assertSame(2, Post::count());
 
         $this->actingAs($this->user)
-            ->get(route('database.wordpress-records.index', ['table' => 'posts', 'q' => 'Laravel']))
+            ->get(route('wordpress.records.index', ['table' => 'posts', 'q' => 'Laravel']))
             ->assertOk()
             ->assertSee('Laravel入門')
             ->assertDontSee('PHPの基本');

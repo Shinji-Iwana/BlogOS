@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Database;
+namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\Auth\LoginHistoryService;
@@ -20,7 +20,7 @@ class LoginHistoryController extends Controller
 
     public function index()
     {
-        return view('database.login-histories.index', [
+        return view('auth.login-histories.index', [
             'histories' => $this->loginHistoryService->paginateLatest(ListPage::PER_PAGE),
             'latest'    => $this->loginHistoryService->latest(),
         ]);

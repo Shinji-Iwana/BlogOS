@@ -12,11 +12,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * BlogOS の DB の全テーブルの一覧・詳細（DB確認画面。XServer情報の「テーブルごとの件数と容量」から開く。D-80）。
+ * URL は /database/blogos-db/…。名前（BlogOsDbController・views/database/blogos-db・database.blogos-db.*）は、WordPress の DB の画面（WordPressDbController）とそろえる（D-137-01。以前は TableRecordController）。
  *
  * 取り込んだ WordPress のデータの11テーブルと同じ形（一覧：条件・レコード。詳細：詳細・関連・変更履歴）で、どのテーブルも出す。
  * 閲覧だけで、変更はしない。blog_id があるテーブルは、選択中のブログと、どのブログにも属さない行を出す（ブログの情報のテーブルは全て出す）。
  */
-class TableRecordController extends Controller
+class BlogOsDbController extends Controller
 {
     public function __construct(
         protected BlogRepository $blogRepository
@@ -53,7 +54,7 @@ class TableRecordController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
-        return view('database.tables.index', [
+        return view('database.blogos-db.index', [
             'table'         => $table,
             'label'         => DatabaseTables::label($table),
             'primaryKey'    => $key,
@@ -88,7 +89,7 @@ class TableRecordController extends Controller
             $historyListUrl = DatabaseTables::listUrl($historyTable, ['column' => $historyKey, 'value' => $record->{$key}]);
         }
 
-        return view('database.tables.show', [
+        return view('database.blogos-db.show', [
             'table'          => $table,
             'label'          => DatabaseTables::label($table),
             'primaryKey'     => $key,

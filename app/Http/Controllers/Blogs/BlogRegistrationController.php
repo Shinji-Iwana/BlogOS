@@ -54,7 +54,7 @@ class BlogRegistrationController extends Controller
         $this->syncDispatcher->dispatch($result['blog']->id, SyncTrigger::Initial, $request->user()?->id);
 
         return redirect()
-            ->route('database-blog-detail', ['id' => $result['blog']->id])
+            ->route('blogs.show', ['id' => $result['blog']->id])
             ->with('status', 'ブログを登録しました。投稿などの初回取得を開始しました（完了まで数分かかることがあります）。')
             ->with('registration', [
                 'wordpress_user'      => $result['wordpress_user']['name'] ?? '',

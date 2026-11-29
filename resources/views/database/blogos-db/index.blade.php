@@ -18,7 +18,7 @@
     @if ($filterColumn !== null)
         <p>
             {{ $filterColumn }} が {{ $filterValue }} の行（ブログでは絞らない）
-            / <a href="{{ route('database.tables.index', ['table' => $table]) }}">解除する</a>
+            / <a href="{{ route('database.blogos-db.index', ['table' => $table]) }}">解除する</a>
         </p>
     @elseif ($scoped)
         <p class="text-muted">選択中のブログ{{ $blog ? '（' . $blog->display_name . '）' : '' }}の行と、どのブログにも属さない行を出します。</p>
@@ -29,7 +29,7 @@
         <p class="text-muted">ブログの列（blog_id）を持たないテーブルのため、選択中のブログによらず、全ての行を出します。</p>
     @endif
     @if ($searchColumns !== [])
-        <form method="GET" action="{{ route('database.tables.index', ['table' => $table]) }}">
+        <form method="GET" action="{{ route('database.blogos-db.index', ['table' => $table]) }}">
             @if ($filterColumn !== null)
                 <input type="hidden" name="column" value="{{ $filterColumn }}">
                 <input type="hidden" name="value" value="{{ $filterValue }}">

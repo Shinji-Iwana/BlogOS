@@ -134,7 +134,7 @@ class WordPressDbTest extends TestCase
             ->assertSee('****（記事を読むためのパスワードを保存）')->assertDontSee('yomu-pass')
             ->assertSee('（<a href="' . route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_users', 'id' => $userId]) . '">管理人 #' . $userId . '</a>）', false)
             // 上のリンク：「（日本語名）一覧へ」と、BlogOS に取り込んだデータ「BlogOS（名前 #ID）」を「 / 」でつなぐ。DB は黄色の注意（D-129-01〜D-129-04）
-            ->assertSee('<p><a href="' . route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']) . '">投稿・固定ページ・メディアなど一覧へ</a> / BlogOS（<a href="' . route('database.tables.show', ['table' => 'posts', 'id' => $blogosPost->id]) . '">はじめての記事 #' . $blogosPost->id . '</a>）</p>', false)
+            ->assertSee('<p><a href="' . route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']) . '">投稿・固定ページ・メディアなど一覧へ</a> / BlogOS（<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $blogosPost->id]) . '">はじめての記事 #' . $blogosPost->id . '</a>）</p>', false)
             ->assertDontSee('BlogOS に取り込んだデータ')
             // 投稿の状態は、値の横に「（日本語の名前）」（リンクなし。D-129-05）
             ->assertSeeInOrder(['post_status', '<td>', 'publish', '（公開済み）', 'post_type', '<td>', 'post', '（投稿）'], false)
