@@ -14,7 +14,6 @@ use App\Models\TopicSuggestion;
 use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiException;
 use App\Services\Push\PushException;
-use App\Services\Push\TermPushService;
 use App\Services\Topics\CategoryLaunchPublishService;
 use App\Services\Topics\CategoryLaunchService;
 use App\Support\QualityProfiles;
@@ -69,26 +68,6 @@ class CategoryLaunchController extends Controller
         $launch = $this->service->create($blog, $parent, array_map('intval', $validated['categories'] ?? []), array_map('intval', $validated['suggestions'] ?? []), $request->user()?->id);
 
         return redirect()->route('launches.show', ['id' => $launch->id])->with('status', "「{$parent->name}」の立ち上げを始めました。");
-    }
-
-    /**
-     * 新しい親カテゴリ（新しい技術）を WordPress に作る。記事がないカテゴリは、WordPress の画面には出ない
-     */
-    public function storeParent(Request $request, TermPushService $terms)
-    {
-        $blog = $this->selectedBlog();
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'slug' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/'],
-        ]);
-
-        try {
-            $category = $terms->createCategory($blog, $validated['name'], $validated['slug'], null, $request->user()?->id);
-        } catch (PushException $e) {
-            return back()->withErrors(['parent' => $e->getMessage()])->withInput();
-        }
-
-        return redirect()->route('launches.index', ['parent_id' => $category->id])->with('status', "親カテゴリ「{$category->name}」を WordPress に作りました。");
     }
 
     public function show(int $id, CategoryLaunchPublishService $publisher)

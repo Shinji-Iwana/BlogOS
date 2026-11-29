@@ -1,5 +1,6 @@
 {{--
     カテゴリの立ち上げの一覧と、新しい立ち上げ（D-41）
+    新しい親カテゴリ（新しい技術）は、カテゴリ一覧の「一覧」パネルの新規のアイコンから作る（「新しい技術（親カテゴリ）を始める」はなくした。D-145-03）
 --}}
 
 @extends('layouts.app')
@@ -43,20 +44,6 @@
             </select>
         </p>
     </form>
-
-    <details>
-        <summary>新しい技術（親カテゴリ）を始める</summary>
-        <form method="POST" action="{{ route('launches.parents.store') }}" onsubmit="return confirm('この親カテゴリを WordPress に作りますか？');">
-            @csrf
-            @include('partials.selected-blog-field')
-            <p>
-                名前 <input type="text" name="name" value="{{ old('name') }}" style="width:200px;" placeholder="例：Go">
-                スラッグ <input type="text" name="slug" value="{{ old('slug') }}" style="width:120px;" placeholder="例：go">
-                <button type="submit">@include('partials.button-icon', ['to' => 'wordpress'])WordPress に作る</button>
-            </p>
-            <p class="text-muted">記事がまだないカテゴリは、WordPress の画面には表示されません。親ロードマップの固定ページは、子ロードマップを公開するときに下書きとして作ります。</p>
-        </form>
-    </details>
 
     @if ($parent)
         <form method="POST" action="{{ route('launches.store') }}">

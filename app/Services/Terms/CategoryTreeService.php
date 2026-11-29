@@ -79,6 +79,46 @@ class CategoryTreeService
     }
 
     /**
+     * カテゴリ一覧の条件の「親カテゴリ」の選択肢：子カテゴリを持つカテゴリ（一覧と同じ親子の順。depth 付き。D-145-01）
+     *
+     * @return Collection<int, Category>
+     */
+    public function filterParents(Blog $blog): Collection
+    {
+        $tree = $this->tree($blog);
+        $parentIds = $tree->pluck('parent_id')->filter()->unique()->all();
+
+        return $tree->filter(fn (Category $category) => in_array($category->id, $parentIds, true))->values();
+    }
+
+    /**
+     * 指定したカテゴリと、その子・孫（一覧と同じ親子の順。depth は一覧のまま。D-145-01）
+     *
+     * @return Collection<int, Category>
+     */
+    public function branch(Blog $blog, Category $root): Collection
+    {
+        $branch = collect();
+        $rootDepth = null;
+        foreach ($this->tree($blog) as $category) {
+            if ($rootDepth === null) {
+                if ($category->id === $root->id) {
+                    $rootDepth = $category->depth;
+                    $branch->push($category);
+                }
+
+                continue;
+            }
+            if ($category->depth <= $rootDepth) {
+                break;
+            }
+            $branch->push($category);
+        }
+
+        return $branch;
+    }
+
+    /**
      * スラッグを変えたときに URL が変わる記事（このカテゴリと子孫のカテゴリの記事。重複は1件）
      *
      * @return array{count: int, example: Post|null}

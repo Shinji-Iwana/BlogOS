@@ -66,7 +66,7 @@ class ListPanelTest extends TestCase
                 $before = substr($source, 0, $at);
                 if (! $this->insidePanel($before)) {
                     $outside[$relative] = ($outside[$relative] ?? 0) + 1;
-                } elseif (preg_match("/@include\('partials\.panel-title', \['title' => '一覧'[^\n]*(?:\n[^\n]*){1,2}$/u", $before)) {
+                } elseif (preg_match("/@include\('partials\.panel-title', \['title' => '一覧'[^\n]*(?:\n[^\n]*){1,9}$/u", $before)) {
                     $titled[] = $relative;
                 }
             }
@@ -77,7 +77,7 @@ class ListPanelTest extends TestCase
         ksort($expected);
         $this->assertSame($expected, $outside, 'パネルの外の一覧');
 
-        // 「一覧」のパネルの題名の行のすぐ下に、表示件数の行がある
+        // 「一覧」のパネルの題名の行の下に、表示件数の行がある（間には、絞り込み条件の表だけを置ける。D-145-01）
         $this->assertSame(self::LIST_PANELS, array_values(array_unique(array_intersect(self::LIST_PANELS, $titled))));
     }
 

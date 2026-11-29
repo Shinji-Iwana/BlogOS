@@ -115,14 +115,6 @@ class CategoryLaunchPublishTest extends TestCase
         $this->get(route('launches.show', ['id' => $launch->id]))->assertOk()->assertSee('すべて公開しました');
     }
 
-    public function test_new_parent_category_can_be_created(): void
-    {
-        $this->post(route('launches.parents.store'), ['selected_blog_id' => $this->blog->id, 'name' => 'Go', 'slug' => 'go'])->assertRedirect();
-        $go = Category::where('slug', 'go')->sole();
-        $this->assertNull($go->parent_id);
-        $this->get(route('launches.index', ['parent_id' => $go->id]))->assertOk()->assertSee('親カテゴリ「Go」を WordPress に作りました');
-    }
-
     public function test_parent_roadmap_is_generated_as_revision_of_placeholder_page_and_published(): void
     {
         config(['services.openai.key' => 'sk-test-key', 'blogos.ai.api.monthly_budget_usd' => null]);
@@ -165,5 +157,17 @@ class CategoryLaunchPublishTest extends TestCase
         $this->assertSame('publish', $parentPage->fresh()->status);
         $this->assertSame('Java ロードマップ', $parentPage->fresh()->title_raw);
         $this->assertSame('completed', $launch->fresh()->status);
+    }
+
+    /**
+     * カテゴリの立ち上げの「新しく立ち上げる」パネルに、「新しい技術（親カテゴリ）を始める」はない（カテゴリ一覧の新規から作る。D-145-03）
+     */
+    public function test_new_parent_category_form_is_removed(): void
+    {
+        $this->get(route('launches.index'))->assertOk()
+            ->assertSee('新しく立ち上げる')
+            ->assertDontSee('新しい技術（親カテゴリ）を始める')
+            ->assertDontSee('/launches/parents');
+        $this->post('/launches/parents', ['selected_blog_id' => $this->blog->id, 'name' => 'Go', 'slug' => 'go'])->assertNotFound();
     }
 }

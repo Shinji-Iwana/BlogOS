@@ -25,7 +25,6 @@ class ButtonIconTest extends TestCase
         'drafts/push.blade.php'            => 1, // WordPressへ反映する
         'images/legacy-replace.blade.php'  => 1, // 承認して反映する
         'images/show.blade.php'            => 1, // WordPress のメディアに登録する
-        'launches/index.blade.php'         => 1, // WordPress に作る
         'partials/delete-modal.blade.php'  => 1, // 共通の削除のポップアップの「削除」（記事の完全削除。D-125-01）
         'launches/show.blade.php'          => 3, // 選んだものを公開する・⑧ 親ロードマップの編集案を作る・親ロードマップを公開する
         'categories/index.blade.php'       => 1, // カテゴリ一覧の、カテゴリのポップアップ（新規のモード）の「登録」（WordPress にカテゴリを作る。D-141-02）
@@ -123,7 +122,8 @@ class ButtonIconTest extends TestCase
         $this->assertSame($expected, $wordpress);
         // 11個のボタン（記事のゴミ箱へ移動は、なくした。D-124-01。記事とカテゴリ・タグ・メディアの完全削除は、共通の削除のポップアップへ。D-125-01・D-128-04）
         // カテゴリ一覧の新規のポップアップの「登録」を足して12個（D-141-02）。カテゴリの詳細をタグ・メディアの画面から切り分け、編集の「更新」が2つの画面に分かれて13個（D-143-01）
-        $this->assertSame(13, array_sum($expected));
+        // カテゴリの立ち上げの「新しい技術（親カテゴリ）を始める」の「WordPress に作る」をなくして12個（カテゴリ一覧の新規から作る。D-145-03）
+        $this->assertSame(12, array_sum($expected));
     }
 
     public function test_icons_are_rendered_in_pages(): void

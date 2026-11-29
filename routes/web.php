@@ -169,7 +169,6 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
         Route::post('/topics', [TopicPlanningController::class, 'store'])->name('topics.store');
         Route::post('/topics/{id}/review', [TopicPlanningController::class, 'review'])->whereNumber('id')->name('topics.review');
         Route::post('/launches', [CategoryLaunchController::class, 'store'])->name('launches.store');
-        Route::post('/launches/parents', [CategoryLaunchController::class, 'storeParent'])->name('launches.parents.store');
         Route::post('/launches/{id}/children', [CategoryLaunchController::class, 'addChildren'])->whereNumber('id')->name('launches.children.store');
         Route::post('/launches/{id}/status', [CategoryLaunchController::class, 'updateStatus'])->whereNumber('id')->name('launches.status');
         Route::post('/launches/{id}/parent-roadmap', [CategoryLaunchController::class, 'parentRoadmap'])->whereNumber('id')->name('launches.parent-roadmap');

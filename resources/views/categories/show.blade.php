@@ -9,6 +9,8 @@
       入力の誤りや反映できなかったときは、ポップアップを開いたままにして誤りを出す（ブログの登録と同じ形。_form。D-128-03）。
       送り先は PUT /categories/{id}（categories.update。D-144-02）
     ・削除：共通の削除のポップアップ（partials/delete-modal。D-125-01）。確認のため WordPress ID を入力させる（D-128-04）。送り先は DELETE /categories/{id}（categories.destroy。D-144-02）
+
+    「詳細」パネルの下の「関連記事」パネルに、このカテゴリが付いた投稿の一覧（タイトル・ステータス・記事種類）を出す（D-145-02）。
 --}}
 
 @extends('layouts.app')
@@ -62,6 +64,40 @@
             </tr>
         @endforeach
     </table>
+    </section>
+
+    {{-- 関連記事：このカテゴリが付いた投稿（カテゴリ一覧の「記事」の数と同じ。WordPress 側で削除されたものは除く。D-145-02）。
+         一覧の共通ルール（ページ送り・表示件数の行。BLOGOS_UI 3-1・3-2・3-8）。タイトルは投稿一覧と同じく記事の詳細へ。ステータス・記事種類は日本語 --}}
+    @php
+        $statusLabels = \App\Support\ValueLabels::parse(\App\Support\DatabaseColumns::describe('posts', 'status'));
+        $typeLabels = \App\Support\ValueLabels::parse(\App\Support\DatabaseColumns::describe('article_managements', 'article_type'));
+    @endphp
+    <section class="panel">
+    @include('partials.panel-title', ['title' => '関連記事'])
+    @include('partials.history-count', ['paginator' => $posts, 'order' => '公開日の新しい順'])
+    <div style="overflow-x:auto;">
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>タイトル</th>
+                    <th>ステータス</th>
+                    <th>記事種類</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($posts as $post)
+                    <tr>
+                        <td><a href="{{ route('articles.show', ['type' => 'posts', 'id' => $post->id]) }}">{{ $post->title_raw ?: '（タイトルなし）' }}</a></td>
+                        <td>{{ $statusLabels[$post->status] ?? $post->status }}</td>
+                        <td>@if (filled($post->article_type)){{ $typeLabels[$post->article_type] ?? $post->article_type }}@else<span class="text-muted">（未設定）</span>@endif</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="3">このカテゴリの記事はありません。</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    {{ $posts->links() }}
     </section>
 
     @unless ($record->wordpress_deleted_at)

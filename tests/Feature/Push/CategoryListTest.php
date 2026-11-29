@@ -264,4 +264,60 @@ class CategoryListTest extends TestCase
         $this->assertSame(Category::where('wordpress_id', 10)->value('id'), $dom->parent_id);
         $this->assertSame('DOM の操作', collect($this->wp->lists['categories'])->firstWhere('slug', 'js-dom')['description'] ?? null);
     }
+
+    /**
+     * カテゴリ一覧の「条件」パネル：親カテゴリで絞り込むと、そのカテゴリと子・孫だけを出し、一覧のパネルの一番上に「絞り込み条件」の表を出す（D-145-01）
+     */
+    public function test_filter_by_parent_category(): void
+    {
+        $javascript = Category::where('wordpress_id', 10)->sole();
+        $basic = Category::where('wordpress_id', 11)->sole();
+
+        // 初めて開いたとき：指定なし。全てのカテゴリを出し、「絞り込み条件」は出さない
+        $html = $this->get(route('categories.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">条件</span>.*?<select name="parent">\s*<option value="">（指定なし）</option>#su', $html);
+        // 選択肢は、子カテゴリを持つカテゴリだけ
+        preg_match('#<select name="parent">(.*?)</select>#s', $html, $select);
+        $this->assertStringContainsString('<option value="' . $javascript->id . '" >JavaScript</option>', $select[1]);
+        $this->assertStringNotContainsString('基礎', $select[1]);
+        $this->assertStringNotContainsString('未分類', $select[1]);
+        $this->assertStringNotContainsString('絞り込み条件', $html);
+        $this->assertStringContainsString('表示件数：3件', $html);
+        // 「条件」パネルは「一覧」パネルの上
+        $this->assertLessThan(strpos($html, '<span class="panel-title-text">一覧</span>'), strpos($html, '<span class="panel-title-text">条件</span>'));
+
+        // 親カテゴリを指定：そのカテゴリと子だけ。一覧のパネルの一番上に「絞り込み条件」と、項目名と値の表
+        $html = $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->getContent();
+        $this->assertStringContainsString('<option value="' . $javascript->id . '" selected>JavaScript</option>', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p>絞り込み条件</p>\s*<table class="data detail-table filter-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td></tr>\s*</table>\s*<p>表示件数：2件#su', $html);
+        $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $basic->id]) . '">基礎</a>', $html);
+        $this->assertStringNotContainsString('>未分類</a>', $html);
+
+        // 子カテゴリを持たないカテゴリ・ない ID は、指定なしと同じ
+        $this->get(route('categories.index', ['parent' => $basic->id]))->assertOk()->assertDontSee('絞り込み条件')->assertSee('表示件数：3件');
+    }
+
+    /**
+     * カテゴリ詳細の「関連記事」パネル：このカテゴリが付いた投稿（タイトル・ステータス・記事種類。一覧の共通ルール。D-145-02）
+     */
+    public function test_related_posts_panel(): void
+    {
+        $basic = Category::where('wordpress_id', 11)->sole();
+        $post = \App\Models\Post::where('wordpress_id', 101)->sole();
+        \App\Models\ArticleManagement::create(['blog_id' => $this->blog->id, 'post_id' => $post->id, 'article_type' => 'acquisition']);
+
+        $html = $this->get(route('categories.show', ['id' => $basic->id]))->assertOk()->getContent();
+        // 「詳細」パネルの下に「関連記事」パネル。表示件数の行・列の見出し
+        $this->assertLessThan(strpos($html, '<span class="panel-title-text">関連記事</span>'), strpos($html, '<span class="panel-title-text">詳細</span>'));
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>\s*</h2>\s*<p>表示件数：2件（公開日の新しい順）</p>.*?<tr>\s*<th>タイトル</th>\s*<th>ステータス</th>\s*<th>記事種類</th>\s*</tr>#su', $html);
+        // タイトルは投稿一覧と同じく記事の詳細へ。ステータスと記事種類は日本語
+        $this->assertMatchesRegularExpression('#<td><a href="' . preg_quote(route('articles.show', ['type' => 'posts', 'id' => $post->id]), '#') . '">Title 101</a></td>\s*<td>公開済み</td>\s*<td>集客記事</td>#u', $html);
+        $this->assertStringContainsString('<span class="text-muted">（未設定）</span>', $html);
+
+        // 親カテゴリ（JavaScript）には、直接付いた投稿（101）だけ。カテゴリ一覧の「記事」の数と同じ
+        $javascript = Category::where('wordpress_id', 10)->sole();
+        $this->get(route('categories.show', ['id' => $javascript->id]))->assertOk()->assertSee('表示件数：1件（公開日の新しい順）');
+        // 投稿のないカテゴリ
+        $this->get(route('categories.show', ['id' => Category::where('wordpress_id', 1)->value('id')]))->assertOk()->assertSee('このカテゴリの記事はありません。');
+    }
 }

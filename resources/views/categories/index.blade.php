@@ -4,6 +4,7 @@
     親子の順に、名前・スラッグ・記事の数を並べる（D-143-04）。名前から、カテゴリの詳細（/categories/{id}）を開く。各カテゴリの更新（WordPress へ反映）は、詳細の編集のアイコンから。
     表は「一覧」のパネルに入れ、題名の行の右端の新規（＋）のアイコンから、カテゴリのポップアップを新規のモードで開いて、WordPress にカテゴリを作る（D-141-02。BLOGOS_UI 2-5）。
     新規のアイコンの左の DB のアイコンから、BlogOS の DB のカテゴリ（categories）の一覧を開く（D-143-03）。
+    「条件」パネルで親カテゴリを指定すると、そのカテゴリと子・孫だけを出し、一覧のパネルの一番上に「絞り込み条件」の表を出す（D-145-01）。
     新しいカテゴリを記事の案と合わせて作るときは「カテゴリの立ち上げ」から。
 --}}
 
@@ -22,8 +23,31 @@
     @endunless
 
     {{-- 一覧のパネル。題名の行の右端に、DB（BlogOS の DB のカテゴリの一覧。D-143-03）と、新規（＋。カテゴリのポップアップを新規のモードで開く。D-141-02）のアイコン --}}
+    {{-- 条件：親カテゴリで絞り込む（指定したカテゴリと、その子・孫だけを出す。初めて開いたときは指定なし。D-145-01） --}}
+    <section class="panel">
+    @include('partials.panel-title', ['title' => '条件'])
+    <form method="GET" action="{{ route('categories.index') }}">
+        <label>親カテゴリ
+            <select name="parent">
+                <option value="">（指定なし）</option>
+                @foreach ($filterParents as $option)
+                    <option value="{{ $option->id }}" @selected($parentFilter?->id === $option->id)>{{ str_repeat('　', $option->depth) }}{{ $option->depth > 0 ? '└ ' : '' }}{{ $option->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button type="submit" class="btn-secondary">絞り込む</button>
+    </form>
+    </section>
+
     <section class="panel">
     @include('partials.panel-title', ['title' => '一覧', 'dbUrl' => route('database.blogos-db.index', ['table' => 'categories']), 'dbTitle' => 'カテゴリ一覧', 'createModal' => 'category-create-modal'])
+    {{-- 絞り込んだときは、一覧のパネルの一番上に、絞り込んだ項目名と値を2列の表で出す（D-145-01） --}}
+    @if ($parentFilter)
+        <p>絞り込み条件</p>
+        <table class="data detail-table filter-conditions">
+            <tr><th>親カテゴリ</th><td>{{ $parentFilter->pathName() }}</td></tr>
+        </table>
+    @endif
     @php $categoryPage = \App\Support\ListPage::of($categories); @endphp
     @include('partials.history-count', ['paginator' => $categoryPage, 'order' => 'カテゴリの順'])
     <table class="data" style="width:100%;">

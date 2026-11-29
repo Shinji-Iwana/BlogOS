@@ -6,10 +6,12 @@ use App\Enums\PushResourceType;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Repositories\ArticleRepository;
 use App\Repositories\TermRepository;
 use App\Services\Push\PushException;
 use App\Services\Push\TermPushService;
 use App\Services\Terms\CategoryTreeService;
+use App\Support\ListPage;
 use App\Support\Slug;
 use Illuminate\Http\Request;
 
@@ -27,18 +29,30 @@ class CategoryController extends Controller
         protected CategoryTreeService $tree,
         protected TermPushService $pushService,
         protected TermRepository $terms,
+        protected ArticleRepository $articles,
     ) {
     }
 
-    public function index()
+    /**
+     * カテゴリの一覧。条件の「親カテゴリ」（?parent=カテゴリの ID）を指定すると、そのカテゴリと子・孫だけを出す（D-145-01）。
+     * 初めて開いたときは指定なし（全てのカテゴリ）
+     */
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
+        $filterParents = $this->tree->filterParents($blog);
+        $parentFilter = $request->filled('parent') ? $filterParents->firstWhere('id', (int) $request->query('parent')) : null;
+        // 「絞り込み条件」の表の値は、親からたどった名前（pathName）。一覧から取ったものは親を読み込めないため、1件で読み直す
+        $parentFilter = $parentFilter ? Category::find($parentFilter->id) : null;
 
         return view('categories.index', [
-            'blog'       => $blog,
-            'categories' => $this->tree->tree($blog),
+            'blog'          => $blog,
+            'categories'    => $parentFilter ? $this->tree->branch($blog, $parentFilter) : $this->tree->tree($blog),
             // 新規のポップアップの親カテゴリの選択肢（一覧と同じ親子の順。D-141-01）
-            'parents'    => $this->tree->parentOptions($blog),
+            'parents'       => $this->tree->parentOptions($blog),
+            // 条件の「親カテゴリ」の選択肢（子カテゴリを持つカテゴリ）と、指定したカテゴリ
+            'filterParents' => $filterParents,
+            'parentFilter'  => $parentFilter,
         ]);
     }
 
@@ -59,6 +73,8 @@ class CategoryController extends Controller
             'linkedPostCount' => $this->terms->linkedPostCount($record),
             // スラッグを変えたときに URL が変わる記事（D-53）
             'slugImpact'      => $this->tree->slugImpact($record),
+            // 関連記事：このカテゴリが付いた投稿（一覧の「記事」の数と同じ。WordPress 側で削除されたものは除く。公開日の新しい順。D-145-02）
+            'posts'           => $this->articles->paginate($blog->id, 'posts', ['category_ids' => [$record->id]], ListPage::PER_PAGE),
         ]);
     }
 
