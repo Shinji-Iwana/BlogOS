@@ -54,8 +54,40 @@ class CategoryListTest extends TestCase
     {
         $response = $this->get(route('categories.index'))->assertOk();
 
-        $response->assertSeeInOrder(['JavaScript', 'JavaScript の基礎から応用まで', 'js', '基礎', 'js-basic', '未分類', '（未設定）']);
+        $response->assertSeeInOrder(['JavaScript', 'js', '基礎', 'js-basic', '未分類']);
         $this->assertSame(1, app(\App\Services\Terms\CategoryTreeService::class)->tree($this->blog)->firstWhere('slug', 'js-basic')->depth);
+    }
+
+    /**
+     * カテゴリ一覧の列は「名前」「スラッグ」「記事」。名前から詳細（/categories/{id}）を開き、スラッグは詳細と同じ形（読める形と URL）。
+     * 上のリンクの「DBの値と変更履歴」と、表の上の説明はなくし、DB は「一覧」パネルの新規のアイコンの左のアイコンから開く（D-143）
+     */
+    public function test_list_columns_and_links(): void
+    {
+        $child = Category::where('wordpress_id', 11)->sole();
+        $html = $this->get(route('categories.index'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<tr>\s*<th>名前</th>\s*<th>スラッグ</th>\s*<th>記事</th>\s*</tr>#u', $html);
+        $this->assertStringNotContainsString('<th>説明</th>', $html);
+        $this->assertStringNotContainsString('JavaScript の基礎から応用まで', $html);
+        $this->assertStringNotContainsString('>編集</a>', $html);
+        // 名前は詳細へ（WordPress のページではない）
+        $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $child->id]) . '">基礎</a>', $html);
+        // スラッグの下に、カテゴリのページの URL（別のタブで開くリンク）
+        $this->assertMatchesRegularExpression('#<td>js-basic<br><a href="[^"]+" target="_blank"#u', $html);
+        // 上のリンクと説明
+        $this->assertStringNotContainsString('DBの値と変更履歴', $html);
+        $this->assertStringNotContainsString('名前・説明・スラッグ・親カテゴリは「編集」から変え', $html);
+        // 「一覧」パネルの右端：DB（BlogOS の DB のカテゴリの一覧）が、新規の左
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規"#su', $html);
+
+        // 以前の詳細の URL（/terms/categories/{id}/edit）は、もうない
+        $this->get('/terms/categories/' . $child->id . '/edit')->assertNotFound();
+        // 更新・削除も /categories/{id} へ切り分けた（以前の /terms/categories/{id} は、もうない。D-144-02）
+        $this->assertSame(url('/categories/' . $child->id), route('categories.update', ['id' => $child->id]));
+        $this->assertSame(url('/categories/' . $child->id), route('categories.destroy', ['id' => $child->id]));
+        $this->put('/terms/categories/' . $child->id, ['selected_blog_id' => $this->blog->id])->assertNotFound();
+        $this->delete('/terms/categories/' . $child->id, ['selected_blog_id' => $this->blog->id])->assertNotFound();
     }
 
     public function test_edit_warns_how_many_post_urls_change_with_the_slug(): void
@@ -63,7 +95,7 @@ class CategoryListTest extends TestCase
         $parent = Category::where('wordpress_id', 10)->sole();
 
         // 親カテゴリのスラッグは、子カテゴリの記事の URL にも入る（記事 100・101 の2件。重複は1件）
-        $this->get(route('terms.edit', ['type' => 'categories', 'id' => $parent->id]))->assertOk()
+        $this->get(route('categories.show', ['id' => $parent->id]))->assertOk()
             ->assertSee('スラッグを変えると、URL が変わります。')
             ->assertSee('<strong>2件</strong>', false)
             ->assertSee('https://blog.example.test/js/js-basic/100.html');
@@ -75,10 +107,14 @@ class CategoryListTest extends TestCase
     public function test_detail_panel_and_popups(): void
     {
         $child = Category::where('wordpress_id', 11)->sole();
-        $html = $this->get(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertOk()->getContent();
+        $html = $this->get(route('categories.show', ['id' => $child->id]))->assertOk()->getContent();
 
-        // 「詳細」パネル：右端に鉛筆（編集）、その右にごみ箱（削除）。表は親カテゴリ（親 -> 子の形）・名前・スラッグ（URL のリンク）・説明
-        $this->assertMatchesRegularExpression('/<span class="panel-title-text">詳細<\/span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="term-edit-modal" title="編集".*?<button type="button" class="btn-secondary panel-icon-button panel-icon-delete" data-modal-open="term-delete-modal" title="削除"/su', $html);
+        // 上のリンクは「カテゴリ一覧へ」だけ（「DBの値と変更履歴」はなくし、「詳細」パネルの DB のアイコンにした。D-143-02・D-143-03）
+        $this->assertStringContainsString('<p><a href="' . route('categories.index') . '">カテゴリ一覧へ</a></p>', $html);
+        $this->assertStringNotContainsString('DBの値と変更履歴', $html);
+        $this->assertStringNotContainsString('カテゴリの一覧に戻る', $html);
+        // 「詳細」パネル：右端に DB（BlogOS の DB のカテゴリの詳細。ツールチップ「DB（カテゴリ詳細）」。D-144-01）、鉛筆（編集）、ごみ箱（削除）の順。表は親カテゴリ（親 -> 子の形）・名前・スラッグ（URL のリンク）・説明
+        $this->assertMatchesRegularExpression('/<span class="panel-title-text">詳細<\/span>\s*<span class="panel-title-icons">\s*<a href="' . preg_quote(route('database.blogos-db.show', ['table' => 'categories', 'id' => $child->id]), '/') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ詳細）".*?<\/a>\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="term-edit-modal" title="編集".*?<button type="button" class="btn-secondary panel-icon-button panel-icon-delete" data-modal-open="term-delete-modal" title="削除"/su', $html);
         $this->assertMatchesRegularExpression('/<th>親カテゴリ<\/th>\s*<td\s*>JavaScript.*?<th>名前<\/th>\s*<td\s*>基礎.*?<th>スラッグ<\/th>\s*<td\s*>js-basic.*?<th>説明<\/th>/su', $html);
         // 前のパネル（入力欄の「情報を更新する」・「完全に削除する」）は、もうない
         $this->assertStringNotContainsString('<h2>情報を更新する</h2>', $html);
@@ -101,18 +137,20 @@ class CategoryListTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="_method" value="DELETE">', $html);
 
         // 削除：ID が違うと、画面に戻ってエラーを出す。合えば（前後の空白は無視）消す
-        $this->from(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))
-            ->delete(route('terms.destroy', ['type' => 'categories', 'id' => $child->id]), ['selected_blog_id' => $this->blog->id, 'confirm_id' => '10', 'confirmed' => 1])
-            ->assertRedirect(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertSessionHasErrors('confirm_id');
+        $this->from(route('categories.show', ['id' => $child->id]))
+            ->delete(route('categories.destroy', ['id' => $child->id]), ['selected_blog_id' => $this->blog->id, 'confirm_id' => '10', 'confirmed' => 1])
+            ->assertRedirect(route('categories.show', ['id' => $child->id]))->assertSessionHasErrors('confirm_id');
         $this->assertNull($child->fresh()->wordpress_deleted_at);
-        $this->delete(route('terms.destroy', ['type' => 'categories', 'id' => $child->id]), ['selected_blog_id' => $this->blog->id, 'confirm_id' => ' 11 ', 'confirmed' => 1])
+        $this->delete(route('categories.destroy', ['id' => $child->id]), ['selected_blog_id' => $this->blog->id, 'confirm_id' => ' 11 ', 'confirmed' => 1])
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->assertNotNull($child->fresh()->wordpress_deleted_at);
 
-        // 削除した後は、詳細は出すが、編集・削除のアイコンとポップアップは出さない
-        $html = $this->get(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertOk()->getContent();
+        // 削除した後は、詳細と DB のアイコンは出すが、編集・削除のアイコンとポップアップは出さない
+        $html = $this->get(route('categories.show', ['id' => $child->id]))->assertOk()->getContent();
         $this->assertStringContainsString('<span class="panel-title-text">詳細</span>', $html);
-        $this->assertStringNotContainsString('panel-icon-button', $html);
+        $this->assertStringContainsString('title="DB（カテゴリ詳細）"', $html);
+        $this->assertStringNotContainsString('data-modal-open="term-edit-modal"', $html);
+        $this->assertStringNotContainsString('data-modal-open="term-delete-modal"', $html);
         $this->assertStringNotContainsString('id="term-edit-modal"', $html);
     }
 
@@ -125,24 +163,24 @@ class CategoryListTest extends TestCase
 
         // 入力の誤りで戻ったときは、編集のポップアップを開いたままにして、中に誤りを出す（ブログの登録と同じ形。D-128-03）
         $base = app(TermPushService::class)->currentValues($child);
-        $this->from(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))
-            ->put(route('terms.update', ['type' => 'categories', 'id' => $child->id]), [
+        $this->from(route('categories.show', ['id' => $child->id]))
+            ->put(route('categories.update', ['id' => $child->id]), [
                 'selected_blog_id' => $this->blog->id, '_form' => 'term-edit', 'base' => $base, 'values' => ['name' => '基礎2'] + $base,
-            ])->assertRedirect(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertSessionHasErrors('approved')
+            ])->assertRedirect(route('categories.show', ['id' => $child->id]))->assertSessionHasErrors('approved')
             ->assertSessionHasInput('_form', 'term-edit');
         // スラッグを変えて、スラッグの確認のチェックがないとき（コントローラーが誤りを返す）。戻った画面で、ポップアップを開いたままにする
-        $this->from(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))
-            ->put(route('terms.update', ['type' => 'categories', 'id' => $child->id]), [
+        $this->from(route('categories.show', ['id' => $child->id]))
+            ->put(route('categories.update', ['id' => $child->id]), [
                 'selected_blog_id' => $this->blog->id, '_form' => 'term-edit', 'base' => $base, 'approved' => '1', 'values' => ['slug' => 'js-basic2'] + $base,
-            ])->assertRedirect(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertSessionHasErrors('slug_change_confirmed');
+            ])->assertRedirect(route('categories.show', ['id' => $child->id]))->assertSessionHasErrors('slug_change_confirmed');
         // 戻った画面：画面のデータに、戻したときの誤りと入力（_form を含む）を足して描く
         // （テストの続けての要求では、戻したときの誤りが次の画面に届かないため、画面だけを描いて確かめる）
-        $data = $this->get(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertOk()->original->getData();
+        $data = $this->get(route('categories.show', ['id' => $child->id]))->assertOk()->original->getData();
         $session = app('session.store');
         $session->put('_old_input', ['_form' => 'term-edit', 'base' => $base, 'approved' => '1', 'values' => ['slug' => 'js-basic2'] + $base]);
         request()->setLaravelSession($session);
         $errors = (new \Illuminate\Support\ViewErrorBag())->put('default', new \Illuminate\Support\MessageBag(['slug_change_confirmed' => ['スラッグを変えると URL が変わります。影響を確認し、「URL が変わることを理解したうえで変更します」にチェックを入れてください。']]));
-        $html = view('terms.edit', ['errors' => $errors] + $data)->render();
+        $html = view('categories.show', ['errors' => $errors] + $data)->render();
         $this->assertMatchesRegularExpression('/id="term-edit-modal" class="[^"]*" data-modal-mode="edit"\s+data-modal-autoopen/', $html);
         $this->assertMatchesRegularExpression('/<ul class="text-error">\s*<li>スラッグを変えると URL が変わります。/u', $html);
         $this->assertStringContainsString('name="values[slug]" value="js-basic2"', $html);
@@ -157,12 +195,12 @@ class CategoryListTest extends TestCase
         $form = ['selected_blog_id' => $this->blog->id, 'base' => $base, 'approved' => '1'];
 
         // 確認のチェックがなければ、反映しない
-        $this->put(route('terms.update', ['type' => 'categories', 'id' => $parent->id]), $form + ['values' => ['slug' => 'javascript'] + $base])
+        $this->put(route('categories.update', ['id' => $parent->id]), $form + ['values' => ['slug' => 'javascript'] + $base])
             ->assertSessionHasErrors('slug_change_confirmed');
         $this->assertSame('js', $this->wp->lists['categories'][1]['slug']);
 
         // 確認のチェックがあれば、反映する
-        $this->put(route('terms.update', ['type' => 'categories', 'id' => $parent->id]), $form + ['values' => ['slug' => 'javascript'] + $base, 'slug_change_confirmed' => '1'])
+        $this->put(route('categories.update', ['id' => $parent->id]), $form + ['values' => ['slug' => 'javascript'] + $base, 'slug_change_confirmed' => '1'])
             ->assertRedirect();
         $this->assertSame('javascript', $this->wp->lists['categories'][1]['slug']);
     }
@@ -172,7 +210,7 @@ class CategoryListTest extends TestCase
         $parent = Category::where('wordpress_id', 10)->sole();
         $base = app(TermPushService::class)->currentValues($parent);
 
-        $this->put(route('terms.update', ['type' => 'categories', 'id' => $parent->id]), [
+        $this->put(route('categories.update', ['id' => $parent->id]), [
             'selected_blog_id' => $this->blog->id, 'base' => $base, 'approved' => '1', 'values' => ['description' => '新しい説明'] + $base,
         ])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('新しい説明', $this->wp->lists['categories'][1]['description']);
@@ -191,13 +229,13 @@ class CategoryListTest extends TestCase
             ->assertSeeInOrder(['<option value="0">（なし）</option>', '<option value="10" >JavaScript</option>', '<option value="11" >　└ 基礎</option>', '<option value="1" >未分類</option>'], false);
 
         // 親カテゴリの編集：自分（10）と、子（11）は選べない
-        $html = $this->get(route('terms.edit', ['type' => 'categories', 'id' => $parent->id]))->assertOk()->getContent();
+        $html = $this->get(route('categories.show', ['id' => $parent->id]))->assertOk()->getContent();
         preg_match('#<select name="values\[parent\]">(.*?)</select>#s', $html, $select);
         $this->assertStringContainsString('<option value="1" >未分類</option>', $select[1]);
         $this->assertStringNotContainsString('<option value="10"', $select[1]);
         $this->assertStringNotContainsString('<option value="11"', $select[1]);
         // 子カテゴリの編集：今の親（10）を選んでいる
-        $this->get(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertOk()
+        $this->get(route('categories.show', ['id' => $child->id]))->assertOk()
             ->assertSee('<option value="10" selected>JavaScript</option>', false);
     }
 
@@ -208,7 +246,7 @@ class CategoryListTest extends TestCase
     public function test_new_category_from_list_panel(): void
     {
         $this->get(route('categories.index'))->assertOk()
-            ->assertSeeInOrder(['<section class="panel">', '<span class="panel-title-text">一覧</span>', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', '<th>名前</th>'], false)
+            ->assertSeeInOrder(['<section class="panel">', '<span class="panel-title-text">一覧</span>', 'title="DB（カテゴリ一覧）"', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', '<th>名前</th>'], false)
             ->assertSee('<div id="category-create-modal" class="blog-switch-modal site-modal" data-modal-mode="create"', false);
 
         // 承認がないと作らない（ポップアップを開いたまま）
@@ -222,7 +260,7 @@ class CategoryListTest extends TestCase
         $response = $this->post(route('categories.store'), ['selected_blog_id' => $this->blog->id, 'approved' => '1', 'values' => ['name' => 'DOM', 'slug' => 'js-dom', 'parent' => 10, 'description' => 'DOM の操作']])
             ->assertSessionHasNoErrors();
         $dom = Category::where('slug', 'js-dom')->sole();
-        $response->assertRedirect(route('terms.edit', ['type' => 'categories', 'id' => $dom->id]));
+        $response->assertRedirect(route('categories.show', ['id' => $dom->id]));
         $this->assertSame(Category::where('wordpress_id', 10)->value('id'), $dom->parent_id);
         $this->assertSame('DOM の操作', collect($this->wp->lists['categories'])->firstWhere('slug', 'js-dom')['description'] ?? null);
     }

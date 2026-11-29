@@ -15,7 +15,7 @@
         @if (in_array($table, ['posts', 'pages'], true))
             ・<a href="{{ route('articles.show', ['type' => $table, 'id' => $record->id]) }}">記事の画面へ（編集案・管理情報）</a>
         @elseif (in_array($table, ['categories', 'tags', 'media'], true))
-            ・<a href="{{ route('terms.edit', ['type' => $table, 'id' => $record->id]) }}">情報の更新・削除（WordPressへ反映）</a>
+            ・<a href="{{ $table === 'categories' ? route('categories.show', ['id' => $record->id]) : route('terms.edit', ['type' => $table, 'id' => $record->id]) }}">情報の更新・削除（WordPressへ反映）</a>
         @endif
     </p>
 

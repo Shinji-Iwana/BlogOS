@@ -148,11 +148,11 @@ class TermPushServiceTest extends TestCase
         $this->actingAs($this->user);
         $category = Category::where('wordpress_id', 10)->sole();
 
-        $this->get(route('terms.edit', ['type' => 'categories', 'id' => $category->id]))->assertOk()->assertSee('関連している投稿：1件');
+        $this->get(route('categories.show', ['id' => $category->id]))->assertOk()->assertSee('関連している投稿：1件');
         $this->get(route('terms.edit', ['type' => 'media', 'id' => Media::sole()->id]))->assertOk();
 
         $base = $this->service()->currentValues($category);
-        $this->put(route('terms.update', ['type' => 'categories', 'id' => $category->id]), [
+        $this->put(route('categories.update', ['id' => $category->id]), [
             'selected_blog_id' => $this->blog->id,
             'values'           => ['name' => '画面から変更'] + $base,
             'base'             => $base,
@@ -161,10 +161,10 @@ class TermPushServiceTest extends TestCase
         $this->assertSame('画面から変更', $category->fresh()->name);
 
         // 削除は WordPress ID の入力が必要（共通の削除のポップアップ。D-128-04）。前の名前の入力では消せない
-        $this->delete(route('terms.destroy', ['type' => 'categories', 'id' => $category->id]), [
+        $this->delete(route('categories.destroy', ['id' => $category->id]), [
             'selected_blog_id' => $this->blog->id, 'confirm_name' => $category->name, 'confirmed' => 1,
         ])->assertSessionHasErrors('confirm_id');
-        $this->delete(route('terms.destroy', ['type' => 'categories', 'id' => $category->id]), [
+        $this->delete(route('categories.destroy', ['id' => $category->id]), [
             'selected_blog_id' => $this->blog->id, 'confirm_id' => '11', 'confirmed' => 1,
         ])->assertSessionHasErrors('confirm_id');
         $this->assertNull($category->fresh()->wordpress_deleted_at);

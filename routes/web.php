@@ -13,6 +13,7 @@ use App\Http\Controllers\Articles\ArticleManagementController;
 use App\Http\Controllers\Articles\ManagementSuggestionController;
 use App\Http\Controllers\Articles\ArticleTitleController;
 use App\Http\Controllers\Articles\InternalLinkCheckController;
+use App\Http\Controllers\Categories\CategoryController;
 use App\Http\Controllers\ScheduledTaskController;
 use App\Http\Controllers\Articles\ArticleDeleteController;
 use App\Http\Controllers\Articles\DraftConflictController;
@@ -50,7 +51,6 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Topics\CategoryLaunchController;
 use App\Http\Controllers\Topics\TopicPlanningController;
 use App\Http\Controllers\WordPressUpdateController;
-use App\Http\Controllers\Terms\CategoryController;
 use App\Http\Controllers\Terms\TermController;
 use App\Http\Controllers\Sync\SyncIssueController;
 use App\Http\Controllers\Sync\SyncRunController;
@@ -184,15 +184,21 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
         Route::post('/push-operations/{id}/resolve', [PushOperationController::class, 'resolve'])->whereNumber('id')->name('push-operations.resolve');
 
         // カテゴリ一覧の新規のポップアップから、WordPress にカテゴリを作る（D-141-02）
+        // カテゴリの新規の登録・更新・削除（/categories の下。D-141-02・D-144-02。以前の更新・削除は /terms/categories/{id}）
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-        Route::put('/terms/{type}/{id}', [TermController::class, 'update'])->whereIn('type', ['categories', 'tags', 'media'])->whereNumber('id')->name('terms.update');
-        Route::delete('/terms/{type}/{id}', [TermController::class, 'destroy'])->whereIn('type', ['categories', 'tags', 'media'])->whereNumber('id')->name('terms.destroy');
+        Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('categories.update');
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
+        // タグ・メディアの更新・削除
+        Route::put('/terms/{type}/{id}', [TermController::class, 'update'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.update');
+        Route::delete('/terms/{type}/{id}', [TermController::class, 'destroy'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.destroy');
     });
 
     // カテゴリ・タグ・メディアの情報の更新と削除（WORDPRESS_API 21-3）
-    // カテゴリの一覧（D-53）。更新は terms.edit
+    // カテゴリの一覧と詳細（D-53）。URL は /categories の下にまとめる（D-143-01。以前の詳細は /terms/categories/{id}/edit）
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
-    Route::get('/terms/{type}/{id}/edit', [TermController::class, 'edit'])->whereIn('type', ['categories', 'tags', 'media'])->whereNumber('id')->name('terms.edit');
+    Route::get('/categories/{id}', [CategoryController::class, 'show'])->whereNumber('id')->name('categories.show');
+    // タグ・メディアの詳細（カテゴリは categories.show）
+    Route::get('/terms/{type}/{id}/edit', [TermController::class, 'edit'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.edit');
 
     // 同期（D-01-03）。「今すぐ同期」はJobとして登録し、状態は api.sync.status で読む
     Route::get('/sync/issues', [SyncIssueController::class, 'index'])->name('sync.issues.index');

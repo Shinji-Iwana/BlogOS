@@ -44,7 +44,7 @@ class ListPanelTest extends TestCase
         'materials/index.blade.php',
         'materials/programs/index.blade.php',
         'push-operations/index.blade.php',
-        'terms/categories.blade.php',
+        'categories/index.blade.php',
     ];
 
     /**

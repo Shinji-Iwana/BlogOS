@@ -4,17 +4,15 @@ namespace App\Http\Controllers\Terms;
 
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
-use App\Models\Category;
 use App\Repositories\TermRepository;
 use App\Services\Push\PushException;
 use App\Services\Push\TermPushService;
-use App\Services\Terms\CategoryTreeService;
 use App\Support\Slug;
 use Illuminate\Http\Request;
 
 /**
- * カテゴリ・タグ・メディアの情報の更新と削除（WORDPRESS_API 21-3・22章、D-15-05）。
- * {type} は categories / tags / media。
+ * タグ・メディアの詳細と、情報の更新・削除（WORDPRESS_API 21-3・22章、D-15-05）。{type} は tags / media。
+ * カテゴリの詳細・更新・削除は /categories の下（Categories\CategoryController。D-143-01・D-144-02）。
  */
 class TermController extends Controller
 {
@@ -23,7 +21,6 @@ class TermController extends Controller
     public function __construct(
         protected TermRepository $terms,
         protected TermPushService $pushService,
-        protected CategoryTreeService $categoryTree,
     ) {
     }
 
@@ -38,11 +35,7 @@ class TermController extends Controller
             'record'          => $record,
             'fields'          => TermPushService::FIELDS[TermPushService::typeOf($record)->value],
             'current'         => $this->pushService->currentValues($record),
-            // 親カテゴリの選択肢は、カテゴリの一覧と同じ親子の順（自分と、自分の子・孫は除く。D-141-01）
-            'parents'         => $record instanceof Category ? $this->categoryTree->parentOptions($blog, $record) : collect(),
             'linkedPostCount' => $this->terms->linkedPostCount($record),
-            // スラッグを変えたときに URL が変わる記事（カテゴリだけ。D-53）
-            'slugImpact'      => $record instanceof Category ? $this->categoryTree->slugImpact($record) : null,
         ]);
     }
 
@@ -60,7 +53,6 @@ class TermController extends Controller
             'values.name'        => ['sometimes', 'required', 'string', 'max:200'],
             'values.slug'        => ['sometimes', 'nullable', 'string', 'max:200'],
             'values.description' => ['sometimes', 'nullable', 'string', 'max:10000'],
-            'values.parent'      => ['sometimes', 'integer', 'min:0'],
             'values.title'       => ['sometimes', 'nullable', 'string', 'max:1000'],
             'values.alt_text'    => ['sometimes', 'nullable', 'string', 'max:1000'],
             'values.caption'     => ['sometimes', 'nullable', 'string', 'max:10000'],
@@ -70,7 +62,7 @@ class TermController extends Controller
             'approved.accepted' => '反映の内容を確認し、承認してください。',
         ]);
 
-        // スラッグを変えると URL が変わる（カテゴリは、そのカテゴリ・子カテゴリの全記事の URL も）ため、確認を必須にする（D-53）
+        // スラッグを変えると URL が変わる（タグのページ）ため、確認を必須にする（D-53）
         if (array_key_exists('slug', $validated['values']) && ! Slug::same($validated['values']['slug'], $request->input('base.slug'))
             && ! $request->boolean('slug_change_confirmed')) {
             return back()->withErrors(['slug_change_confirmed' => 'スラッグを変えると URL が変わります。影響を確認し、「URL が変わることを理解したうえで変更します」にチェックを入れてください。'])->withInput();
@@ -99,7 +91,7 @@ class TermController extends Controller
         // 取り消せない操作のため、共通の削除のポップアップで WordPress ID を入力させて確かめる（前後の空白は無視。D-125-01・D-128-04）。
         // 違うときは、開いた画面に戻り、画面の上にエラーを出す（記事の削除と同じ）
         if (trim((string) $request->input('confirm_id')) !== (string) $record->wordpress_id) {
-            return back()->withErrors(['confirm_id' => '入力した ID が、' . ['categories' => 'カテゴリ', 'tags' => 'タグ', 'media' => 'メディア'][$type] . 'の ID と一致しません。']);
+            return back()->withErrors(['confirm_id' => '入力した ID が、' . ['tags' => 'タグ', 'media' => 'メディア'][$type] . 'の ID と一致しません。']);
         }
 
         try {

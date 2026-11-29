@@ -1,5 +1,6 @@
 {{--
-    カテゴリ・タグ・メディアの詳細と、情報の更新・削除（WordPressへ反映する。WORDPRESS_API 21-3・22章）
+    タグ・メディアの詳細と、情報の更新・削除（WordPressへ反映する。WORDPRESS_API 21-3・22章）
+    カテゴリの詳細は、カテゴリの画面（categories/show。/categories/{id}）に切り分けた（D-143-01）
 
     「詳細」パネル（項目名と値の表）の題名の行の右端に、編集（鉛筆）と削除（ごみ箱）のアイコンを置く（D-128-01。BLOGOS_UI 2-5）。
     ・編集：編集のポップアップ。画面を開いた時点の値を base として送り、反映の直前にWordPressの最新の値と比べて競合を確認する。
@@ -15,18 +16,17 @@
 
     @php
         $label = \App\Services\Push\TermPushService::label($record);
-        $typeName = ['categories' => 'カテゴリ', 'tags' => 'タグ', 'media' => 'メディア'][$type];
-        $fieldLabels = ['name' => '名前', 'slug' => 'スラッグ', 'description' => '説明', 'parent' => '親カテゴリ', 'title' => 'タイトル', 'alt_text' => '代替テキスト', 'caption' => 'キャプション'];
-        // 並び：カテゴリは親カテゴリを先頭に（確認画面 mock-term-modal）。タグ・メディアは項目の順
-        $order = $type === 'categories' ? ['parent', 'name', 'slug', 'description'] : $fields;
-        $hasSlugWarning = in_array('slug', $fields, true) && in_array($type, ['categories', 'tags'], true);
+        $typeName = ['tags' => 'タグ', 'media' => 'メディア'][$type];
+        $fieldLabels = ['name' => '名前', 'slug' => 'スラッグ', 'description' => '説明', 'title' => 'タイトル', 'alt_text' => '代替テキスト', 'caption' => 'キャプション'];
+        // 並び：項目の順
+        $order = $fields;
+        $hasSlugWarning = in_array('slug', $fields, true) && $type === 'tags';
         $termEditFailed = old('_form') === 'term-edit' && $errors->any();
     @endphp
 
     <h1>{{ $typeName }}：{{ $label }}</h1>
 
     <p>
-        @if ($type === 'categories')<a href="{{ route('categories.index') }}">カテゴリの一覧に戻る</a> / @endif
         <a href="{{ route('wordpress.records.show', ['table' => $type, 'id' => $record->id]) }}">DBの値と変更履歴</a>
     </p>
 
@@ -50,7 +50,6 @@
         @foreach ($order as $field)
             @php
                 $value = match ($field) {
-                    'parent' => $record->parent?->pathName() ?? '',
                     'slug'   => (string) \App\Support\Slug::display($current['slug'] ?? ''),
                     default  => (string) ($current[$field] ?? ''),
                 };
@@ -108,17 +107,7 @@
                                 <div class="text-error" id="slug-warning" style="margin-bottom:12px; display:none;">
                                     <p style="margin:0 0 4px;"><strong>スラッグを変えると、URL が変わります。</strong></p>
                                     <ul style="margin-top:0;">
-                                        @if ($type === 'categories')
-                                            <li>カテゴリのページ：{{ $record->link }}</li>
-                                            <li>このカテゴリと子カテゴリの記事 <strong>{{ $slugImpact['count'] }}件</strong> の URL（記事の URL にカテゴリのスラッグが入るため）
-                                                @if ($slugImpact['example'])
-                                                    <br>例：{{ $slugImpact['example']->link }}
-                                                    <br>　→ <span id="slug-example-after" data-template="{{ $slugImpact['example']->link }}">（スラッグを変えると、ここに変わった後の URL を出します）</span>
-                                                @endif
-                                            </li>
-                                        @else
-                                            <li>タグのページ：{{ $record->link }}</li>
-                                        @endif
+                                        <li>タグのページ：{{ $record->link }}</li>
                                         <li>検索エンジンの評価の引き継ぎ・外部のサイトやブックマークからのリンク・Search Console の記録に影響します。記事の中の内部リンクは古い URL のままになります（「内部リンクの確認」で見つかります）。</li>
                                     </ul>
                                     <p style="margin:0;"><label><input type="checkbox" name="slug_change_confirmed" value="1" id="slug-change-confirmed" @checked(old('slug_change_confirmed'))> URL が変わることを理解したうえで変更します（スラッグを変えるときだけ必要）</label></p>
@@ -127,12 +116,7 @@
                         @else
                             <label class="modal-field">
                                 <span class="modal-label">{{ $fieldLabels[$field] }}</span>
-                                @if ($field === 'parent')
-                                    {{-- 選択肢は、カテゴリの一覧と同じ親子の順（D-141-01） --}}
-                                    <select name="values[parent]">
-                                        @include('terms.partials.parent-options', ['parents' => $parents, 'selected' => old('values.parent', $current['parent'])])
-                                    </select>
-                                @elseif (in_array($field, ['description', 'caption'], true))
+                                @if (in_array($field, ['description', 'caption'], true))
                                     <textarea name="values[{{ $field }}]" rows="3">{{ old("values.{$field}", $current[$field]) }}</textarea>
                                 @else
                                     <input type="text" name="values[{{ $field }}]" value="{{ old("values.{$field}", $field === 'slug' ? \App\Support\Slug::display($current[$field]) : $current[$field]) }}">
@@ -193,17 +177,16 @@
             })();
         </script>
 
-        {{-- 削除：共通の削除のポップアップ（D-125-01・D-128-04）。表は、カテゴリは親カテゴリ・名前・スラッグ、タグは名前・スラッグ、メディアはタイトル --}}
+        {{-- 削除：共通の削除のポップアップ（D-125-01・D-128-04）。表は、タグは名前・スラッグ、メディアはタイトル --}}
         @include('partials.delete-modal', [
             'id'           => 'term-delete-modal',
             'title'        => $typeName . ' #' . $record->wordpress_id,
             'rows'         => match ($type) {
-                'categories' => ['親カテゴリ' => $record->parent?->pathName() ?? '', '名前' => $current['name'], 'スラッグ' => (string) \App\Support\Slug::display($current['slug'])],
                 'tags'       => ['名前' => $current['name'], 'スラッグ' => (string) \App\Support\Slug::display($current['slug'])],
                 default      => ['タイトル' => $current['title']],
             },
             'note'         => 'WordPressから完全に削除します。ゴミ箱はなく、元に戻せません。',
-            'notices'      => ['関連している投稿：' . $linkedPostCount . '件' . ($type === 'categories' ? '（WordPressは、関連していた投稿のカテゴリを付け替えます）' : '')],
+            'notices'      => ['関連している投稿：' . $linkedPostCount . '件'],
             'action'       => route('terms.destroy', ['type' => $type, 'id' => $record->id]),
             'confirmValue' => $record->wordpress_id,
             'hidden'       => ['_method' => 'DELETE'],
