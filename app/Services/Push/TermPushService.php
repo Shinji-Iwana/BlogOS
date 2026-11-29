@@ -165,20 +165,27 @@ class TermPushService
     }
 
     /**
-     * カテゴリを作る（カテゴリの立ち上げ。D-41）。同じスラッグのカテゴリが既にあれば、それを返す
+     * カテゴリを作る（カテゴリの立ち上げ。D-41。カテゴリ一覧の新規のポップアップ。D-141-02）。同じスラッグのカテゴリが既にあれば、それを返す。
+     * スラッグが空なら、WordPress が名前から決める。説明は空なら送らない
      *
      * @throws PushException 作れなかった場合（反映記録に残す）
      */
-    public function createCategory(\App\Models\Blog $blog, string $name, string $slug, ?Category $parent, ?int $userId): Category
+    public function createCategory(\App\Models\Blog $blog, string $name, ?string $slug, ?Category $parent, ?int $userId, ?string $description = null): Category
     {
         if ($blog->isArchived()) {
             throw new PushException('アーカイブしたブログには反映できません。');
         }
-        if (($existing = Category::where('blog_id', $blog->id)->existing()->where('slug', $slug)->first()) !== null) {
+        $slug = $slug !== null && trim($slug) !== '' ? trim($slug) : null;
+        if ($slug !== null && ($existing = Category::where('blog_id', $blog->id)->existing()->where('slug', $slug)->first()) !== null) {
             return $existing;
         }
 
-        $fields = array_filter(['name' => $name, 'slug' => $slug, 'parent' => $parent?->wordpress_id !== null ? (int) $parent->wordpress_id : null], fn ($value) => $value !== null);
+        $fields = array_filter([
+            'name'        => $name,
+            'slug'        => $slug,
+            'description' => $description !== null && $description !== '' ? $description : null,
+            'parent'      => $parent?->wordpress_id !== null ? (int) $parent->wordpress_id : null,
+        ], fn ($value) => $value !== null);
 
         $operation = $this->runner->withBlogLock($blog, function () use ($blog, $fields, $userId) {
             $operation = $this->operations->create($blog->id, PushResourceType::Category, PushOperationType::Create, [], $fields, null, $userId);

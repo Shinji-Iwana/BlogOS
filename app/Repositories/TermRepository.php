@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\Tag;
-use Illuminate\Support\Collection;
 
 /**
  * カテゴリ・タグ・メディアの、業務画面向けの読み取り。種類はURLの値（categories / tags / media）で指定する。
@@ -20,20 +19,6 @@ class TermRepository
         $modelClass = self::TYPES[$type] ?? null;
 
         return $modelClass === null ? null : $modelClass::with('blog')->where('blog_id', $blogId)->find($id);
-    }
-
-    /**
-     * 親カテゴリの選択肢（自分自身を除く）
-     *
-     * @return Collection<int, Category>
-     */
-    public function parentCandidates(Category $category): Collection
-    {
-        return Category::where('blog_id', $category->blog_id)
-            ->existing()
-            ->where('id', '!=', $category->id)
-            ->orderBy('name')
-            ->get(['id', 'wordpress_id', 'name']);
     }
 
     /**

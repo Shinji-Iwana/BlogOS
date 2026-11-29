@@ -38,7 +38,8 @@ class TermController extends Controller
             'record'          => $record,
             'fields'          => TermPushService::FIELDS[TermPushService::typeOf($record)->value],
             'current'         => $this->pushService->currentValues($record),
-            'parents'         => $record instanceof Category ? $this->terms->parentCandidates($record) : collect(),
+            // 親カテゴリの選択肢は、カテゴリの一覧と同じ親子の順（自分と、自分の子・孫は除く。D-141-01）
+            'parents'         => $record instanceof Category ? $this->categoryTree->parentOptions($blog, $record) : collect(),
             'linkedPostCount' => $this->terms->linkedPostCount($record),
             // スラッグを変えたときに URL が変わる記事（カテゴリだけ。D-53）
             'slugImpact'      => $record instanceof Category ? $this->categoryTree->slugImpact($record) : null,

@@ -177,4 +177,53 @@ class CategoryListTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('新しい説明', $this->wp->lists['categories'][1]['description']);
     }
+
+    /**
+     * 親カテゴリの選択肢は、カテゴリの一覧と同じ親子の順（子は字下げと「└」）。編集では、自分と自分の子は選べない（D-141-01）
+     */
+    public function test_parent_options_are_in_tree_order(): void
+    {
+        $parent = Category::where('wordpress_id', 10)->sole();
+        $child = Category::where('wordpress_id', 11)->sole();
+
+        // 新規のポップアップ：全てのカテゴリを、親 → 子の順に
+        $this->get(route('categories.index'))->assertOk()
+            ->assertSeeInOrder(['<option value="0">（なし）</option>', '<option value="10" >JavaScript</option>', '<option value="11" >　└ 基礎</option>', '<option value="1" >未分類</option>'], false);
+
+        // 親カテゴリの編集：自分（10）と、子（11）は選べない
+        $html = $this->get(route('terms.edit', ['type' => 'categories', 'id' => $parent->id]))->assertOk()->getContent();
+        preg_match('#<select name="values\[parent\]">(.*?)</select>#s', $html, $select);
+        $this->assertStringContainsString('<option value="1" >未分類</option>', $select[1]);
+        $this->assertStringNotContainsString('<option value="10"', $select[1]);
+        $this->assertStringNotContainsString('<option value="11"', $select[1]);
+        // 子カテゴリの編集：今の親（10）を選んでいる
+        $this->get(route('terms.edit', ['type' => 'categories', 'id' => $child->id]))->assertOk()
+            ->assertSee('<option value="10" selected>JavaScript</option>', false);
+    }
+
+    /**
+     * カテゴリ一覧の表は「一覧」のパネルに入れ、題名の行の右端の新規（＋）のアイコンで、カテゴリのポップアップを新規のモードで開く。
+     * 承認して登録すると、WordPress にカテゴリを作り、そのカテゴリの画面へ移る（D-141-02）
+     */
+    public function test_new_category_from_list_panel(): void
+    {
+        $this->get(route('categories.index'))->assertOk()
+            ->assertSeeInOrder(['<section class="panel">', '<span class="panel-title-text">一覧</span>', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', '<th>名前</th>'], false)
+            ->assertSee('<div id="category-create-modal" class="blog-switch-modal site-modal" data-modal-mode="create"', false);
+
+        // 承認がないと作らない（ポップアップを開いたまま）
+        $this->post(route('categories.store'), ['selected_blog_id' => $this->blog->id, '_form' => 'category-create', 'values' => ['name' => 'DOM', 'slug' => 'js-dom', 'parent' => 10]])
+            ->assertSessionHasErrors('approved');
+        $this->assertNull(Category::where('slug', 'js-dom')->first());
+        // 同じスラッグのカテゴリがあれば作らない
+        $this->post(route('categories.store'), ['selected_blog_id' => $this->blog->id, 'approved' => '1', 'values' => ['name' => 'JS', 'slug' => 'js']])
+            ->assertSessionHasErrors('values.slug');
+
+        $response = $this->post(route('categories.store'), ['selected_blog_id' => $this->blog->id, 'approved' => '1', 'values' => ['name' => 'DOM', 'slug' => 'js-dom', 'parent' => 10, 'description' => 'DOM の操作']])
+            ->assertSessionHasNoErrors();
+        $dom = Category::where('slug', 'js-dom')->sole();
+        $response->assertRedirect(route('terms.edit', ['type' => 'categories', 'id' => $dom->id]));
+        $this->assertSame(Category::where('wordpress_id', 10)->value('id'), $dom->parent_id);
+        $this->assertSame('DOM の操作', collect($this->wp->lists['categories'])->firstWhere('slug', 'js-dom')['description'] ?? null);
+    }
 }

@@ -183,6 +183,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
         Route::post('/drafts/{id}/conflict', [DraftConflictController::class, 'resolve'])->whereNumber('id')->name('drafts.conflict.resolve');
         Route::post('/push-operations/{id}/resolve', [PushOperationController::class, 'resolve'])->whereNumber('id')->name('push-operations.resolve');
 
+        // カテゴリ一覧の新規のポップアップから、WordPress にカテゴリを作る（D-141-02）
+        Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::put('/terms/{type}/{id}', [TermController::class, 'update'])->whereIn('type', ['categories', 'tags', 'media'])->whereNumber('id')->name('terms.update');
         Route::delete('/terms/{type}/{id}', [TermController::class, 'destroy'])->whereIn('type', ['categories', 'tags', 'media'])->whereNumber('id')->name('terms.destroy');
     });

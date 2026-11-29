@@ -54,6 +54,31 @@ class CategoryTreeService
     }
 
     /**
+     * 親カテゴリの選択肢（カテゴリの一覧と同じ親子の順。各カテゴリに depth を付ける。D-141-01）。
+     * $except を渡すと、そのカテゴリと、その子・孫を除く（親子が輪にならないように。編集のとき）
+     *
+     * @return Collection<int, Category>
+     */
+    public function parentOptions(Blog $blog, ?Category $except = null): Collection
+    {
+        $options = collect();
+        $skipDepth = null;
+        foreach ($this->tree($blog) as $category) {
+            if ($skipDepth !== null && $category->depth > $skipDepth) {
+                continue;
+            }
+            $skipDepth = null;
+            if ($except !== null && $category->id === $except->id) {
+                $skipDepth = $category->depth;
+                continue;
+            }
+            $options->push($category);
+        }
+
+        return $options;
+    }
+
+    /**
      * スラッグを変えたときに URL が変わる記事（このカテゴリと子孫のカテゴリの記事。重複は1件）
      *
      * @return array{count: int, example: Post|null}

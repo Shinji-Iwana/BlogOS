@@ -128,11 +128,9 @@
                             <label class="modal-field">
                                 <span class="modal-label">{{ $fieldLabels[$field] }}</span>
                                 @if ($field === 'parent')
+                                    {{-- 選択肢は、カテゴリの一覧と同じ親子の順（D-141-01） --}}
                                     <select name="values[parent]">
-                                        <option value="0">（なし）</option>
-                                        @foreach ($parents as $parent)
-                                            <option value="{{ $parent->wordpress_id }}" @selected((int) old('values.parent', $current['parent']) === (int) $parent->wordpress_id)>{{ $parent->name }}</option>
-                                        @endforeach
+                                        @include('terms.partials.parent-options', ['parents' => $parents, 'selected' => old('values.parent', $current['parent'])])
                                     </select>
                                 @elseif (in_array($field, ['description', 'caption'], true))
                                     <textarea name="values[{{ $field }}]" rows="3">{{ old("values.{$field}", $current[$field]) }}</textarea>
