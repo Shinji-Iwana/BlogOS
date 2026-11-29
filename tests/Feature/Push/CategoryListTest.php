@@ -292,6 +292,9 @@ class CategoryListTest extends TestCase
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p>絞り込み条件</p>\s*<table class="data detail-table filter-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td></tr>\s*</table>\s*<p>表示件数：2件#su', $html);
         $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $basic->id]) . '">基礎</a>', $html);
         $this->assertStringNotContainsString('>未分類</a>', $html);
+        // DB のアイコンは、BlogOS の DB のカテゴリの一覧も同じカテゴリと子・孫に絞って開く（D-146-01）
+        $this->assertStringContainsString('<a href="' . e(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $javascript->id])) . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）"', $html);
+        $this->assertEqualsCanonicalizing([$javascript->id, $basic->id], collect($this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $javascript->id]))->assertOk()->viewData('records')->items())->pluck('id')->all());
 
         // 子カテゴリを持たないカテゴリ・ない ID は、指定なしと同じ
         $this->get(route('categories.index', ['parent' => $basic->id]))->assertOk()->assertDontSee('絞り込み条件')->assertSee('表示件数：3件');

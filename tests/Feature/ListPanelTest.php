@@ -30,7 +30,7 @@ class ListPanelTest extends TestCase
     ];
 
     /**
-     * 「一覧」のパネルに入れた画面（D-141-02・D-142-01）
+     * 「一覧」のパネルに入れた画面（D-141-02・D-142-01・D-146-02）
      */
     private const LIST_PANELS = [
         'ai/batches/index.blade.php',
@@ -45,6 +45,9 @@ class ListPanelTest extends TestCase
         'materials/programs/index.blade.php',
         'push-operations/index.blade.php',
         'categories/index.blade.php',
+        // DB確認の一覧（以前の題名は「レコード」。D-146-02）
+        'database/blogos-db/index.blade.php',
+        'database/wordpress-db/index.blade.php',
     ];
 
     /**

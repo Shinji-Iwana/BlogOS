@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * BlogOS の DB の全テーブルの一覧・詳細（DB確認画面。XServer情報の「テーブルごとの件数と容量」から開く。D-80）。
  * URL は /database/blogos-db/…。名前（BlogOsDbController・views/database/blogos-db・database.blogos-db.*）は、WordPress の DB の画面（WordPressDbController）とそろえる（D-137-01。以前は TableRecordController）。
  *
- * 取り込んだ WordPress のデータの11テーブルと同じ形（一覧：条件・レコード。詳細：詳細・関連・変更履歴）で、どのテーブルも出す。
+ * 取り込んだ WordPress のデータの11テーブルと同じ形（一覧：条件・一覧（以前は「レコード」。D-146-02）。詳細：詳細・関連・変更履歴）で、どのテーブルも出す。
  * 閲覧だけで、変更はしない。blog_id があるテーブルは、選択中のブログと、どのブログにも属さない行を出す（ブログの情報のテーブルは全て出す）。
  */
 class BlogOsDbController extends Controller
@@ -37,12 +37,18 @@ class BlogOsDbController extends Controller
         $filterColumn = array_key_exists($filterColumn, DatabaseTables::foreignKeys($table)) ? $filterColumn : null;
         $filterValue = $filterColumn !== null ? (string) $request->query('value', '') : null;
 
+        // 指定した行と、その子・孫（branch=主キー。親子をたどる列のあるテーブルだけ。カテゴリ一覧で親カテゴリを絞り込んだときの DB のアイコンから開く。D-146-01）
+        $branch = $request->filled('branch') && DatabaseTables::treeColumn($table) !== null ? (string) $request->query('branch') : null;
+        $branchIds = $branch !== null ? DatabaseTables::branchIds($table, $branch) : [];
+        $branch = $branchIds !== [] ? $branch : null;
+
         $blog = $this->blogRepository->findSelected();
         $scoped = $filterColumn === null && DatabaseTables::scopedByBlog($table);
 
         $records = DB::table($table)
             ->when($scoped, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('blog_id')->when($blog, fn (Builder $query) => $query->orWhere('blog_id', $blog->id))))
             ->when($filterColumn !== null, fn (Builder $query) => $query->where($filterColumn, $filterValue))
+            ->when($branch !== null, fn (Builder $query) => $query->whereIn($key, $branchIds))
             ->when($keyword !== '' && $searchColumns !== [], function (Builder $query) use ($searchColumns, $keyword) {
                 $query->where(function (Builder $query) use ($searchColumns, $keyword) {
                     foreach ($searchColumns as $column) {
@@ -54,7 +60,26 @@ class BlogOsDbController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
+        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。D-146-01。BLOGOS_UI 3-8）。選択中のブログで絞る説明も、ここに出す
+        $conditions = [];
+        if ($scoped) {
+            $conditions['ブログ'] = '選択中のブログ' . ($blog ? '（' . $blog->display_name . '）' : '') . 'の行と、どのブログにも属さない行';
+        }
+        if ($filterColumn !== null) {
+            $link = DatabaseTables::link(DatabaseTables::foreignKeys($table)[$filterColumn], $filterValue);
+            $conditions[$filterColumn] = $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : '');
+        }
+        if ($branch !== null) {
+            $link = DatabaseTables::link($table, $branch);
+            $conditions[$key] = $branch . ' （' . $link['text'] . '）と、その子・孫（' . DatabaseTables::treeColumn($table) . ' でたどる）';
+        }
+        if ($keyword !== '' && $searchColumns !== []) {
+            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = $keyword;
+        }
+
         return view('database.blogos-db.index', [
+            'conditions'    => $conditions,
+            'branch'        => $branch,
             'table'         => $table,
             'label'         => DatabaseTables::label($table),
             'primaryKey'    => $key,

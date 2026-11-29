@@ -14,13 +14,11 @@
     <p class="text-warn">DB：{{ $schema }}（WordPress の DB。読むだけで、書き換えません）</p>
 
     {{-- 絞り込みの条件（ページ内のパネルの題名は日本語だけ（英字の札を付けない。D-117-01）） --}}
+    {{-- 絞り込んでいる条件（関連のパネルからの column=value・文字）は、一覧のパネルの一番上の「絞り込み条件」の表に出す（D-146-01） --}}
     <section class="panel">
-    <h2>条件</h2>
+    @include('partials.panel-title', ['title' => '条件'])
     @if ($filterColumn !== null)
-        <p>
-            {{ $filterColumn }} が {{ $filterValue }} の行
-            / <a href="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">解除する</a>
-        </p>
+        <p><a href="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">絞り込みを解除する</a></p>
     @endif
     @if ($searchColumns !== [])
         <form method="GET" action="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">
@@ -36,9 +34,10 @@
     @endif
     </section>
 
-    {{-- レコードの一覧（1ページ最大50件。並びは、主キーの降順＝新しい順） --}}
+    {{-- 一覧（1ページ最大50件。並びは、主キーの降順＝新しい順）。題名は「一覧」（以前は「レコード」。D-146-02）。一番上に「絞り込み条件」の表（D-146-01） --}}
     <section class="panel">
-    <h2>レコード</h2>
+    @include('partials.panel-title', ['title' => '一覧'])
+    @include('partials.filter-conditions', ['conditions' => $conditions])
     @include('partials.history-count', ['paginator' => $records, 'order' => $primaryKey ? $primaryKey . '降順' : null])
 
     <div style="overflow-x:auto;">

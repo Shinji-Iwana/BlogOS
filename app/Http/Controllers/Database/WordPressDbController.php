@@ -49,7 +49,18 @@ class WordPressDbController extends Controller
             ->paginate(ListPage::PER_PAGE)
             ->withQueryString();
 
+        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。BlogOS の DB の一覧と同じ形。D-146-01）
+        $conditions = [];
+        if ($filterColumn !== null) {
+            $link = $this->tables->link($schema, $this->tables->foreignKeys($schema, $table)[$filterColumn], $filterValue);
+            $conditions[$filterColumn] = $filterValue . ($link['url'] ?? null ? ' （' . $link['text'] . '）' : '');
+        }
+        if ($keyword !== '' && $searchColumns !== []) {
+            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = $keyword;
+        }
+
         return view('database.wordpress-db.index', [
+            'conditions'    => $conditions,
             'schema'        => $schema,
             'table'         => $table,
             'label'         => $this->tables->label($schema, $table),

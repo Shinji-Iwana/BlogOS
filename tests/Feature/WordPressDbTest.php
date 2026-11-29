@@ -145,7 +145,15 @@ class WordPressDbTest extends TestCase
 
         // 関連の件数から開く一覧は、その行に絞る
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'column' => 'post_parent', 'value' => $postId]))->assertOk()
-            ->assertSee('post_parent が ' . $postId . ' の行');
+            // 一覧のパネル（以前は「レコード」。D-146-02）の一番上の「絞り込み条件」の表に出す（D-146-01）
+            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '絞り込みを解除する', '<span class="panel-title-text">一覧</span>', '<p>絞り込み条件</p>', '<tr><th>post_parent</th><td>' . $postId . ' （はじめての記事 #' . $postId . '）</td></tr>', '<p>表示件数：'], false)
+            ->assertDontSee('<h2>レコード</h2>', false);
+        // 文字で絞り込んだとき
+        $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'q' => 'はじめて']))->assertOk()
+            ->assertSee('<td>はじめて</td>', false);
+        // 条件のない一覧は、「絞り込み条件」を出さない
+        $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']))->assertOk()
+            ->assertDontSee('<p>絞り込み条件</p>', false);
 
         // 秘密の値は出さない（パスワードのハッシュ・セッション・API キーらしい設定）
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_users', 'id' => $userId]))->assertOk()

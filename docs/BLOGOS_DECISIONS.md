@@ -2271,6 +2271,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 使わなくなった送り先（POST /launches/parents。launches.parents.store・CategoryLaunchController::storeParent）も消した。
 * テスト：tests/Feature/Push/CategoryListTest.php（親カテゴリの絞り込み・絞り込み条件の表、関連記事のパネル）、tests/Feature/Topics/CategoryLaunchPublishTest.php（「新しい技術（親カテゴリ）を始める」がない）、tests/Feature/ButtonIconTest.php（WordPress を変える送るボタンが12個）。
 
+### 項目146：DB確認の一覧の絞り込み条件と、カテゴリ一覧の絞り込みを DB確認の一覧に引き継ぐこと（全画面の見直し。2026-11-29）
+
+**D-146-01 カテゴリ一覧で絞り込んだときの DB のアイコンは、同じ絞り込みで DB確認の一覧を開く。DB確認の一覧にも「絞り込み条件」の表を出す**
+* カテゴリ一覧で親カテゴリを絞り込んだ後に、「一覧」パネルの DB のアイコンから BlogOS の DB のカテゴリの一覧を開くと、絞り込みが効いていなかった（利用者の指摘）。絞り込みを引き継ぐようにした（利用者の判断）。
+* BlogOS の DB の一覧に、指定した行と、その子・孫に絞る branch（?branch=主キー）を足した。使えるのは、同じテーブルの行を外部キーで指す列（categories の parent_id など。DatabaseTables::treeColumn）のあるテーブル。子・孫は、その列でたどる（DatabaseTables::branchIds。輪になっているときは止める）。ない行を指定したときや、その列のないテーブルでは使わない。
+* /database/ の中の一覧（BlogOS の DB・WordPress の DB のテーブルの一覧）にも、カテゴリ一覧と同じ「絞り込み条件」の表を、一覧のパネルの一番上に出す（利用者の判断）。部品は partials/filter-conditions（カテゴリ一覧も同じ部品にした）。
+* 表に出すもの：選択中のブログで絞ること（以前は「条件」パネルの「選択中のブログ（…）の行と、どのブログにも属さない行を出します。」の説明。表に移した。利用者の判断）、関連のパネルからの絞り込み（column=value。以前は「条件」パネルの「○○ が △△ の行」）、branch、文字での絞り込み。値がほかの行を指すときは「値 （名前 #ID）」（D-130 と同じ）。
+* 関連のパネル・branch で絞り込んでいるときは、「条件」パネルに「絞り込みを解除する」のリンクを出す（以前の「解除する」）。ブログで絞らないテーブルの補足（「ブログの情報のテーブルのため…」「ブログの列（blog_id）を持たないテーブルのため…」）は、絞り込みではないため「条件」パネルに残した。
+
+**D-146-02 DB確認の一覧のパネルの題名を「レコード」から「一覧」にそろえる**
+* 利用者の判断（BLOGOS_UI 3-8）。「条件」パネルの題名も、共通の部品 partials/panel-title で出すようにした。
+* /database/ の外の、取り込んだWordPressのデータの一覧（/wordpress/records/{table}）とWordPress API情報の画面は、まだ「レコード」のまま（今回の対象外）。
+* テスト：tests/Feature/BlogOsDbTest.php（「一覧」パネル・絞り込み条件の表（ブログ・関連のパネルからの絞り込み・文字）、branch の絞り込み）、tests/Feature/WordPressDbTest.php（絞り込み条件の表）、tests/Feature/Push/CategoryListTest.php（絞り込んだときの DB のアイコンのリンク）、tests/Feature/ListPanelTest.php（DB確認の一覧も「一覧」のパネル）。
+
 
 
 | 事項 | 決める時期 |

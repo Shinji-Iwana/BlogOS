@@ -313,6 +313,39 @@ class DatabaseTables
     }
 
     /**
+     * 親子をたどる列：同じテーブルの行を外部キーで指す列（例：categories の parent_id）。なければ null。
+     * 一覧の「指定した行と、その子・孫」の絞り込み（branch）に使う（D-146-01）
+     */
+    public static function treeColumn(string $table): ?string
+    {
+        return collect(self::foreignKeys($table))->search($table) ?: null;
+    }
+
+    /**
+     * 指定した行と、その子・孫の主キー（treeColumn でたどる。輪になっているときは止める。D-146-01）
+     *
+     * @return list<int|string>
+     */
+    public static function branchIds(string $table, mixed $rootId): array
+    {
+        $column = self::treeColumn($table);
+        $key = self::primaryKey($table);
+        if ($column === null || $key === null || ! DB::table($table)->where($key, $rootId)->exists()) {
+            return [];
+        }
+
+        $ids = [$rootId];
+        $frontier = [$rootId];
+        while ($frontier !== []) {
+            $children = DB::table($table)->whereIn($column, $frontier)->pluck($key)->reject(fn ($id) => in_array($id, $ids, false))->values()->all();
+            array_push($ids, ...$children);
+            $frontier = $children;
+        }
+
+        return $ids;
+    }
+
+    /**
      * このテーブルを外部キーで指しているテーブルと列（関連のパネル。D-80）
      *
      * @return list<array{table: string, column: string}>
