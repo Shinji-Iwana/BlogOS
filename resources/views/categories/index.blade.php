@@ -14,7 +14,8 @@
 
     <h1>カテゴリ</h1>
 
-    <p><a href="{{ route('launches.index') }}">カテゴリの立ち上げ（新しいカテゴリを作る）</a></p>
+    {{-- 子カテゴリ案（確認待ちの子カテゴリの案。D-149-02）と、カテゴリの立ち上げ。並べるリンクは「 / 」でつなぐ（BLOGOS_UI 3-4） --}}
+    <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案</a> / <a href="{{ route('launches.index') }}">カテゴリの立ち上げ（新しいカテゴリを作る）</a></p>
 
     @php $categoryCreateFailed = old('_form') === 'category-create' && $errors->any(); @endphp
     {{-- 新規のポップアップの誤りは、ポップアップの中に出す（D-128-03 と同じ） --}}

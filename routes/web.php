@@ -14,6 +14,7 @@ use App\Http\Controllers\Articles\ManagementSuggestionController;
 use App\Http\Controllers\Articles\ArticleTitleController;
 use App\Http\Controllers\Articles\InternalLinkCheckController;
 use App\Http\Controllers\Categories\CategoryController;
+use App\Http\Controllers\Categories\CategorySuggestionController;
 use App\Http\Controllers\ScheduledTaskController;
 use App\Http\Controllers\Articles\ArticleDeleteController;
 use App\Http\Controllers\Articles\DraftConflictController;
@@ -195,6 +196,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     // カテゴリ・タグ・メディアの情報の更新と削除（WORDPRESS_API 21-3）
     // カテゴリの一覧と詳細（D-53）。URL は /categories の下にまとめる（D-143-01。以前の詳細は /terms/categories/{id}/edit）
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+    // 子カテゴリ案（記事の企画の AI が出した、確認待ちの子カテゴリの案。D-149-02）
+    Route::get('/categories/suggestions', [CategorySuggestionController::class, 'index'])->name('categories.suggestions.index');
     Route::get('/categories/{id}', [CategoryController::class, 'show'])->whereNumber('id')->name('categories.show');
     // タグ・メディアの詳細（カテゴリは categories.show）
     Route::get('/terms/{type}/{id}/edit', [TermController::class, 'edit'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.edit');

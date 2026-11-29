@@ -205,6 +205,11 @@ class TopicPlanningTest extends TestCase
         $this->post(route('topics.store'), ['selected_blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'unit' => 'categories', 'execution_method' => 'manual'])->assertRedirect();
         $generation = AiGeneration::sole();
         $this->assertStringContainsString('親カテゴリの、足りない子カテゴリ', $generation->input);
+        // AIへの指示：1つの子カテゴリには1つのテーマだけ・今の子カテゴリと範囲を重ねない。最初に書く記事の案（first_articles）は出させない（D-149-01）
+        $this->assertStringContainsString('1つの子カテゴリには、1つのテーマだけにしてください。「・」や「と」でつないだ、2つ以上の機能・概念をまとめないでください。迷ったら分けてください。', $generation->input);
+        $this->assertStringContainsString('今の子カテゴリと、範囲が重ならないようにしてください。', $generation->input);
+        $this->assertStringContainsString('子カテゴリの案は、3〜8件にしてください', $generation->input);
+        $this->assertStringNotContainsString('first_articles', $generation->input);
 
         $output = json_encode(['summary' => 'ok', 'articles' => [], 'categories' => [
             ['name' => 'Array（配列操作）', 'slug' => 'js-array', 'scope' => '配列の操作', 'position' => '基礎の後', 'priority' => 'high', 'reason' => '配列は必須',
