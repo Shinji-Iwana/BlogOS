@@ -501,6 +501,21 @@ table.data.data-compact > * > tr > td {
     height: 1.2em;
 }
 
+/* DB確認の画面の見出しの左の、どちらの DB の画面かのアイコン（partials/db-title-icon。D-135-01）：
+   見出しの文字の 1.1 倍で、見出しと縦の中央をそろえる。色は見出しの文字の色 */
+.page-title-icon {
+    display: inline-block;
+    line-height: 0;
+    vertical-align: -0.14em;
+    margin-right: 0.4em;
+}
+
+.page-title-icon svg {
+    display: block;
+    width: 1.1em;
+    height: 1.1em;
+}
+
 .modal-mode-icon > [data-modal-icon] > svg {
     display: block;
 }

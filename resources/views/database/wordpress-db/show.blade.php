@@ -8,7 +8,7 @@
 
 @section('content')
 
-    <h1>{{ $label ? "{$label}（{$table}）" : $table }}#{{ $record[$primaryKey] }}</h1>
+    <h1>@include('partials.db-title-icon', ['to' => \App\Support\ButtonIcon::WORDPRESS]){{ $label ? "{$label}（{$table}）" : $table }}#{{ $record[$primaryKey] }}</h1>
 
     {{-- 上のリンク：一覧は「（テーブルの日本語名）一覧へ」（日本語名がなければテーブル名。D-129-01）。BlogOS に取り込んだ同じデータがあれば、「 / 」でつなぎ（アコーディオンの題名と同じつなぎ方。D-129-02・D-114）、詳細の表のつながる先と同じ「BlogOS（名前 #ID）」の形で出す（D-129-04）。
          どの DB を見ているかは、リンクの下の黄色の注意に出す（D-129-03） --}}

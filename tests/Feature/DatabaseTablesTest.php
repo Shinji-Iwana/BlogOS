@@ -53,7 +53,9 @@ class DatabaseTablesTest extends TestCase
 
         // 一覧：新しい順。選択中のブログの分だけ。長い文章（message）は一覧に出さない
         $this->get(route('database.tables.index', ['table' => 'sync_runs']))->assertOk()
-            ->assertSee('<h1>WordPressとの同期の記録（sync_runs）</h1>', false)
+            // 見出しの左に、BlogOS の DB の画面のアイコン（ツールチップなし。D-135-01）
+            ->assertSee('<h1><span class="page-title-icon" data-db-title-icon="blogos" aria-hidden="true">', false)
+            ->assertSee('</svg></span>WordPressとの同期の記録（sync_runs）</h1>', false)
             ->assertSee('選択中のブログ（Example Blog）の行と、どのブログにも属さない行を出します。')
             ->assertSee('<h2>条件</h2>', false)
             ->assertSee('（id降順）')
@@ -64,6 +66,7 @@ class DatabaseTablesTest extends TestCase
 
         // 詳細：全ての列と、外部キーの値の横に「（リンク）」。関連のパネルに、この記録を指している行の件数
         $this->get(route('database.tables.show', ['table' => 'sync_runs', 'id' => $old]))->assertOk()
+            ->assertSee('<h1><span class="page-title-icon" data-db-title-icon="blogos"', false)
             ->assertSee('古い同期')
             ->assertSee('（<a href="' . route('database.tables.show', ['table' => 'blogs', 'id' => $blog->id]) . '">Example Blog #' . $blog->id . '</a>）', false)
             ->assertSee('（<a href="' . route('database.tables.show', ['table' => 'users', 'id' => $user->id]) . '">管理者 #' . $user->id . '</a>）', false)

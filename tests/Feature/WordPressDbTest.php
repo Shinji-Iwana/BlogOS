@@ -113,7 +113,8 @@ class WordPressDbTest extends TestCase
 
         // 一覧：日本語名（テーブル名）・新しい順・タイトル（text）は出し、本文（longtext）は出さない。タイトルで絞り込める
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']))->assertOk()
-            ->assertSee('<h1>投稿・固定ページ・メディアなど（wp_posts）</h1>', false)
+            // 見出しの左に、WordPress の DB の画面のアイコン（ツールチップなし。D-135-01）
+            ->assertSeeInOrder(['<h1><span class="page-title-icon" data-db-title-icon="wordpress" aria-hidden="true">', '</svg></span>投稿・固定ページ・メディアなど（wp_posts）</h1>'], false)
             ->assertSee('<th>post_title</th>', false)
             ->assertDontSee('<th>post_content</th>', false)
             ->assertSeeInOrder(['>' . ($postId + 1) . '</a>', '>' . $postId . '</a>'], false)
@@ -125,6 +126,7 @@ class WordPressDbTest extends TestCase
 
         // 詳細：つながる先の「（リンク）」・BlogOS に取り込んだデータ・関連（メタ情報・リビジョン）
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_posts', 'id' => $postId]))->assertOk()
+            ->assertSee('<h1><span class="page-title-icon" data-db-title-icon="wordpress"', false)
             ->assertSee('<p>本文</p>')
             ->assertSee('0000-00-00 00:00:00')
             // 列の説明（D-81-05）と、記事を読むためのパスワードは出さない

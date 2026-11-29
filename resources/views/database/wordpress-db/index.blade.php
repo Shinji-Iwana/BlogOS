@@ -7,7 +7,7 @@
 
 @section('content')
 
-    <h1>{{ $label ? "{$label}（{$table}）" : $table }}</h1>
+    <h1>@include('partials.db-title-icon', ['to' => \App\Support\ButtonIcon::WORDPRESS]){{ $label ? "{$label}（{$table}）" : $table }}</h1>
 
     {{-- 上のリンクは「○○へ」（D-129-01）。どの DB を見ているかは、リンクの下の黄色の注意に出す（D-129-03） --}}
     <p><a href="{{ route('server.index') }}">XServer情報へ</a></p>
