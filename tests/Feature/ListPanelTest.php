@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Blog;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+/**
+ * 一覧のパネル（D-142-01。docs/BLOGOS_UI.md 3-8）：ページ送りをする一覧は、表示件数の行・一覧・ページ送りと合わせてパネルに入れる。
+ */
+class ListPanelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * まだパネルに入れていない一覧（利用者が確かめて決めるまでの例外。D-142-01）。画面のファイル => 数
+     */
+    private const NOT_YET = [
+        'articles/management-suggestions/index.blade.php' => 1, // 管理情報の案の確認
+        'drafts/edit.blade.php'                            => 1, // 編集案の画面の画像の一覧
+        'drafts/link-switch.blade.php'                     => 1, // リンクの切り替え
+        'images/legacy-replace.blade.php'                  => 1, // 古い画像の置き換え
+        'launches/show.blade.php'                          => 1, // カテゴリの立ち上げの画面
+        'materials/detected.blade.php'                     => 1, // 既存の記事のリンクから教材を登録する
+        'materials/index.blade.php'                        => 1, // 教材一覧の「カテゴリごとの、記事で紹介に使える教材の数」（閉じた欄の中）
+        'server/database.blade.php'                        => 1, // XServer情報の「テーブルごとの件数と容量」（閉じた欄の中）
+    ];
+
+    /**
+     * 「一覧」のパネルに入れた画面（D-141-02・D-142-01）
+     */
+    private const LIST_PANELS = [
+        'ai/batches/index.blade.php',
+        'ai/generations/index.blade.php',
+        'analytics/performance.blade.php',
+        'articles/index.blade.php',
+        'articles/titles.blade.php',
+        'blogs/index.blade.php',
+        'drafts/index.blade.php',
+        'images/eyecatches.blade.php',
+        'materials/index.blade.php',
+        'materials/programs/index.blade.php',
+        'push-operations/index.blade.php',
+        'terms/categories.blade.php',
+    ];
+
+    /**
+     * 表示件数の行（partials/history-count）は、パネルの中に置く
+     */
+    public function test_every_list_is_in_a_panel(): void
+    {
+        $outside = [];
+        $titled = [];
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            if (! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $relative = str_replace('\\', '/', $file->getRelativePathname());
+            $source = $file->getContents();
+            $offset = 0;
+            while (($at = strpos($source, "@include('partials.history-count'", $offset)) !== false) {
+                $offset = $at + 1;
+                $before = substr($source, 0, $at);
+                if (! $this->insidePanel($before)) {
+                    $outside[$relative] = ($outside[$relative] ?? 0) + 1;
+                } elseif (preg_match("/@include\('partials\.panel-title', \['title' => '一覧'[^\n]*(?:\n[^\n]*){1,2}$/u", $before)) {
+                    $titled[] = $relative;
+                }
+            }
+        }
+
+        ksort($outside);
+        $expected = self::NOT_YET;
+        ksort($expected);
+        $this->assertSame($expected, $outside, 'パネルの外の一覧');
+
+        // 「一覧」のパネルの題名の行のすぐ下に、表示件数の行がある
+        $this->assertSame(self::LIST_PANELS, array_values(array_unique(array_intersect(self::LIST_PANELS, $titled))));
+    }
+
+    /**
+     * 画面では、「一覧」のパネルの題名の行の下に、表示件数の行が出る
+     */
+    public function test_list_panels_are_rendered(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+
+        foreach ([
+            route('blogs.index'),
+            route('drafts.index'),
+            route('push-operations.index'),
+            route('ai.generations.index'),
+            route('ai.batches.index'),
+            route('articles.index', ['type' => 'posts']),
+            route('articles.index', ['type' => 'pages']),
+        ] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('#<section class="panel">\s*<h2 class="panel-title-row">\s*<span class="panel-title-text">一覧</span>\s*</h2>\s*<p>表示件数：#u', $html, $url);
+            // 右端のアイコンは出さない（アイコンのルールは保留。D-142-01）
+            $this->assertDoesNotMatchRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">#u', $html, $url);
+        }
+    }
+
+    /**
+     * $before の終わりの位置が、class="panel" の要素の中か
+     */
+    private function insidePanel(string $before): bool
+    {
+        preg_match_all('#<(section|div|form|details)\b[^>]*>|</(section|div|form|details)>#', $before, $tags, PREG_SET_ORDER);
+        $stack = [];
+        foreach ($tags as $tag) {
+            if (! empty($tag[1])) {
+                $stack[] = [$tag[1], (bool) preg_match('/class="[^"]*\bpanel\b/', $tag[0])];
+
+                continue;
+            }
+            for ($i = count($stack) - 1; $i >= 0; $i--) {
+                if ($stack[$i][0] === $tag[2]) {
+                    array_splice($stack, $i);
+                    break;
+                }
+            }
+        }
+
+        return in_array(true, array_column($stack, 1), true);
+    }
+}

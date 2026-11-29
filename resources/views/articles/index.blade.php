@@ -48,6 +48,9 @@
         <button type="submit" class="btn-secondary">絞り込む</button>
     </form>
 
+    {{-- 一覧のパネル（表示件数の行・表・ページ送りをパネルの中に置く。D-142-01。BLOGOS_UI 3-8） --}}
+    <section class="panel">
+    @include('partials.panel-title', ['title' => '一覧'])
     {{-- 表示件数の行は全画面で共通（D-98-02）。WordPress側で完全に削除されたものは数えない --}}
     @include('partials.history-count', ['paginator' => $articles, 'order' => '公開日の新しい順'])
     <p class="text-muted">WordPress側で完全に削除されたものは含みません。</p>
@@ -86,5 +89,6 @@
     </div>
 
     {{ $articles->links() }}
+    </section>
 
 @endsection

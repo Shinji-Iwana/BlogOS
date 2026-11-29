@@ -75,6 +75,9 @@
 
     @if ($programs->isNotEmpty())
         <a id="programs"></a>
+        {{-- 一覧のパネル（表示件数の行・表・ページ送りをパネルの中に置く。D-142-01。BLOGOS_UI 3-8） --}}
+        <section class="panel">
+        @include('partials.panel-title', ['title' => '一覧'])
         @include('partials.history-count', ['paginator' => $programPage, 'order' => '名前の順'])
         <div style="overflow-x:auto;">
             <table class="data">
@@ -130,6 +133,7 @@
             </table>
         </div>
         {{ $programPage->links() }}
+        </section>
     @endif
 
 @endsection
