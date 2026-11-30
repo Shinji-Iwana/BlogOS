@@ -146,7 +146,7 @@ class ModalModeTest extends TestCase
         $this->assertStringContainsString('data-modal-mode="ai"', $modal);
         $this->assertStringContainsString('<span class="modal-title-text">子カテゴリの企画</span>', $modal);
         $this->assertMatchesRegularExpression('/<button type="submit" data-modal-submit\s*>\s*<span class="button-icon" data-button-icon="blogos"[^>]*>.*?<\/span>\s*<span data-modal-submit-label>実行<\/span><\/button>\s*<button type="button" class="btn-secondary" data-modal-close>キャンセル<\/button>/us', $modal);
-        $this->assertMatchesRegularExpression('#<fieldset class="ai-modal-method">\s*<legend>実行方式</legend>.*?name="execution_method" value="manual".*?name="execution_method" value="api".*?<div class="modal-field-row">.*?name="model".*?name="reasoning_effort".*?</div>\s*<p class="ai-modal-web-search">.*?name="web_search" value="1".*?</fieldset>#us', $modal);
+        $this->assertMatchesRegularExpression('#<fieldset class="ai-modal-method">\s*<legend>実行方式</legend>.*?name="execution_method" value="manual".*?name="execution_method" value="api".*?<div class="modal-field-row">.*?name="model".*?name="reasoning_effort".*?</div>\s*<p class="ai-modal-web-search">.*?name="web_search" value="1".*?</p>\s*<p class="text-muted ai-modal-note">Web検索ありの API 実行で、1回あたり約 \$0\.05 です。</p>\s*</fieldset>#us', $modal);
         // 消した文言
         $this->assertStringNotContainsString('記事の案は出しません', $modal);
         $this->assertStringNotContainsString('に届きます', $modal);

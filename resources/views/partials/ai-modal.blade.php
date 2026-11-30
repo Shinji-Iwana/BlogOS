@@ -2,7 +2,7 @@
     AI のポップアップ（AI のモード。D-150-01。docs/BLOGOS_UI.md 4-2・4-7）。AI の作業の指示を送る画面で共通に使う。
     パネルの題名の行の AI（OpenAI）のアイコン（partials/panel-title の $aiModal）から開く。
 
-    上から：画面ごとの項目（$fields の部品）→「実行方式」の枠（手動実行・API実行の選択、モデルと推論の深さを左右に半分ずつ、その下の行に Web検索を使う）→ 補足の文（$note）→ ボタン「実行」「キャンセル」。
+    上から：画面ごとの項目（$fields の部品）→「実行方式」の枠（手動実行・API実行の選択、モデルと推論の深さを左右に半分ずつ、その下の行に Web検索を使う、その下に補足の文（$note）。D-151-02）→ ボタン「実行」「キャンセル」。
     「実行」は、結果を BlogOS の DB に残すため、アークリアクターのアイコンを付ける（4-4）。
     入力の誤り・実行できなかったときは、ポップアップを開いたままにして誤りを出す（_form。D-128-03 と同じ）。
 
@@ -10,7 +10,7 @@
       $id（ポップアップの id）、$title（題名）、$tip（任意。題名の右の「?」）、$action（送り先の URL）、$formName（_form の値。誤りで戻ったときに、このポップアップを開くため）、
       $fields（画面ごとの項目の部品の名前）、$fieldsData（任意。その部品に渡す値）、
       $api（configured・models・defaults・webSearch）、$method（標準の実行方式：manual / api）、$webSearch（任意。Web検索を選べるか）、
-      $prefix（任意。モデルと推論の深さの組の名前。同じ画面に複数置くとき）、$note（任意。実行方式の下の補足の文。例：1回あたりの費用の目安）
+      $prefix（任意。モデルと推論の深さの組の名前。同じ画面に複数置くとき）、$note（任意。実行方式の枠の中の一番下の補足の文。例：1回あたりの費用の目安）
 --}}
 @php
     $prefix ??= $id;
@@ -71,11 +71,11 @@
                         </p>
                     @endif
                 @endif
+                {{-- 補足の文（費用の目安など）は、実行方式の枠の中の一番下（Web検索を使うの下。D-151-02） --}}
+                @if (! empty($note))
+                    <p class="text-muted ai-modal-note">{{ $note }}</p>
+                @endif
             </fieldset>
-
-            @if (! empty($note))
-                <p class="text-muted">{{ $note }}</p>
-            @endif
 
             <div class="blog-switch-actions">
                 @include('partials.modal-submit', ['mode' => \App\Support\ModalMode::AI])

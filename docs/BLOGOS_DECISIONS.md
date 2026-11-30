@@ -2360,6 +2360,23 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 送り先は記事の企画と同じ（POST /topics。単位は「親カテゴリの、足りない子カテゴリ」。AI の実行の画面へ移る）。
 * テスト：tests/Feature/ModalModeTest.php（AI のモード・アイコン・実行とキャンセル・実行方式の枠）、tests/Feature/Categories/CategorySuggestionTest.php（企画のアイコン・ポップアップの項目・実行・誤りで戻ったとき）。
 
+### 項目151：カテゴリ一覧の上のリンクと、AI のポップアップの費用の目安の位置、部品の脆弱性への対応（2026-11-30）
+
+**D-151-01 カテゴリ一覧の上のリンクから「カテゴリの立ち上げ（新しいカテゴリを作る）」を外す**
+* 利用者の指示。カテゴリ一覧（/categories）の上のリンクは「子カテゴリ案」だけにした。
+* カテゴリの立ち上げの画面（/launches）は残す。ダッシュボードと、記事の企画の画面の上のリンクから開く。
+* テスト：tests/Feature/Categories/CategorySuggestionTest.php（カテゴリ一覧の上のリンク）。
+
+**D-151-02 共通の AI のポップアップの補足の文（費用の目安）は、「実行方式」の枠の中の一番下に出す**
+* 利用者の指示。子カテゴリの企画の「Web検索ありの API 実行で、1回あたり約 $0.05 です。」を、実行方式の枠の外の下から、枠の中の「Web検索を使う」の下に移した（partials/ai-modal の $note。D-150-01 の並びを変える）。
+* テスト：tests/Feature/ModalModeTest.php（実行方式の枠の中の並び）。
+
+**D-151-03 部品の脆弱性への対応（symfony/http-kernel・mailer・routing）**
+* BlogOS の「サーバーの点検」が、symfony/http-kernel（1件）・symfony/mailer（2件）・symfony/routing（2件）の脆弱性5件（危険度：不明）を知らせた。直った版は 8.1.12 以上。
+* D-92-01 と同じく、手元で composer update（依存も含めて更新）をし、テストを通した（406件。composer の監査で脆弱性なし）。composer.json は変えず、composer.lock だけを更新した。
+* 主な更新：symfony の部品 8.1 系 → 8.2.0、laravel/framework 13.43.0 → 13.44.1、guzzlehttp/guzzle 8.5.2 → 8.6.0 など。symfony/polyfill-uuid が外れ、symfony/polyfill-deepclone が入った。
+* 本番は反映の後に composer install --no-dev。
+
 
 
 | 事項 | 決める時期 |

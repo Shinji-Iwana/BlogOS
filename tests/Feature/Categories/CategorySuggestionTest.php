@@ -60,7 +60,10 @@ class CategorySuggestionTest extends TestCase
         $this->assertSame(2, $this->get(route('categories.suggestions.index'))->viewData('pending')->total());
 
         // カテゴリ一覧の上のリンクから開く
-        $this->get(route('categories.index'))->assertOk()->assertSee('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案</a>', false);
+        // カテゴリの立ち上げのリンクは、カテゴリ一覧の上からは外した（D-151-01）
+        $this->get(route('categories.index'))->assertOk()
+            ->assertSee('<p><a href="' . route('categories.suggestions.index') . '">子カテゴリ案</a></p>', false)
+            ->assertDontSee('カテゴリの立ち上げ（新しいカテゴリを作る）');
     }
 
     /**
