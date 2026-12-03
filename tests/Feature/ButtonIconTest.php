@@ -27,7 +27,7 @@ class ButtonIconTest extends TestCase
         'images/show.blade.php'            => 1, // WordPress のメディアに登録する
         'partials/delete-modal.blade.php'  => 1, // 共通の削除のポップアップの「削除」（記事の完全削除。D-125-01）
         'launches/show.blade.php'          => 3, // 選んだものを公開する・⑧ 親ロードマップの編集案を作る・親ロードマップを公開する
-        'categories/index.blade.php'       => 1, // カテゴリ一覧の、カテゴリのポップアップ（新規のモード）の「登録」（WordPress にカテゴリを作る。D-141-02）
+        'categories/partials/create-modal.blade.php' => 1, // カテゴリのポップアップ（新規のモード）の「登録」（WordPress にカテゴリを作る。カテゴリ一覧・子カテゴリ案で共通の部品。D-141-02・D-152-01）
         'categories/show.blade.php'        => 1, // カテゴリの詳細の、編集のポップアップの「更新」（D-128-01。タグ・メディアの画面から切り分けた。D-143-01）
         'terms/edit.blade.php'             => 1, // 編集のポップアップの「更新」（タグ・メディア。完全に削除は、共通の削除のポップアップへ。D-128-01）
     ];

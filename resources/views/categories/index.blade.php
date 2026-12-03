@@ -75,67 +75,7 @@
     {{ $categoryPage->links() }}
     </section>
 
-    {{-- カテゴリのポップアップ（新規のモード。送るボタン「登録」は WordPress を変える。BLOGOS_UI 4-2・4-4）。項目と並びは、カテゴリの編集のポップアップと同じ。
-         ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
-    <div id="category-create-modal" class="blog-switch-modal site-modal" data-modal-mode="create" @if ($categoryCreateFailed) data-modal-autoopen @endif>
-        <div class="blog-switch-dialog">
-            @include('partials.modal-title', ['title' => 'カテゴリ'])
-
-            @if ($categoryCreateFailed)
-                <ul class="text-error">
-                    @foreach ($errors->all() as $message)
-                        <li>{{ $message }}</li>
-                    @endforeach
-                </ul>
-            @endif
-
-            <form method="POST" action="{{ route('categories.store') }}" id="category-create-form">
-                @csrf
-                @include('partials.selected-blog-field')
-                <input type="hidden" name="_form" value="category-create">
-
-                <label class="modal-field">
-                    <span class="modal-label">親カテゴリ</span>
-                    {{-- 選択肢は、一覧と同じ親子の順（D-141-01） --}}
-                    <select name="values[parent]">
-                        @include('categories.partials.parent-options', ['parents' => $parents, 'selected' => old('values.parent', 0)])
-                    </select>
-                </label>
-                {{-- 名前とスラッグは、左右に半分ずつ（狭い画面では縦。D-104-01） --}}
-                <div class="modal-field-row">
-                    <label class="modal-field">
-                        <span class="modal-label">名前</span>
-                        <input type="text" name="values[name]" value="{{ old('values.name') }}" required>
-                    </label>
-                    <label class="modal-field">
-                        <span class="modal-label">スラッグ</span>
-                        <input type="text" name="values[slug]" value="{{ old('values.slug') }}" placeholder="空なら WordPress が名前から決める">
-                    </label>
-                </div>
-                <label class="modal-field">
-                    <span class="modal-label">説明</span>
-                    <textarea name="values[description]" rows="3">{{ old('values.description') }}</textarea>
-                </label>
-
-                <p><label><input type="checkbox" name="approved" value="1" @checked($categoryCreateFailed && old('approved'))> このカテゴリをWordPressに作ることを承認します</label></p>
-                <div class="blog-switch-actions">
-                    @include('partials.modal-submit', ['mode' => \App\Support\ModalMode::CREATE, 'submitIcon' => \App\Support\ButtonIcon::WORDPRESS])
-                    <button type="button" class="btn-secondary" data-modal-close>キャンセル</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        // 新規のポップアップの「登録」は、「承認します」が入るまで押せない（編集のポップアップと同じ。サーバーでも確かめる）
-        (function () {
-            const form = document.getElementById('category-create-form');
-            const submit = form.querySelector('[data-modal-submit]');
-            const approved = form.querySelector('[name="approved"]');
-            const update = () => { submit.disabled = ! approved.checked; };
-            approved.addEventListener('change', update);
-            update();
-        })();
-    </script>
+    {{-- カテゴリのポップアップ（新規のモード）。子カテゴリ案の画面と共通の部品（D-152-01） --}}
+    @include('categories.partials.create-modal', ['parents' => $parents])
 
 @endsection

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Categories;
 
 use App\Enums\PushResourceType;
+use App\Enums\SuggestionStatus;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\TopicSuggestion;
 use App\Repositories\ArticleRepository;
 use App\Repositories\TermRepository;
 use App\Services\Push\PushException;
@@ -80,7 +82,8 @@ class CategoryController extends Controller
 
     /**
      * 新規のポップアップから送る。承認してから WordPress に作る（反映記録に残す）。
-     * 誤り・作れなかったときは、入力（_form を含む）を持って戻り、ポップアップを開いたままにして出す（D-128-03 と同じ）
+     * 誤り・作れなかったときは、入力（_form を含む）を持って戻り、ポップアップを開いたままにして出す（D-128-03 と同じ）。
+     * 子カテゴリ案の「登録」から送ったとき（suggestion_id）は、作った後にその案を「採用」にし、子カテゴリ案の画面に戻る（D-152-01）
      */
     public function store(Request $request)
     {
@@ -91,12 +94,22 @@ class CategoryController extends Controller
             'values.slug'        => ['nullable', 'string', 'max:200'],
             'values.description' => ['nullable', 'string', 'max:10000'],
             'values.parent'      => ['nullable', 'integer', 'min:0'],
+            'suggestion_id'      => ['nullable', 'integer'],
             'approved'           => ['accepted'],
         ], [
             'values.name.required' => '名前を入れてください。',
             'approved.accepted'    => '登録の内容を確認し、承認してください。',
         ]);
         $values = $validated['values'];
+
+        // 子カテゴリ案から登録するときは、確認待ちの子カテゴリの案だけ（ほかの画面で採用・見送りにした案では作らない）
+        $suggestion = null;
+        if (! empty($validated['suggestion_id'])) {
+            $suggestion = TopicSuggestion::where('blog_id', $blog->id)->where('type', 'category')->find($validated['suggestion_id']);
+            if ($suggestion === null || $suggestion->status !== SuggestionStatus::Pending) {
+                return back()->withErrors(['suggestion_id' => 'この子カテゴリの案は、もう確認待ちではありません。画面を開き直してください。'])->withInput();
+            }
+        }
 
         // 同じスラッグのカテゴリがあれば作らない（読める形と符号化した形は同じとみなす。D-29）
         $slug = trim((string) ($values['slug'] ?? ''));
@@ -113,6 +126,13 @@ class CategoryController extends Controller
             $category = $this->pushService->createCategory($blog, $values['name'], $slug, $parent, $request->user()?->id, $values['description'] ?? null);
         } catch (PushException $e) {
             return back()->withErrors(['push' => $e->getMessage()])->withInput();
+        }
+
+        if ($suggestion !== null) {
+            $suggestion->update(['status' => SuggestionStatus::Accepted, 'reviewed_by' => $request->user()?->id, 'reviewed_at' => now()]);
+
+            return redirect()->route('categories.suggestions.index')
+                ->with('status', "カテゴリ「{$category->name}」を WordPress に作り、子カテゴリの案「{$suggestion->title}」を採用にしました。");
         }
 
         return redirect()->route('categories.show', ['id' => $category->id])

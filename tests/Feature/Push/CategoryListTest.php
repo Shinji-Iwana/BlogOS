@@ -266,6 +266,62 @@ class CategoryListTest extends TestCase
     }
 
     /**
+     * 子カテゴリ案の「登録」（D-152-01・D-152-02）：カテゴリ一覧の＋と同じポップアップを、案の親カテゴリ・名前・スラッグ・範囲（説明）を入れて開き、
+     * WordPress にカテゴリを作って、案を「採用」にする。「見送り」はそのまま
+     */
+    public function test_register_category_from_suggestion(): void
+    {
+        $javascript = Category::where('wordpress_id', 10)->sole();
+        $make = fn (array $values) => \App\Models\TopicSuggestion::create($values + ['blog_id' => $this->blog->id, 'type' => 'category', 'category_id' => $javascript->id, 'status' => \App\Enums\SuggestionStatus::Pending]);
+        $suggestion = $make(['title' => '配列・コレクション', 'slug' => 'js-array', 'scope' => '配列と "Map"・<Set> を扱います。']);
+
+        $html = $this->get(route('categories.suggestions.index'))->assertOk()->getContent();
+        // 「採用」は「登録」に変えた。ポップアップを開くだけのため、ボタンのアイコンは付けない（D-121-01）。値は JSON で渡す（範囲は説明の欄へ）
+        $prefill = htmlspecialchars(json_encode(['parent' => 10, 'name' => '配列・コレクション', 'slug' => 'js-array', 'description' => '配列と "Map"・<Set> を扱います。', 'suggestion' => $suggestion->id], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES);
+        $this->assertStringContainsString('<button type="button" data-modal-open="category-create-modal" data-modal-mode="create" data-category-prefill="' . $prefill . '">登録</button>', $html);
+        $this->assertStringNotContainsString('value="accept"', $html);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="action" value="reject">\s*<button type="submit" class="btn-secondary"><span class="button-icon" data-button-icon="blogos"#u', $html);
+        // ポップアップは、カテゴリ一覧と同じ部品（新規のモード。案の ID の欄がある）
+        $this->assertStringContainsString('<div id="category-create-modal" class="blog-switch-modal site-modal" data-modal-mode="create"', $html);
+        $this->assertStringContainsString('<input type="hidden" name="suggestion_id" value="">', $html);
+        $this->assertStringContainsString('<option value="10" >JavaScript</option>', $html);
+        $this->assertStringContainsString("document.querySelectorAll('[data-category-prefill]')", $html);
+
+        // 登録：WordPress に作り（説明は案の範囲）、案を採用にして、子カテゴリ案の画面に戻る
+        $this->from(route('categories.suggestions.index'))->post(route('categories.store'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'category-create', 'approved' => '1', 'suggestion_id' => $suggestion->id,
+            'values' => ['name' => '配列・コレクション', 'slug' => 'js-array', 'parent' => 10, 'description' => '配列と "Map"・<Set> を扱います。'],
+        ])->assertSessionHasNoErrors()->assertRedirect(route('categories.suggestions.index'))
+            ->assertSessionHas('status', 'カテゴリ「配列・コレクション」を WordPress に作り、子カテゴリの案「配列・コレクション」を採用にしました。');
+        $array = Category::where('slug', 'js-array')->sole();
+        $this->assertSame($javascript->id, $array->parent_id);
+        $this->assertSame('配列と "Map"・<Set> を扱います。', collect($this->wp->lists['categories'])->firstWhere('slug', 'js-array')['description'] ?? null);
+        $this->assertSame(\App\Enums\SuggestionStatus::Accepted, $suggestion->fresh()->status);
+        $this->assertNotNull($suggestion->fresh()->reviewed_at);
+
+        // 確認待ちでない案（採用にした後など）では作らない。ポップアップを開いたまま、中に誤りを出す（案の ID は残す）
+        $this->from(route('categories.suggestions.index'))->post(route('categories.store'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'category-create', 'approved' => '1', 'suggestion_id' => $suggestion->id,
+            'values' => ['name' => 'もう一度', 'slug' => 'js-again', 'parent' => 10],
+        ])->assertRedirect(route('categories.suggestions.index'))->assertSessionHasErrors('suggestion_id');
+        $this->assertNull(Category::where('slug', 'js-again')->first());
+        // 戻った画面（このテストの続けての要求では、戻したときの誤りが次の画面に届かないため、画面だけを描いて確かめる。上の編集のテストと同じ）
+        $data = $this->get(route('categories.suggestions.index'))->assertOk()->original->getData();
+        $session = app('session.store');
+        $session->put('_old_input', ['_form' => 'category-create', 'approved' => '1', 'suggestion_id' => (string) $suggestion->id, 'values' => ['name' => 'もう一度', 'slug' => 'js-again', 'parent' => '10']]);
+        request()->setLaravelSession($session);
+        $errors = (new \Illuminate\Support\ViewErrorBag())->put('default', new \Illuminate\Support\MessageBag(['suggestion_id' => ['この子カテゴリの案は、もう確認待ちではありません。画面を開き直してください。']]));
+        $html = view('categories.suggestions.index', ['errors' => $errors] + $data)->render();
+        $this->assertMatchesRegularExpression('#id="category-create-modal"[^>]*data-modal-autoopen#', $html);
+        $this->assertStringContainsString('この子カテゴリの案は、もう確認待ちではありません。', $html);
+        $this->assertStringContainsString('<input type="hidden" name="suggestion_id" value="' . $suggestion->id . '">', $html);
+
+        // ＋から登録したとき（案の ID なし）は、今までどおりカテゴリの詳細へ
+        $this->post(route('categories.store'), ['selected_blog_id' => $this->blog->id, 'approved' => '1', 'values' => ['name' => 'DOM', 'slug' => 'js-dom', 'parent' => 10]])
+            ->assertRedirect(route('categories.show', ['id' => Category::where('slug', 'js-dom')->value('id') ?? 0]));
+    }
+
+    /**
      * カテゴリ一覧の「条件」パネル：親カテゴリで絞り込むと、そのカテゴリと子・孫だけを出し、一覧のパネルの一番上に「絞り込み条件」の表を出す（D-145-01）
      */
     public function test_filter_by_parent_category(): void
