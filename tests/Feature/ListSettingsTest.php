@@ -197,6 +197,10 @@ class ListSettingsTest extends TestCase
         $this->assertStringContainsString('<p>全55件中 1〜50件を表示</p>', $html);
         $this->assertMatchesRegularExpression('#<p class="list-pages">.*?<strong aria-current="page">1</strong>.*?次へ »</a>#s', $html);
         $this->assertSame(50, substr_count(substr($html, strpos($html, '<tbody>', strpos($html, 'list-table'))), '<td data-label="ID"'));
+
+        // 表の中でスクロールしても、上に残る見出しに行が透けて重ならない（見出しの背景は不透明）
+        $this->assertMatchesRegularExpression('/\.list-table-scroll \.list-table thead th \{[^}]*position: sticky;[^}]*background: #fff;/', file_get_contents(public_path('css/blogos.css')));
+        $this->assertMatchesRegularExpression('/\.list-table-scroll \.list-table thead th \{[^}]*var\(--im-bg-panel-solid\)/', file_get_contents(public_path('themes/ironman/css/components/form.css')));
     }
 
     /**

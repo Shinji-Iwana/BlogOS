@@ -351,3 +351,9 @@ a.panel-icon-link:focus-visible {
 .list-sort-icon {
     color: var(--im-cyan);
 }
+
+/* 表の中でスクロールするときの、上に残る見出し：
+   見出しの色（table.css の半透明の青）は、そのままでは下の行が透けて重なるため、不透明な紺の上に重ねる */
+.list-table-scroll .list-table thead th {
+    background: linear-gradient(rgba(102, 217, 255, 0.08), rgba(102, 217, 255, 0.08)), var(--im-bg-panel-solid);
+}

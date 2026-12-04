@@ -1957,6 +1957,8 @@ table.data.type-matrix-detail > thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 2;
+    /* 下の行が透けて重ならないよう、不透明な背景にする（テーマは各テーマの CSS で上書き） */
+    background: #fff;
 }
 
 /* 表の下：左に「全○件を表示」、同じ行の右端にページ送り */
