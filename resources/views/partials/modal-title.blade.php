@@ -1,7 +1,7 @@
 {{--
     ポップアップの題名（D-100-01。docs/BLOGOS_UI.md 4-2）。
-    題名の左に、モードのアイコン（新規：＋・編集：鉛筆・切替：回る矢印・情報：i・削除：ごみ箱・AI：OpenAI。D-150-01）を出す。アイコン・題名・「?」は、縦の中央でそろえる。
-    6つのアイコンを全て出しておき、ポップアップの data-modal-mode に合うものだけを CSS で見せる（開くときにモードを変えられるように）。
+    題名の左に、モードのアイコン（新規：＋・編集：鉛筆・切替：回る矢印・情報：i・削除：ごみ箱・AI：OpenAI・選択：虫眼鏡。D-150-01・D-153-07）を出す。アイコン・題名・「?」は、縦の中央でそろえる。
+    7つのアイコンを全て出しておき、ポップアップの data-modal-mode に合うものだけを CSS で見せる（開くときにモードを変えられるように）。
     アイコンには、マウスを乗せるとツールチップで名前を出す（title。モードの名前は App\Support\ModalMode::ICON_LABELS。D-108-01）。
     種類のアイコン（$kindIcon）を渡すと、モードのアイコンの右に、同じ枠で出す（定期実行：カレンダーと時計。D-103-01）。
     受け取る値：$title（題名）、$tip（説明。なければ「?」を出さない）、$kindIcon（任意。schedule）
@@ -18,6 +18,8 @@
         <span data-modal-icon="delete" title="{{ $modeIconLabels['delete'] }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span>
         {{-- AI：OpenAI のアイコン（D-150-01） --}}
         <span data-modal-icon="ai" title="{{ $modeIconLabels['ai'] }}">@include('partials.openai-icon', ['openaiIconSize' => 16])</span>
+        {{-- 選択：虫眼鏡（一覧の条件パネルの選択のポップアップ。D-153-07） --}}
+        <span data-modal-icon="select" title="{{ $modeIconLabels['select'] }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
     </span>
     @if (($kindIcon ?? null) === 'schedule')
         <span class="modal-kind-icon" title="定期実行" aria-hidden="true">

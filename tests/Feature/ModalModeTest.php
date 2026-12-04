@@ -157,7 +157,8 @@ class ModalModeTest extends TestCase
      */
     public function test_trash_mode_is_removed_and_delete_icon_is_plain(): void
     {
-        $this->assertSame([ModalMode::CREATE, ModalMode::EDIT, ModalMode::SWITCH, ModalMode::INFO, ModalMode::DELETE, ModalMode::AI], ModalMode::ALL);
+        // 選択のモードは、一覧の条件パネルの選択のポップアップのために足した（D-153-07）
+        $this->assertSame([ModalMode::CREATE, ModalMode::EDIT, ModalMode::SWITCH, ModalMode::INFO, ModalMode::DELETE, ModalMode::AI, ModalMode::SELECT], ModalMode::ALL);
         $this->assertNotContains('ゴミ箱へ移動', ModalMode::SUBMIT_LABELS);
 
         $title = view('partials.modal-title', ['title' => 'カテゴリ'])->render();

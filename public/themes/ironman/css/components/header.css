@@ -16,6 +16,14 @@
     box-shadow: 0 2px 18px rgba(102, 217, 255, 0.12);
 }
 
+.list-filter-label {
+    font-family: var(--im-font-hud);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--im-cyan);
+}
+
 /* 帯の背景。スクロールして下を通る本文で文字が読みにくくならないよう、透けた所をぼかす。
    帯そのもの（.site-top）にぼかしを付けると、中のメニューの項目のぼかしが効かなくなるため、裏の層に付ける */
 .site-top::before {
@@ -412,8 +420,17 @@
 }
 
 /* ポップアップの入力欄のラベルは青、値（入力欄・選んだ値）は白（D-109-01）。
-   スマホの表のカードの列の見出し（components/table.css の td[data-label]::before）と同じ形 */
+   スマホの表のカードの列の見出し（components/table.css の td[data-label]::before）と同じ形。
+   一覧の条件パネルの項目のラベル（.list-filter-label。D-153-06）も同じ */
 .site-modal .modal-label {
+    font-family: var(--im-font-hud);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--im-cyan);
+}
+
+.list-filter-label {
     font-family: var(--im-font-hud);
     font-size: 12px;
     font-weight: 600;

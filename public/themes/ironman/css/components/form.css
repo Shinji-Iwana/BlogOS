@@ -303,3 +303,51 @@ a.panel-icon-link:focus-visible {
     text-shadow: none;
     line-height: normal;
 }
+
+/* 一覧の条件パネルの、複数選べる選ぶ欄（public/css/blogos.css の .list-multi。D-153-06）：見た目は選ぶ欄（select）と同じ */
+.list-multi > summary {
+    color: var(--im-text);
+    background: var(--im-bg-input);
+    border: 1px solid var(--im-line);
+    font-family: inherit;
+}
+
+.list-multi > summary:hover {
+    color: var(--im-text);
+}
+
+.list-multi[open] > summary {
+    border-color: var(--im-cyan);
+    box-shadow: var(--im-glow);
+}
+
+.list-multi-text.is-empty {
+    color: var(--im-text-faint);
+    opacity: 1;
+}
+
+.list-multi-list.is-open,
+.list-multi[open] > .list-multi-list {
+    color: var(--im-text);
+    background: var(--im-bg-input);
+    border-color: var(--im-cyan);
+}
+
+.list-multi-list label:hover {
+    background: rgba(102, 217, 255, 0.12);
+}
+
+/* 選択のポップアップを開く前の、押せない入力欄（選んだ名前）は、薄くしない */
+.list-pick input[type="text"]:disabled {
+    color: var(--im-text);
+}
+
+/* 表示項目のポップアップの外せない項目（ID）の鍵のアイコン */
+.ls-lock {
+    color: var(--im-text-dim, #9fb3c3);
+}
+
+/* 見出しでの並べ替えのアイコン */
+.list-sort-icon {
+    color: var(--im-cyan);
+}

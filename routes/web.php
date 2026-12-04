@@ -48,6 +48,7 @@ use App\Http\Controllers\Push\PushOperationController;
 use App\Http\Controllers\Quality\EvaluationController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ServerStatusController;
+use App\Http\Controllers\ListSettingController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Topics\CategoryLaunchController;
 use App\Http\Controllers\Topics\TopicPlanningController;
@@ -98,6 +99,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::put('/voice/settings', [\App\Http\Controllers\VoiceController::class, 'updateSettings'])->name('voice.settings.update');
     // 画面のテーマ（D-49）。BlogOS 全体の設定のため、選択中のブログの照合はしない
     Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->name('settings.theme.update');
+    // 一覧の表示項目の設定（一覧のパネルの歯車のポップアップ。BlogOS 全体の設定。D-153-05）
+    Route::put('/list-settings/{key}', [ListSettingController::class, 'update'])->where('key', '[A-Za-z0-9_.\-]+')->name('list-settings.update');
     // アークリアクター（ironman テーマ）の状態と、動きを見比べる画面（D-76）
     Route::get('/api/reactor-status', [\App\Http\Controllers\ReactorController::class, 'status'])->name('api.reactor.status');
     Route::get('/reactor', [\App\Http\Controllers\ReactorController::class, 'compare'])->name('reactor.compare');

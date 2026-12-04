@@ -14,6 +14,8 @@ use App\Services\Push\PushException;
 use App\Services\Push\TermPushService;
 use App\Services\Terms\CategoryTreeService;
 use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\CategoryList;
+use App\Support\ListSettings\ListTable;
 use App\Support\Slug;
 use Illuminate\Http\Request;
 
@@ -36,25 +38,18 @@ class CategoryController extends Controller
     }
 
     /**
-     * カテゴリの一覧。条件の「親カテゴリ」（?parent=カテゴリの ID）を指定すると、そのカテゴリと子・孫だけを出す（D-145-01）。
-     * 初めて開いたときは指定なし（全てのカテゴリ）
+     * カテゴリの一覧。条件パネル・一覧パネルの表は、表示項目の設定で決める（D-153。一覧の定義は App\Support\ListSettings\Definitions\CategoryList）。
+     * 以前の条件の「親カテゴリ」（?parent=。そのカテゴリと子・孫を出す。D-145-01）はなくし、検索可の項目の条件に置き換えた（M）
      */
     public function index(Request $request)
     {
         $blog = $this->selectedBlog();
-        $filterParents = $this->tree->filterParents($blog);
-        $parentFilter = $request->filled('parent') ? $filterParents->firstWhere('id', (int) $request->query('parent')) : null;
-        // 「絞り込み条件」の表の値は、親からたどった名前（pathName）。一覧から取ったものは親を読み込めないため、1件で読み直す
-        $parentFilter = $parentFilter ? Category::find($parentFilter->id) : null;
 
         return view('categories.index', [
-            'blog'          => $blog,
-            'categories'    => $parentFilter ? $this->tree->branch($blog, $parentFilter) : $this->tree->tree($blog),
+            'blog'    => $blog,
+            'list'    => new ListTable(app(CategoryList::class), $request),
             // 新規のポップアップの親カテゴリの選択肢（一覧と同じ親子の順。D-141-01）
-            'parents'       => $this->tree->parentOptions($blog),
-            // 条件の「親カテゴリ」の選択肢（子カテゴリを持つカテゴリ）と、指定したカテゴリ
-            'filterParents' => $filterParents,
-            'parentFilter'  => $parentFilter,
+            'parents' => $this->tree->parentOptions($blog),
         ]);
     }
 

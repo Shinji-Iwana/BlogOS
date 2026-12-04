@@ -44,10 +44,16 @@ class ListPanelTest extends TestCase
         'materials/index.blade.php',
         'materials/programs/index.blade.php',
         'push-operations/index.blade.php',
-        'categories/index.blade.php',
         // DB確認の一覧（以前の題名は「レコード」。D-146-02）
         'database/blogos-db/index.blade.php',
         'database/wordpress-db/index.blade.php',
+    ];
+
+    /**
+     * 表示項目の設定をする一覧（共通の一覧のパネル partials/list/list-panel。表示件数の行の代わりに「全○件」。D-153）
+     */
+    private const SETTING_LISTS = [
+        'categories/index.blade.php',
     ];
 
     /**
@@ -82,6 +88,18 @@ class ListPanelTest extends TestCase
 
         // 「一覧」のパネルの題名の行の下に、表示件数の行がある（間には、絞り込み条件の表だけを置ける。D-145-01）
         $this->assertSame(self::LIST_PANELS, array_values(array_unique(array_intersect(self::LIST_PANELS, $titled))));
+    }
+
+    /**
+     * 表示項目の設定をする一覧は、共通の一覧のパネル（partials/list/list-panel）を使い、表示件数の行（partials/history-count）は使わない（D-153）
+     */
+    public function test_setting_lists_use_the_common_list_panel(): void
+    {
+        foreach (self::SETTING_LISTS as $relative) {
+            $source = File::get(resource_path("views/{$relative}"));
+            $this->assertStringContainsString("@include('partials.list.list-panel'", $source, $relative);
+            $this->assertStringNotContainsString("@include('partials.history-count'", $source, $relative);
+        }
     }
 
     /**

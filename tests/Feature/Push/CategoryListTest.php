@@ -59,27 +59,27 @@ class CategoryListTest extends TestCase
     }
 
     /**
-     * カテゴリ一覧の列は「名前」「スラッグ」「記事」。名前から詳細（/categories/{id}）を開き、スラッグは詳細と同じ形（読める形と URL）。
-     * 上のリンクの「DBの値と変更履歴」と、表の上の説明はなくし、DB は「一覧」パネルの新規のアイコンの左のアイコンから開く（D-143）
+     * カテゴリ一覧の列（最初の設定。D-153 ⑦）は「ID」「親カテゴリ」「名前」「スラッグ」「記事」。ID から詳細（/categories/{id}）を開き、親カテゴリの名前も親の詳細へのリンク。
+     * 名前の字下げはなくした（B）。「一覧」パネルの右端は、新規 → DB（BlogOS の DB のカテゴリの一覧）→ 設定（歯車）の順（D-153-01）
      */
     public function test_list_columns_and_links(): void
     {
+        $parent = Category::where('wordpress_id', 10)->sole();
         $child = Category::where('wordpress_id', 11)->sole();
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<tr>\s*<th>名前</th>\s*<th>スラッグ</th>\s*<th>記事</th>\s*</tr>#u', $html);
-        $this->assertStringNotContainsString('<th>説明</th>', $html);
+        preg_match('#<table class="data list-table"[^>]*>\s*<thead>(.*?)</thead>#s', $html, $head);
+        preg_match_all('#<th[^>]*>(?:<a [^>]*>)?([^<]+)#u', $head[1], $headings);
+        $this->assertSame(['ID', '親カテゴリ', '名前', 'スラッグ', '記事'], array_map('trim', $headings[1]));
         $this->assertStringNotContainsString('JavaScript の基礎から応用まで', $html);
-        $this->assertStringNotContainsString('>編集</a>', $html);
-        // 名前は詳細へ（WordPress のページではない）
-        $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $child->id]) . '">基礎</a>', $html);
-        // スラッグの下に、カテゴリのページの URL（別のタブで開くリンク）
-        $this->assertMatchesRegularExpression('#<td>js-basic<br><a href="[^"]+" target="_blank"#u', $html);
+        // ID は詳細へ、親カテゴリの名前は親の詳細へ。名前は字下げしない
+        $this->assertMatchesRegularExpression('#<td data-label="ID" class="cell-num"><a href="' . preg_quote(route('categories.show', ['id' => $child->id]), '#') . '">' . $child->id . '</a></td>\s*<td data-label="親カテゴリ"><a href="' . preg_quote(route('categories.show', ['id' => $parent->id]), '#') . '">JavaScript</a></td>\s*<td data-label="名前">基礎</td>\s*<td data-label="スラッグ">js-basic</td>\s*<td data-label="記事" class="cell-num">2</td>#u', $html);
+        preg_match('#<table class="data list-table".*?</table>#s', $html, $listTable);
+        $this->assertStringNotContainsString('└', $listTable[0]);
         // 上のリンクと説明
         $this->assertStringNotContainsString('DBの値と変更履歴', $html);
-        $this->assertStringNotContainsString('名前・説明・スラッグ・親カテゴリは「編集」から変え', $html);
-        // 「一覧」パネルの右端：DB（BlogOS の DB のカテゴリの一覧）が、新規の左
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規"#su', $html);
+        // 「一覧」パネルの右端：新規 → DB → 設定（歯車）
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規".*?</button>\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*(?:\{\{--.*?--\}\}\s*)?<button type="button" class="btn-secondary panel-icon-button" data-modal-open="list-categories-settings" data-modal-mode="edit" title="表示項目"#su', $html);
 
         // 以前の詳細の URL（/terms/categories/{id}/edit）は、もうない
         $this->get('/terms/categories/' . $child->id . '/edit')->assertNotFound();
@@ -113,8 +113,8 @@ class CategoryListTest extends TestCase
         $this->assertStringContainsString('<p><a href="' . route('categories.index') . '">カテゴリ一覧へ</a></p>', $html);
         $this->assertStringNotContainsString('DBの値と変更履歴', $html);
         $this->assertStringNotContainsString('カテゴリの一覧に戻る', $html);
-        // 「詳細」パネル：右端に DB（BlogOS の DB のカテゴリの詳細。ツールチップ「DB（カテゴリ詳細）」。D-144-01）、鉛筆（編集）、ごみ箱（削除）の順。表は親カテゴリ（親 -> 子の形）・名前・スラッグ（URL のリンク）・説明
-        $this->assertMatchesRegularExpression('/<span class="panel-title-text">詳細<\/span>\s*<span class="panel-title-icons">\s*<a href="' . preg_quote(route('database.blogos-db.show', ['table' => 'categories', 'id' => $child->id]), '/') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ詳細）".*?<\/a>\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="term-edit-modal" title="編集".*?<button type="button" class="btn-secondary panel-icon-button panel-icon-delete" data-modal-open="term-delete-modal" title="削除"/su', $html);
+        // 「詳細」パネル：右端に鉛筆（編集）、ごみ箱（削除）、DB（BlogOS の DB のカテゴリの詳細。ツールチップ「DB（カテゴリ詳細）」。D-144-01）の順（モード → DB。D-153-01）。表は親カテゴリ（親 -> 子の形）・名前・スラッグ（URL のリンク）・説明
+        $this->assertMatchesRegularExpression('/<span class="panel-title-text">詳細<\/span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="term-edit-modal" title="編集".*?<button type="button" class="btn-secondary panel-icon-button panel-icon-delete" data-modal-open="term-delete-modal" title="削除".*?<\/button>\s*<a href="' . preg_quote(route('database.blogos-db.show', ['table' => 'categories', 'id' => $child->id]), '/') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ詳細）"/su', $html);
         $this->assertMatchesRegularExpression('/<th>親カテゴリ<\/th>\s*<td\s*>JavaScript.*?<th>名前<\/th>\s*<td\s*>基礎.*?<th>スラッグ<\/th>\s*<td\s*>js-basic.*?<th>説明<\/th>/su', $html);
         // 前のパネル（入力欄の「情報を更新する」・「完全に削除する」）は、もうない
         $this->assertStringNotContainsString('<h2>情報を更新する</h2>', $html);
@@ -246,7 +246,7 @@ class CategoryListTest extends TestCase
     public function test_new_category_from_list_panel(): void
     {
         $this->get(route('categories.index'))->assertOk()
-            ->assertSeeInOrder(['<section class="panel">', '<span class="panel-title-text">一覧</span>', 'title="DB（カテゴリ一覧）"', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', '<th>名前</th>'], false)
+            ->assertSeeInOrder(['<section class="panel list-panel"', '<span class="panel-title-text">一覧</span>', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', 'title="DB（カテゴリ一覧）"', 'title="表示項目"', '>名前</a></th>'], false)
             ->assertSee('<div id="category-create-modal" class="blog-switch-modal site-modal" data-modal-mode="create"', false);
 
         // 承認がないと作らない（ポップアップを開いたまま）
@@ -322,38 +322,46 @@ class CategoryListTest extends TestCase
     }
 
     /**
-     * カテゴリ一覧の「条件」パネル：親カテゴリで絞り込むと、そのカテゴリと子・孫だけを出し、一覧のパネルの一番上に「絞り込み条件」の表を出す（D-145-01）
+     * カテゴリ一覧の条件パネル（D-153-06）：最初の設定では、検索可の「親カテゴリ」（選択のポップアップ）と「名前」（含む）。
+     * 以前の「親カテゴリ」の選ぶ欄（?parent=。子・孫も出す）はなくした（M）。検索すると、一覧パネルの一番上に「検索条件」の2列の表（解除はなし。T）
      */
     public function test_filter_by_parent_category(): void
     {
         $javascript = Category::where('wordpress_id', 10)->sole();
         $basic = Category::where('wordpress_id', 11)->sole();
 
-        // 初めて開いたとき：指定なし。全てのカテゴリを出し、「絞り込み条件」は出さない
+        // 初めて開いたとき：指定なし。全てのカテゴリを出し、「検索条件」は出さない。「条件」パネルは「一覧」パネルの上
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">条件</span>.*?<select name="parent">\s*<option value="">（指定なし）</option>#su', $html);
-        // 選択肢は、子カテゴリを持つカテゴリだけ
-        preg_match('#<select name="parent">(.*?)</select>#s', $html, $select);
-        $this->assertStringContainsString('<option value="' . $javascript->id . '" >JavaScript</option>', $select[1]);
-        $this->assertStringNotContainsString('基礎', $select[1]);
-        $this->assertStringNotContainsString('未分類', $select[1]);
-        $this->assertStringNotContainsString('絞り込み条件', $html);
-        $this->assertStringContainsString('表示件数：3件', $html);
-        // 「条件」パネルは「一覧」パネルの上
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">条件</span>.*?<span class="list-filter-label">親カテゴリ</span>\s*<div class="list-pick" data-list-pick="f\[parent_id.name\]".*?placeholder="（指定なし）".*?<span class="list-filter-label">名前</span>\s*<input type="text" name="f\[base.name\]" value="" placeholder="含む">.*?<button type="submit" class="btn-secondary">検索</button>#su', $html);
+        $this->assertStringNotContainsString('name="parent"', $html);
+        $this->assertStringNotContainsString('検索条件', $html);
+        $this->assertStringContainsString('<p class="list-count">全3件</p>', $html);
+        $this->assertStringContainsString('<p>全3件を表示</p>', $html);
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">一覧</span>'), strpos($html, '<span class="panel-title-text">条件</span>'));
+        // 選択のポップアップの選択肢は、一覧の行の親カテゴリ（と「（なし）」）だけ
+        preg_match('#<script type="application/json" data-pick-options>(.*?)</script>#s', $html, $options);
+        $this->assertSame([[(string) $javascript->id, 'JavaScript'], ['__null__', '（なし）']], json_decode($options[1], true));
 
-        // 親カテゴリを指定：そのカテゴリと子だけ。一覧のパネルの一番上に「絞り込み条件」と、項目名と値の表
-        $html = $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->getContent();
-        $this->assertStringContainsString('<option value="' . $javascript->id . '" selected>JavaScript</option>', $html);
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p>絞り込み条件</p>\s*<table class="data detail-table filter-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td><td class="filter-clear"><form method="GET" action="' . preg_quote(route('categories.index'), '#') . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>\s*</table>\s*<p>表示件数：2件#su', $html);
-        $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $basic->id]) . '">基礎</a>', $html);
-        $this->assertStringNotContainsString('>未分類</a>', $html);
-        // DB のアイコンは、BlogOS の DB のカテゴリの一覧も同じカテゴリと子・孫に絞って開く（D-146-01）
-        $this->assertStringContainsString('<a href="' . e(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $javascript->id])) . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）"', $html);
-        $this->assertEqualsCanonicalizing([$javascript->id, $basic->id], collect($this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $javascript->id]))->assertOk()->viewData('records')->items())->pluck('id')->all());
+        // 親カテゴリを選んで検索：その子だけ（孫は出さない）。「検索条件」の表
+        $html = $this->get(route('categories.index', ['f' => ['parent_id.name' => [(string) $javascript->id]]]))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td></tr>\s*</table>\s*<p class="list-count">全1件</p>#su', $html);
+        $this->assertStringContainsString('<input type="hidden" name="f[parent_id.name][]" value="' . $javascript->id . '">', $html);
+        $this->assertStringContainsString('<td data-label="名前">基礎</td>', $html);
+        $this->assertStringNotContainsString('<td data-label="名前">未分類</td>', $html);
+        // 「（なし）」も選べる（親のないカテゴリ）。複数は「 / 」でつなぐ（D-132-02）
+        $html = $this->get(route('categories.index', ['f' => ['parent_id.name' => [(string) $javascript->id, '__null__']]]))->assertOk()->getContent();
+        $this->assertStringContainsString('<tr><th>親カテゴリ</th><td>JavaScript / （なし）</td></tr>', $html);
+        $this->assertStringContainsString('<p class="list-count">全3件</p>', $html);
 
-        // 子カテゴリを持たないカテゴリ・ない ID は、指定なしと同じ
-        $this->get(route('categories.index', ['parent' => $basic->id]))->assertOk()->assertDontSee('絞り込み条件')->assertSee('表示件数：3件');
+        // 名前の「含む」
+        $html = $this->get(route('categories.index', ['f' => ['base.name' => '基']]))->assertOk()->getContent();
+        $this->assertStringContainsString('<tr><th>名前</th><td>「基」を含む</td></tr>', $html);
+        $this->assertStringContainsString('<p class="list-count">全1件</p>', $html);
+        // 検索可でない項目（スラッグ）の条件は使わない
+        $this->get(route('categories.index', ['f' => ['base.slug' => 'zzz']]))->assertOk()->assertSee('<p class="list-count">全3件</p>', false)->assertDontSee('検索条件');
+        // 以前の ?parent= は使わない
+        $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全3件</p>', false);
+        $this->assertNotNull($basic);
     }
 
     /**

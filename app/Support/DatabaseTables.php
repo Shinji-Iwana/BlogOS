@@ -535,6 +535,40 @@ class DatabaseTables
     }
 
     /**
+     * 行の名前に使う列（TEXT_COLUMNS のうち、テーブルにある最初の列。なければ null）。一覧の表示項目の設定の「名前の項目」（D-153-04）
+     */
+    public static function nameColumn(string $table): ?string
+    {
+        foreach (self::TEXT_COLUMNS as $column) {
+            if (self::hasColumn($table, $column)) {
+                return $column;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 外部キーの定義のない、ほかのテーブルの行を指している列（列 => [つながる先のテーブル, つながる先の列, 値が一覧か]。D-130-01）
+     *
+     * @return array<string, array{0: string, 1: string, 2: bool}>
+     */
+    public static function logicalKeys(string $table): array
+    {
+        return self::LOGICAL_KEYS[$table] ?? [];
+    }
+
+    /**
+     * 列の値が、テーブルの中で1つの行だけに決まるか（その列だけ、または blog_id と組の一意のインデックスがある。主キーも含む）
+     */
+    public static function unique(string $table, string $column): bool
+    {
+        return self::$memo['unique'][$table][$column] ??= collect(Schema::getIndexes($table))
+            ->contains(fn ($index) => ($index['unique'] || $index['primary']) && in_array($column, $index['columns'], true)
+                && array_diff($index['columns'], [$column, 'blog_id']) === []);
+    }
+
+    /**
      * 行の名前（TEXT_COLUMNS の先にある列。なければテーブルの日本語名）
      */
     protected static function rowName(string $table, object $row): string

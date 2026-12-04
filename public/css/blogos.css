@@ -478,7 +478,8 @@ table.data.data-compact > * > tr > td {
 [data-modal-mode="switch"] .modal-mode-icon > [data-modal-icon="switch"],
 [data-modal-mode="info"] .modal-mode-icon > [data-modal-icon="info"],
 [data-modal-mode="delete"] .modal-mode-icon > [data-modal-icon="delete"],
-[data-modal-mode="ai"] .modal-mode-icon > [data-modal-icon="ai"] {
+[data-modal-mode="ai"] .modal-mode-icon > [data-modal-icon="ai"],
+[data-modal-mode="select"] .modal-mode-icon > [data-modal-icon="select"] {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1623,4 +1624,395 @@ table.data.type-matrix-detail > thead > tr > th {
     padding-left: 2px;
     padding-right: 2px;
     font-size: 13px;
+}
+
+/* ==========================================================
+   一覧の表示項目の設定（D-153。docs/BLOGOS_UI.md 3-9）
+   partials/list/*（条件パネル・一覧パネル・表示項目のポップアップ・選択のポップアップ）と public/js/list-settings.js。
+   色・線はテーマで決める（ironman は components/form.css・header.css）
+   ========================================================== */
+
+/* 表示項目のポップアップ：表を左右に並べるため、幅は 1100px（ほかのポップアップは 720px。D-99-02・L） */
+.list-settings-dialog {
+    width: 1100px;
+}
+
+.list-settings-note {
+    margin: 0 0 10px;
+}
+
+.ls-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) auto minmax(0, 7fr) auto;
+    gap: 10px;
+    align-items: center;
+}
+
+.ls-side {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-width: 0;
+}
+
+.site-modal .ls-side .modal-field {
+    margin-bottom: 6px;
+}
+
+.ls-side select,
+.ls-head-text {
+    width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+}
+
+.ls-head-text {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+}
+
+.ls-box {
+    height: 320px;
+    overflow: auto;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+    border-radius: 3px;
+}
+
+.ls-list {
+    width: 100%;
+    margin: 0;
+    font-size: 13px;
+}
+
+.ls-list th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    white-space: nowrap;
+}
+
+.ls-list td {
+    cursor: pointer;
+    user-select: none;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+.ls-list tr.is-selected td {
+    background: rgba(102, 217, 255, 0.28);
+}
+
+.ls-list input[type="text"] {
+    width: 100%;
+    min-width: 90px;
+    box-sizing: border-box;
+    padding: 3px 6px;
+    font-size: 13px;
+}
+
+.ls-list td.ls-check {
+    width: 1%;
+    text-align: center;
+}
+
+.ls-lock {
+    display: inline-flex;
+    margin-right: 4px;
+    vertical-align: -2px;
+    opacity: 0.75;
+}
+
+.ls-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ls-buttons button {
+    min-width: 40px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.ls-sp {
+    display: none;
+}
+
+/* 条件パネル：上にラベル、下に値。パソコンは4つに分け、文字・日時の範囲は2つ分（AA）。入りきらない項目は次の行へ（S） */
+.list-filter-label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.list-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 16px;
+    align-items: start;
+}
+
+.list-filter-field {
+    min-width: 0;
+}
+
+.list-filter-field.is-wide {
+    grid-column: span 2;
+}
+
+.list-filter-field input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.list-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.list-range input {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* 「検索」は右端 */
+.list-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+/* 1対1のテーブルの名前の項目：押せない入力欄（選んだものを「 / 」でつなぐ）と、虫眼鏡のボタン */
+.list-pick {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+}
+
+.list-pick input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+
+.list-pick input[type="text"]:disabled {
+    opacity: 1;
+}
+
+.list-pick button {
+    flex: none;
+}
+
+/* 複数選べる選ぶ欄（見た目は選ぶ欄と同じ。押すと、チェックの一覧が開く） */
+.list-multi {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.list-multi > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    list-style: none;
+    cursor: pointer;
+    font: inherit;
+    font-weight: normal;
+    letter-spacing: normal;
+    border: 1px solid #999;
+    border-radius: 2px;
+}
+
+.list-multi > summary::-webkit-details-marker {
+    display: none;
+}
+
+.list-multi-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list-multi-text.is-empty {
+    opacity: 0.6;
+}
+
+.list-multi > summary::after {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-3px);
+}
+
+/* パネルの切り抜きに隠れないよう、開いている間は body の直下で、画面に対する位置で出す（list-settings.js） */
+.list-multi-list {
+    display: none;
+}
+
+.list-multi[open] > .list-multi-list,
+.list-multi-list.is-open {
+    display: block;
+    position: fixed;
+    z-index: 9000;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px 0;
+    background: #fff;
+    border: 1px solid #999;
+    border-radius: 2px;
+}
+
+.list-multi-list label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px;
+    cursor: pointer;
+}
+
+/* 選択のポップアップ：名称で絞る欄と、チェックの列と名称の列の表 */
+.list-pick-note {
+    margin: 0 0 8px;
+}
+
+.list-pick-box {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.list-pick-table {
+    width: 100%;
+    margin: 0;
+}
+
+.list-pick-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.list-pick-table .list-pick-check {
+    width: 1%;
+    text-align: center;
+}
+
+.list-pick-table tbody tr {
+    cursor: pointer;
+}
+
+.list-pick-table tbody tr.is-checked td {
+    background: rgba(102, 217, 255, 0.18);
+}
+
+/* 一覧パネルの「検索条件」：項目名と値の2列の表（解除はなし。T） */
+.list-conditions-title {
+    margin: 0 0 6px;
+}
+
+.list-conditions {
+    margin: 0 0 12px;
+}
+
+.list-conditions th {
+    width: 1%;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.list-conditions td {
+    overflow-wrap: anywhere;
+}
+
+/* 見出しでの並べ替え（昇順 ↑ → 降順 ↓ → 解除） */
+.list-table th.list-sortable a {
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.list-table th.list-sortable a:hover {
+    text-decoration: underline;
+}
+
+.list-sort-icon {
+    margin-left: 4px;
+}
+
+/* 一覧の表：20行を超える分は、表の中でスクロール（見出しは上に残す。高さは list-settings.js が決める） */
+.list-table-scroll {
+    overflow: auto;
+}
+
+.list-table-scroll .list-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+/* 表の下：左に「全○件を表示」、同じ行の右端にページ送り */
+.list-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.list-pager p {
+    margin: 0;
+}
+
+.list-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+@media (max-width: 600px) {
+    .list-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .list-filter-field.is-wide {
+        grid-column: auto;
+    }
+
+    /* スマホ：→← は ↓↑ にし、左右の表を縦に並べる（K） */
+    .ls-layout {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .ls-layout > .ls-side:first-child,
+    .ls-layout > .ls-move {
+        grid-column: 1 / -1;
+    }
+
+    .ls-layout > .ls-move {
+        flex-direction: row;
+        justify-content: center;
+    }
+
+    .ls-box {
+        height: 220px;
+    }
+
+    .ls-pc {
+        display: none;
+    }
+
+    .ls-sp {
+        display: inline;
+    }
 }
