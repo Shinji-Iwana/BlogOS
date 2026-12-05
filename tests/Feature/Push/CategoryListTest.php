@@ -266,8 +266,8 @@ class CategoryListTest extends TestCase
     }
 
     /**
-     * 子カテゴリ案の「登録」（D-152-01・D-152-02）：カテゴリ一覧の＋と同じポップアップを、案の親カテゴリ・名前・スラッグ・範囲（説明）を入れて開き、
-     * WordPress にカテゴリを作って、案を「採用」にする。「見送り」はそのまま
+     * 子カテゴリ案詳細の「登録」（D-152-01・D-152-02・D-154-03）：カテゴリ一覧の＋と同じポップアップを、案の親カテゴリ・名前・スラッグ・範囲（説明）を入れて開き、
+     * WordPress にカテゴリを作って、案を「採用」にし、子カテゴリ案詳細に戻る。「見送り」はそのまま
      */
     public function test_register_category_from_suggestion(): void
     {
@@ -275,7 +275,7 @@ class CategoryListTest extends TestCase
         $make = fn (array $values) => \App\Models\TopicSuggestion::create($values + ['blog_id' => $this->blog->id, 'type' => 'category', 'category_id' => $javascript->id, 'status' => \App\Enums\SuggestionStatus::Pending]);
         $suggestion = $make(['title' => '配列・コレクション', 'slug' => 'js-array', 'scope' => '配列と "Map"・<Set> を扱います。']);
 
-        $html = $this->get(route('categories.suggestions.index'))->assertOk()->getContent();
+        $html = $this->get(route('categories.suggestions.show', ['id' => $suggestion->id]))->assertOk()->getContent();
         // 「採用」は「登録」に変えた。ポップアップを開くだけのため、ボタンのアイコンは付けない（D-121-01）。値は JSON で渡す（範囲は説明の欄へ）
         $prefill = htmlspecialchars(json_encode(['parent' => 10, 'name' => '配列・コレクション', 'slug' => 'js-array', 'description' => '配列と "Map"・<Set> を扱います。', 'suggestion' => $suggestion->id], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES);
         $this->assertStringContainsString('<button type="button" data-modal-open="category-create-modal" data-modal-mode="create" data-category-prefill="' . $prefill . '">登録</button>', $html);
@@ -287,11 +287,11 @@ class CategoryListTest extends TestCase
         $this->assertStringContainsString('<option value="10" >JavaScript</option>', $html);
         $this->assertStringContainsString("document.querySelectorAll('[data-category-prefill]')", $html);
 
-        // 登録：WordPress に作り（説明は案の範囲）、案を採用にして、子カテゴリ案の画面に戻る
-        $this->from(route('categories.suggestions.index'))->post(route('categories.store'), [
+        // 登録：WordPress に作り（説明は案の範囲）、案を採用にして、子カテゴリ案詳細に戻る
+        $this->from(route('categories.suggestions.show', ['id' => $suggestion->id]))->post(route('categories.store'), [
             'selected_blog_id' => $this->blog->id, '_form' => 'category-create', 'approved' => '1', 'suggestion_id' => $suggestion->id,
             'values' => ['name' => '配列・コレクション', 'slug' => 'js-array', 'parent' => 10, 'description' => '配列と "Map"・<Set> を扱います。'],
-        ])->assertSessionHasNoErrors()->assertRedirect(route('categories.suggestions.index'))
+        ])->assertSessionHasNoErrors()->assertRedirect(route('categories.suggestions.show', ['id' => $suggestion->id]))
             ->assertSessionHas('status', 'カテゴリ「配列・コレクション」を WordPress に作り、子カテゴリの案「配列・コレクション」を採用にしました。');
         $array = Category::where('slug', 'js-array')->sole();
         $this->assertSame($javascript->id, $array->parent_id);
@@ -300,18 +300,18 @@ class CategoryListTest extends TestCase
         $this->assertNotNull($suggestion->fresh()->reviewed_at);
 
         // 確認待ちでない案（採用にした後など）では作らない。ポップアップを開いたまま、中に誤りを出す（案の ID は残す）
-        $this->from(route('categories.suggestions.index'))->post(route('categories.store'), [
+        $this->from(route('categories.suggestions.show', ['id' => $suggestion->id]))->post(route('categories.store'), [
             'selected_blog_id' => $this->blog->id, '_form' => 'category-create', 'approved' => '1', 'suggestion_id' => $suggestion->id,
             'values' => ['name' => 'もう一度', 'slug' => 'js-again', 'parent' => 10],
-        ])->assertRedirect(route('categories.suggestions.index'))->assertSessionHasErrors('suggestion_id');
+        ])->assertRedirect(route('categories.suggestions.show', ['id' => $suggestion->id]))->assertSessionHasErrors('suggestion_id');
         $this->assertNull(Category::where('slug', 'js-again')->first());
         // 戻った画面（このテストの続けての要求では、戻したときの誤りが次の画面に届かないため、画面だけを描いて確かめる。上の編集のテストと同じ）
-        $data = $this->get(route('categories.suggestions.index'))->assertOk()->original->getData();
+        $data = $this->get(route('categories.suggestions.show', ['id' => $suggestion->id]))->assertOk()->original->getData();
         $session = app('session.store');
         $session->put('_old_input', ['_form' => 'category-create', 'approved' => '1', 'suggestion_id' => (string) $suggestion->id, 'values' => ['name' => 'もう一度', 'slug' => 'js-again', 'parent' => '10']]);
         request()->setLaravelSession($session);
         $errors = (new \Illuminate\Support\ViewErrorBag())->put('default', new \Illuminate\Support\MessageBag(['suggestion_id' => ['この子カテゴリの案は、もう確認待ちではありません。画面を開き直してください。']]));
-        $html = view('categories.suggestions.index', ['errors' => $errors] + $data)->render();
+        $html = view('categories.suggestions.show', ['errors' => $errors] + $data)->render();
         $this->assertMatchesRegularExpression('#id="category-create-modal"[^>]*data-modal-autoopen#', $html);
         $this->assertStringContainsString('この子カテゴリの案は、もう確認待ちではありません。', $html);
         $this->assertStringContainsString('<input type="hidden" name="suggestion_id" value="' . $suggestion->id . '">', $html);
@@ -367,7 +367,8 @@ class CategoryListTest extends TestCase
     }
 
     /**
-     * カテゴリ詳細の「関連記事」パネル：このカテゴリが付いた投稿（タイトル・ステータス・記事種類。一覧の共通ルール。D-145-02）
+     * カテゴリ詳細の「関連記事」パネル：このカテゴリが付いた投稿（D-145-02）。一覧パネルと同じ部品で、「検索条件」・見出しでの並べ替え・ページ送り・設定のアイコン（D-154-02）。
+     * 条件パネル・DB のアイコン・変更履歴パネルは出さない
      */
     public function test_related_posts_panel(): void
     {
@@ -376,16 +377,28 @@ class CategoryListTest extends TestCase
         \App\Models\ArticleManagement::create(['blog_id' => $this->blog->id, 'post_id' => $post->id, 'article_type' => 'acquisition']);
 
         $html = $this->get(route('categories.show', ['id' => $basic->id]))->assertOk()->getContent();
-        // 「詳細」パネルの下に「関連記事」パネル。表示件数の行・列の見出し
+        // 「詳細」パネルの下に「関連記事」パネル。題名の行は設定（歯車）のアイコンだけ。「検索条件」はカテゴリ：このカテゴリ
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">関連記事</span>'), strpos($html, '<span class="panel-title-text">詳細</span>'));
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>\s*</h2>\s*<p>表示件数：2件（公開日の新しい順）</p>.*?<tr>\s*<th>タイトル</th>\s*<th class="cell-nowrap">ステータス</th>\s*<th class="cell-nowrap">記事種類</th>\s*</tr>#su', $html);
-        // タイトルは投稿一覧と同じく記事の詳細へ。ステータスと記事種類は日本語で、折り返さない（D-148-01）
-        $this->assertMatchesRegularExpression('#<td><a href="' . preg_quote(route('articles.show', ['type' => 'posts', 'id' => $post->id]), '#') . '">Title 101</a></td>\s*<td class="cell-nowrap">公開済み</td>\s*<td class="cell-nowrap">集客記事</td>#u', $html);
-        $this->assertStringContainsString('<span class="text-muted">（未設定）</span>', $html);
+        $this->assertMatchesRegularExpression('#<section class="panel list-panel" id="[^"]+-panel">\s*<h2[^>]*>\s*<span class="panel-title-text">関連記事</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="[^"]+-settings" data-modal-mode="edit" title="表示項目"#u', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>カテゴリ</th><td>基礎</td></tr>\s*</table>\s*<p class="list-count">全2件</p>#su', $html);
+        $this->assertStringNotContainsString('<span class="panel-title-text">条件</span>', $html);
+        $this->assertStringNotContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertStringNotContainsString('title="DB（投稿', $html);
+        // 見出し：ID・タイトル・ステータス・記事種類・公開日（並べ替えていないときは公開日の新しい順。見出しに ↓）
+        $this->assertMatchesRegularExpression('#<th class="list-sortable"><a [^>]*>ID</a></th>\s*<th class="list-sortable"><a [^>]*>タイトル</a></th>\s*<th class="list-sortable"><a [^>]*>ステータス</a></th>\s*<th class="list-sortable"><a [^>]*>記事種類</a></th>\s*<th class="list-sortable"><a [^>]*>公開日<span class="list-sort-icon" aria-label="降順">↓</span></a></th>#u', $html);
+        // タイトルは投稿一覧と同じく記事の詳細へ。ステータスと記事種類は日本語
+        $this->assertMatchesRegularExpression('#<td data-label="タイトル"><a href="' . preg_quote(route('articles.show', ['type' => 'posts', 'id' => $post->id]), '#') . '">Title 101</a></td>\s*<td data-label="ステータス">公開済み</td>\s*<td data-label="記事種類">集客記事</td>#u', $html);
+        // 表示項目のポップアップの題名は「画面名＋パネル名＋表示項目」
+        $this->assertStringContainsString('<span class="modal-title-text">カテゴリ詳細関連記事表示項目</span>', $html);
+        $this->assertStringContainsString('action="' . route('list-settings.update', ['key' => 'category-articles']) . '"', $html);
+
+        // 見出しで並べ替え（タイトルの昇順）。ページ送り・並べ替えは、このカテゴリの詳細の URL のまま
+        $html = $this->get(route('categories.show', ['id' => $basic->id, 'sort' => 'base.title_raw', 'dir' => 'asc']))->assertOk()->getContent();
+        $this->assertStringContainsString('タイトル<span class="list-sort-icon" aria-label="昇順">↑</span>', $html);
 
         // 親カテゴリ（JavaScript）には、直接付いた投稿（101）だけ。カテゴリ一覧の「記事」の数と同じ
         $javascript = Category::where('wordpress_id', 10)->sole();
-        $this->get(route('categories.show', ['id' => $javascript->id]))->assertOk()->assertSee('表示件数：1件（公開日の新しい順）');
+        $this->get(route('categories.show', ['id' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全1件</p>', false)->assertSee('<tr><th>カテゴリ</th><td>JavaScript</td></tr>', false);
         // 投稿のないカテゴリ
         $this->get(route('categories.show', ['id' => Category::where('wordpress_id', 1)->value('id')]))->assertOk()->assertSee('このカテゴリの記事はありません。');
     }

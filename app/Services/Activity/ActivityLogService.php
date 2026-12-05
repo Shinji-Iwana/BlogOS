@@ -507,7 +507,7 @@ class ActivityLogService
 
         return $this->changeLine("{$label}の変更", $m, $key . '_id', fn ($record) => [
             $this->quote($record->title_raw ?? $record->name ?? $record->slug ?? null),
-            route('wordpress.records.show', ['table' => $table, 'id' => $record->id]),
+            route('database.blogos-db.show', ['table' => $table, 'id' => $record->id]),
         ]);
     }
 

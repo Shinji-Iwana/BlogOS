@@ -57,7 +57,7 @@ class DashboardLinks
             // WordPress情報はメニューの「情報 → WordPress情報」、定期実行履歴は「履歴 → 定期実行履歴」から開く（D-63-11）。WordPress API情報は「情報 → WordPress API情報」（D-63-12）、ブログ情報の同期履歴は「履歴 → ブログ情報の同期履歴」（D-63-16）
             // ブログの登録は、メニューの「設定 → ブログを登録」のポップアップ（D-63-21）
             ['label' => 'ブログ一覧', 'route' => 'blogs.index', 'blog' => false],
-            ['label' => '取り込んだWordPressのデータ（DB確認）', 'route' => 'wordpress.records.tables', 'blog' => true],
+            // 取り込んだWordPressのデータ（DB確認）の画面はなくした（D-154-01。BlogOS の DB の画面で見る）
             // サイト内検索は、WordPress API情報の一覧から開く（D-115-01）
         ]],
     ];

@@ -41,10 +41,10 @@
                     （{{ $issue->resource_key }}）
                 @endif
                 @if ($issue->post_id)
-                    / <a href="{{ route('wordpress.records.show', ['table' => 'posts', 'id' => $issue->post_id]) }}">投稿を見る</a>
+                    / <a href="{{ route('database.blogos-db.show', ['table' => 'posts', 'id' => $issue->post_id]) }}">投稿を見る</a>
                 @endif
                 @if ($issue->page_id)
-                    / <a href="{{ route('wordpress.records.show', ['table' => 'pages', 'id' => $issue->page_id]) }}">固定ページを見る</a>
+                    / <a href="{{ route('database.blogos-db.show', ['table' => 'pages', 'id' => $issue->page_id]) }}">固定ページを見る</a>
                 @endif
             </p>
             <p>{{ $issue->message }}</p>

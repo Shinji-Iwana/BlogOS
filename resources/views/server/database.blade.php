@@ -86,7 +86,7 @@
                 @endphp
                 <tr>
                     @if ($wordpressTable)
-                        {{-- ほかのテーブルと同じく、BlogOS の DB のテーブルの一覧へつなぐ（取り込んだWordPressのデータの一覧へは移らない。D-131-01） --}}
+                        {{-- ほかのテーブルと同じく、BlogOS の DB のテーブルの一覧へつなぐ（D-131-01） --}}
                         <td><a href="{{ route('database.blogos-db.index', ['table' => $table['name']]) }}">{{ $wordpressTable['label'] }}</a>（{{ $table['name'] }}）</td>
                     @elseif ($wordpressTables !== [])
                         {{-- BlogOS の DB のほかのテーブルも「日本語名（テーブル名）」で、日本語名を一覧へのリンクにする（日本語名がなければテーブル名のリンク。D-80） --}}

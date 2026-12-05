@@ -8,7 +8,6 @@ use App\Enums\SyncTrigger;
 use App\Jobs\SyncBlogJob;
 use App\Models\Blog;
 use App\Models\BlogCredential;
-use App\Models\Post;
 use App\Models\SyncIssue;
 use App\Models\SyncRun;
 use App\Models\User;
@@ -177,12 +176,12 @@ class SyncScreensTest extends TestCase
         $wp->install();
         app(SyncService::class)->run($this->blog, SyncTrigger::Initial);
 
-        $this->actingAs($this->user)->get(route('wordpress.records.tables'))->assertOk();
         $runs = $this->actingAs($this->user)->get(route('wordpress.sync-runs.index'))->assertOk()->assertSee('初回取得');
         // 一覧の表（D-153）：対象ごとの結果は、計算した項目の折りたたみ
         $this->assertStringContainsString('<details class="sync-run"><summary>', $runs->getContent());
 
-        $response = $this->actingAs($this->user)->get(route('wordpress.records.index', ['table' => $table]))->assertOk();
+        // 取り込んだ WordPress のデータは、BlogOS の DB の画面で見る（取り込んだWordPressのデータの画面はなくした。D-154-01）
+        $this->actingAs($this->user)->get(route('database.blogos-db.index', ['table' => $table]))->assertOk();
 
         $model = [
             'posts' => \App\Models\Post::class, 'pages' => \App\Models\Page::class, 'media' => \App\Models\Media::class,
@@ -191,36 +190,9 @@ class SyncScreensTest extends TestCase
         ][$table];
         $record = $model::firstOrFail();
 
-        $show = $this->actingAs($this->user)
-            ->get(route('wordpress.records.show', ['table' => $table, 'id' => $record->id]))
+        $this->actingAs($this->user)
+            ->get(route('database.blogos-db.show', ['table' => $table, 'id' => $record->id]))
             ->assertOk()
             ->assertSee('__created');
-        // 変更履歴のアコーディオンの題名も「 / 」でつなぐ（D-114-01）
-        $this->assertMatchesRegularExpression('~<summary>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} / [a-z_]+ / __created</summary>~', $show->getContent());
-    }
-
-    public function test_unknown_table_is_not_found(): void
-    {
-        $this->actingAs($this->user)
-            ->get(route('wordpress.records.index', ['table' => 'users']))
-            ->assertNotFound();
-    }
-
-    public function test_post_search_filters_by_title(): void
-    {
-        $wp = new FakeWordPress();
-        $wp->lists['posts'] = [
-            FakeWordPress::post(100, ['title' => ['raw' => 'Laravel入門', 'rendered' => 'Laravel入門']]),
-            FakeWordPress::post(101, ['title' => ['raw' => 'PHPの基本', 'rendered' => 'PHPの基本']]),
-        ];
-        $wp->install();
-        app(SyncService::class)->run($this->blog, SyncTrigger::Initial);
-        $this->assertSame(2, Post::count());
-
-        $this->actingAs($this->user)
-            ->get(route('wordpress.records.index', ['table' => 'posts', 'q' => 'Laravel']))
-            ->assertOk()
-            ->assertSee('Laravel入門')
-            ->assertDontSee('PHPの基本');
     }
 }

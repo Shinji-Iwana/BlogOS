@@ -57,7 +57,6 @@ use App\Http\Controllers\Terms\TermController;
 use App\Http\Controllers\Sync\SyncIssueController;
 use App\Http\Controllers\Sync\SyncRunController;
 use App\Http\Controllers\WordPress\SyncRunController as WordPressSyncRunController;
-use App\Http\Controllers\WordPress\WordPressRecordController;
 use App\Http\Controllers\WordPressApi\ResourceController as WordPressApiResourceController;
 use App\Http\Middleware\EnsureSelectedBlog;
 use App\Http\Middleware\ShareCurrentBlog;
@@ -201,6 +200,7 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     // 子カテゴリ案（記事の企画の AI が出した、確認待ちの子カテゴリの案。D-149-02）
     Route::get('/categories/suggestions', [CategorySuggestionController::class, 'index'])->name('categories.suggestions.index');
+    Route::get('/categories/suggestions/{id}', [CategorySuggestionController::class, 'show'])->whereNumber('id')->name('categories.suggestions.show');
     Route::get('/categories/{id}', [CategoryController::class, 'show'])->whereNumber('id')->name('categories.show');
     // タグ・メディアの詳細（カテゴリは categories.show）
     Route::get('/terms/{type}/{id}/edit', [TermController::class, 'edit'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.edit');
@@ -220,11 +220,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/blogs', [BlogListController::class, 'index'])->name('blogs.index');
     Route::get('/blogs/histories', [BlogHistoryListController::class, 'index'])->name('blogs.histories.index');
     Route::get('/blogs/{id}', [BlogDetailController::class, 'show'])->whereNumber('id')->name('blogs.show');
-    // WordPress の処理：WordPressとの同期履歴・取り込んだWordPressのデータ（D-136-01。以前は /database/sync-runs・/database/wordpress/…。取り込んだデータの画面は、最後は消す予定）
+    // WordPress の処理：WordPressとの同期履歴（D-136-01。以前は /database/sync-runs。取り込んだWordPressのデータの画面 /wordpress/records/… はなくした。D-154-01）
     Route::get('/wordpress/sync-runs', [WordPressSyncRunController::class, 'index'])->name('wordpress.sync-runs.index');
-    Route::get('/wordpress/records', [WordPressRecordController::class, 'tables'])->name('wordpress.records.tables');
-    Route::get('/wordpress/records/{table}', [WordPressRecordController::class, 'index'])->name('wordpress.records.index');
-    Route::get('/wordpress/records/{table}/{id}', [WordPressRecordController::class, 'show'])->whereNumber('id')->name('wordpress.records.show');
 
     // DB確認画面（D-11-02）
     // BlogOS の DB の全テーブルの一覧・詳細（XServer情報の「テーブルごとの件数と容量」から開く。D-80）。URL は WordPress の DB（/database/wordpress-db/）とそろえて /database/blogos-db/（D-132-01。以前は /database/tables/）。プログラム・画面の部品・ルートの名前も、WordPress の DB の画面とそろえて blogos-db にした（D-137-01。以前は TableRecordController・views/database/tables・database.tables.*）

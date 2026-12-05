@@ -1747,6 +1747,19 @@ table.data.type-matrix-detail > thead > tr > th {
     box-sizing: border-box;
 }
 
+/* パネルの中の表の下の右端のボタン（例：子カテゴリ案詳細の「登録」「見送り」。D-154-03） */
+.panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.panel-actions form {
+    margin: 0;
+}
+
 /* 「検索」は右端 */
 .list-filter-actions {
     display: flex;

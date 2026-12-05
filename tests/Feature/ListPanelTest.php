@@ -64,6 +64,9 @@ class ListPanelTest extends TestCase
         'articles/index.blade.php',
         'drafts/index.blade.php',
         'push-operations/index.blade.php',
+        // カテゴリ詳細の関連記事・子カテゴリ案一覧（D-154-02・D-154-03）
+        'categories/show.blade.php',
+        'categories/suggestions/index.blade.php',
     ];
 
     /**
@@ -125,6 +128,7 @@ class ListPanelTest extends TestCase
             'list-push-operations' => [route('push-operations.index'), false],
             'list-articles-posts'  => [route('articles.index', ['type' => 'posts']), true],
             'list-articles-pages'  => [route('articles.index', ['type' => 'pages']), true],
+            'list-category-suggestions' => [route('categories.suggestions.index'), false],
         ] as $dom => [$url, $history]) {
             $html = $this->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('<section class="panel list-panel" id="' . $dom . '-panel">', $html, $url);

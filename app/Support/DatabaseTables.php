@@ -2,7 +2,18 @@
 
 namespace App\Support;
 
-use App\Http\Controllers\WordPress\WordPressRecordController;
+use App\Models\Author;
+use App\Models\Category;
+use App\Models\CustomContent;
+use App\Models\CustomTerm;
+use App\Models\Media;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Status;
+use App\Models\Tag;
+use App\Models\Taxonomy;
+use App\Models\Type;
+use App\Models\WordPressRecord;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,14 +21,32 @@ use Illuminate\Support\Facades\Schema;
  * BlogOS の DB のテーブル（DB確認画面の全テーブルの一覧・詳細。D-80）。
  *
  * テーブルの日本語名・秘密の値の列・変更履歴のテーブルを持ち、列・主キー・外部キーは DB から読む。
- * 取り込んだ WordPress のデータの11テーブルは、その画面（WordPressRecordController）の名前を使う。画面のパネルの中のリンクは、11テーブルの行も、この画面（BlogOS の DB のテーブルの一覧・詳細）へ移る（D-130-02）。WordPress 側の値は、WordPress の DB の画面へ移る（/database/ の中で移る。D-138）。
+ * 取り込んだ WordPress のデータの11テーブルは、WORDPRESS の名前を使う（以前の取り込んだWordPressのデータの画面の名前。その画面はなくした。D-154-01）。画面のパネルの中のリンクは、11テーブルの行も、この画面（BlogOS の DB のテーブルの一覧・詳細）へ移る（D-130-02）。WordPress 側の値は、WordPress の DB の画面へ移る（/database/ の中で移る。D-138）。
  * テーブルを足したときは、LABELS に日本語名を足す（ない名前はテーブル名だけで出す）。
  */
 class DatabaseTables
 {
     /**
-     * テーブルの日本語名（取り込んだ WordPress のデータの11テーブルは WordPressRecordController の名前）
+     * テーブルの日本語名（取り込んだ WordPress のデータの11テーブルは WORDPRESS の名前）
      */
+    /**
+     * 取り込んだ WordPress のデータの11テーブル（テーブル名 => 日本語名・モデル。D-71-07）。
+     * 以前は取り込んだWordPressのデータの画面（WordPressRecordController）が持っていた（画面はなくした。D-154-01）
+     */
+    protected const WORDPRESS = [
+        'posts'           => ['label' => '投稿', 'model' => Post::class],
+        'pages'           => ['label' => '固定ページ', 'model' => Page::class],
+        'media'           => ['label' => 'メディア', 'model' => Media::class],
+        'categories'      => ['label' => 'カテゴリ', 'model' => Category::class],
+        'tags'            => ['label' => 'タグ', 'model' => Tag::class],
+        'authors'         => ['label' => '投稿者', 'model' => Author::class],
+        'custom_contents' => ['label' => 'カスタム投稿タイプの内容', 'model' => CustomContent::class],
+        'custom_terms'    => ['label' => 'カスタムタクソノミーの項目', 'model' => CustomTerm::class],
+        'statuses'        => ['label' => '投稿ステータスの定義', 'model' => Status::class],
+        'types'           => ['label' => '投稿タイプの定義', 'model' => Type::class],
+        'taxonomies'      => ['label' => 'タクソノミーの定義', 'model' => Taxonomy::class],
+    ];
+
     protected const LABELS = [
         'affiliate_programs'                  => 'アフィリエイトのプログラム',
         'ai_batch_items'                      => 'AIの一括処理の対象',
@@ -265,15 +294,25 @@ class DatabaseTables
      */
     public static function label(string $table): ?string
     {
-        return WordPressRecordController::definitions()[$table]['label'] ?? self::LABELS[$table] ?? null;
+        return self::WORDPRESS[$table]['label'] ?? self::LABELS[$table] ?? null;
     }
 
     /**
-     * 取り込んだ WordPress のデータの11テーブルか（一覧・詳細は、その画面を使う）
+     * 取り込んだ WordPress のデータの11テーブルか（列の説明は WordPressColumns）
      */
     public static function isWordPress(string $table): bool
     {
-        return isset(WordPressRecordController::definitions()[$table]);
+        return isset(self::WORDPRESS[$table]);
+    }
+
+    /**
+     * 取り込んだ WordPress のデータの11テーブル（テーブル名 => 日本語名・モデル）。XServer情報の DB（BlogOS）の表で使う（D-71-07）
+     *
+     * @return array<string, array{label: string, model: class-string<WordPressRecord>}>
+     */
+    public static function wordpress(): array
+    {
+        return self::WORDPRESS;
     }
 
     /**
@@ -457,7 +496,7 @@ class DatabaseTables
     /**
      * 一覧の画面の URL（BlogOS の DB のテーブルの一覧）。
      * 取り込んだ WordPress のデータの11テーブルも、こちらの画面にする：BlogOS の DB のテーブルの画面のパネルの中のリンクは、
-     * BlogOS の DB のテーブルの画面の中で移る（取り込んだWordPressのデータの画面へは移らない。D-130-02。WordPress 側の値は WordPress の DB の画面へ。D-138-01）
+     * BlogOS の DB のテーブルの画面の中で移る（D-130-02。WordPress 側の値は WordPress の DB の画面へ。D-138-01）
      */
     public static function listUrl(string $table, array $query = []): string
     {

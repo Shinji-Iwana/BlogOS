@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\WordPress\WordPressRecordController;
 use App\Services\ServerStatusService;
 
 /**
@@ -52,13 +51,13 @@ class ServerStatusController extends Controller
 
     /**
      * DB（BlogOS）のうち、取り込んだ WordPress のデータのテーブル（テーブル名 => 名前・WordPress側で削除済みの件数）。
-     * 取り込んだ WordPress のデータの画面と同じ形で出す。件数は、この画面の件数と同じく全ブログの分（D-71-07）
+     * 件数は全ブログの分（D-71-07）
      *
      * @return array<string, array{label: string, deleted: int}>
      */
     protected function wordpressTables(): array
     {
-        return collect(WordPressRecordController::definitions())->map(fn (array $definition) => [
+        return collect(\App\Support\DatabaseTables::wordpress())->map(fn (array $definition) => [
             'label'   => $definition['label'],
             'deleted' => $definition['model']::whereNotNull('wordpress_deleted_at')->count(),
         ])->all();

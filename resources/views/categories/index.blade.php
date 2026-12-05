@@ -16,7 +16,7 @@
     <h1>カテゴリ</h1>
 
     {{-- 子カテゴリ案（確認待ちの子カテゴリの案。D-149-02）。カテゴリの立ち上げのリンクは外した（D-151-01） --}}
-    <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案</a></p>
+    <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案一覧</a></p>
 
     @php $categoryCreateFailed = old('_form') === 'category-create' && $errors->any(); @endphp
     {{-- 新規のポップアップの誤りは、ポップアップの中に出す（D-128-03 と同じ） --}}

@@ -129,8 +129,6 @@ class BlogOsDbTest extends TestCase
             ->assertDontSee('全ての行');
         $this->get(route('database.blogos-db.index', ['table' => 'blog_settings']))->assertOk()
             ->assertDontSee('全てのブログの行');
-        $this->get(route('wordpress.records.index', ['table' => 'posts']))->assertOk()
-            ->assertSee('選択中のブログ（Example Blog）の行を出します（WordPress側で削除済みの行も含みます）。');
 
         // 変更履歴のパネル（履歴のテーブルは、関連のパネルには出さない）
         $this->get(route('database.blogos-db.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()
@@ -346,9 +344,6 @@ class BlogOsDbTest extends TestCase
             ->assertSee('（読める形：https://blog.example.test/データ.html）', false)
             // 読める形に戻しても同じ値には出さない
             ->assertDontSee('（読める形：publish）', false);
-        $this->get(route('wordpress.records.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
-            ->assertSee('（読める形：データ）', false)
-            ->assertSee('（読める形：https://blog.example.test/データ.html）', false);
     }
 
     /**

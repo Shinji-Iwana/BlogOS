@@ -8,12 +8,11 @@ use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\TopicSuggestion;
-use App\Repositories\ArticleRepository;
 use App\Repositories\TermRepository;
 use App\Services\Push\PushException;
 use App\Services\Push\TermPushService;
 use App\Services\Terms\CategoryTreeService;
-use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\CategoryArticleList;
 use App\Support\ListSettings\Definitions\CategoryList;
 use App\Support\ListSettings\ListTable;
 use App\Support\Slug;
@@ -33,7 +32,6 @@ class CategoryController extends Controller
         protected CategoryTreeService $tree,
         protected TermPushService $pushService,
         protected TermRepository $terms,
-        protected ArticleRepository $articles,
     ) {
     }
 
@@ -56,7 +54,7 @@ class CategoryController extends Controller
     /**
      * カテゴリの詳細（以前は /terms/categories/{id}/edit。タグ・メディアと同じ画面だったものを切り分けた。D-143-01）
      */
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
         $blog = $this->selectedBlog();
         $record = $this->findCategory($id);
@@ -70,15 +68,16 @@ class CategoryController extends Controller
             'linkedPostCount' => $this->terms->linkedPostCount($record),
             // スラッグを変えたときに URL が変わる記事（D-53）
             'slugImpact'      => $this->tree->slugImpact($record),
-            // 関連記事：このカテゴリが付いた投稿（一覧の「記事」の数と同じ。WordPress 側で削除されたものは除く。公開日の新しい順。D-145-02）
-            'posts'           => $this->articles->paginate($blog->id, 'posts', ['category_ids' => [$record->id]], ListPage::PER_PAGE),
+            // 関連記事：このカテゴリが付いた投稿（一覧の「記事」の数と同じ。WordPress 側で削除されたものは除く。D-145-02）。
+            // 一覧パネルと同じ部品（「検索条件」・見出しでの並べ替え・ページ送り・表示項目の設定。D-154-02）
+            'articles'        => new ListTable(app(CategoryArticleList::class)->forCategory($record), $request),
         ]);
     }
 
     /**
      * 新規のポップアップから送る。承認してから WordPress に作る（反映記録に残す）。
      * 誤り・作れなかったときは、入力（_form を含む）を持って戻り、ポップアップを開いたままにして出す（D-128-03 と同じ）。
-     * 子カテゴリ案の「登録」から送ったとき（suggestion_id）は、作った後にその案を「採用」にし、子カテゴリ案の画面に戻る（D-152-01）
+     * 子カテゴリ案詳細の「登録」から送ったとき（suggestion_id）は、作った後にその案を「採用」にし、子カテゴリ案詳細に戻る（D-152-01・D-154-03）
      */
     public function store(Request $request)
     {
@@ -126,7 +125,7 @@ class CategoryController extends Controller
         if ($suggestion !== null) {
             $suggestion->update(['status' => SuggestionStatus::Accepted, 'reviewed_by' => $request->user()?->id, 'reviewed_at' => now()]);
 
-            return redirect()->route('categories.suggestions.index')
+            return redirect()->route('categories.suggestions.show', ['id' => $suggestion->id])
                 ->with('status', "カテゴリ「{$category->name}」を WordPress に作り、子カテゴリの案「{$suggestion->title}」を採用にしました。");
         }
 

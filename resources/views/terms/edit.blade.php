@@ -27,7 +27,7 @@
     <h1>{{ $typeName }}：{{ $label }}</h1>
 
     <p>
-        <a href="{{ route('wordpress.records.show', ['table' => $type, 'id' => $record->id]) }}">DBの値と変更履歴</a>
+        <a href="{{ route('database.blogos-db.show', ['table' => $type, 'id' => $record->id]) }}">DBの値と変更履歴</a>
     </p>
 
     {{-- 編集のポップアップの誤りは、ポップアップの中に出す（D-128-03） --}}

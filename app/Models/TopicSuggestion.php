@@ -34,6 +34,14 @@ class TopicSuggestion extends Model
         return $this->belongsTo(Category::class);
     }
 
+    /**
+     * 登録・見送りにした人
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(TopicSuggestion::class, 'parent_suggestion_id');
