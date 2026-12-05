@@ -33,20 +33,14 @@ class ListPanelTest extends TestCase
      * 「一覧」のパネルに入れた画面（D-141-02・D-142-01・D-146-02）
      */
     private const LIST_PANELS = [
-        'ai/batches/index.blade.php',
-        'ai/generations/index.blade.php',
         'analytics/performance.blade.php',
         'articles/index.blade.php',
         'articles/titles.blade.php',
-        'blogs/index.blade.php',
         'drafts/index.blade.php',
         'images/eyecatches.blade.php',
         'materials/index.blade.php',
         'materials/programs/index.blade.php',
         'push-operations/index.blade.php',
-        // DB確認の一覧（以前の題名は「レコード」。D-146-02）
-        'database/blogos-db/index.blade.php',
-        'database/wordpress-db/index.blade.php',
     ];
 
     /**
@@ -54,6 +48,21 @@ class ListPanelTest extends TestCase
      */
     private const SETTING_LISTS = [
         'categories/index.blade.php',
+        // DB確認の一覧（D-153-10）
+        'database/blogos-db/index.blade.php',
+        'database/wordpress-db/index.blade.php',
+        // 履歴の画面など（D-153-11）
+        'auth/login-histories/index.blade.php',
+        'wordpress/sync-runs/index.blade.php',
+        'google/fetch-runs.blade.php',
+        'pagespeed/runs.blade.php',
+        'scheduled-tasks/runs.blade.php',
+        'notices/index.blade.php',
+        'ai/generations/index.blade.php',
+        'ai/batches/index.blade.php',
+        'ai/prices/history.blade.php',
+        'blogs/index.blade.php',
+        'blogs/histories.blade.php',
     ];
 
     /**
@@ -111,11 +120,8 @@ class ListPanelTest extends TestCase
         Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
 
         foreach ([
-            route('blogs.index'),
             route('drafts.index'),
             route('push-operations.index'),
-            route('ai.generations.index'),
-            route('ai.batches.index'),
             route('articles.index', ['type' => 'posts']),
             route('articles.index', ['type' => 'pages']),
         ] as $url) {

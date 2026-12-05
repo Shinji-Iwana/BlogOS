@@ -815,6 +815,30 @@ class WordPressDatabaseTables
     }
 
     /**
+     * 行の名前に使う列（TEXT_COLUMNS のうち、テーブルにある最初の列。なければ null）。一覧の表示項目の設定の「名前の項目」（D-153-04）
+     */
+    public function nameColumn(string $schema, string $table): ?string
+    {
+        $columns = array_column($this->columns($schema, $table), 'name');
+        foreach (self::TEXT_COLUMNS as $column) {
+            if (in_array($column, $columns, true)) {
+                return $column;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 行によって値を隠す列（ユーザーのメタ情報・サイトの設定・AIOSEO のキャッシュ。secret() で行の値から決める）か。
+     * 一覧の表示項目の設定では、行ごとに隠せないため、項目に選べなくする（D-153）
+     */
+    public function rowSecret(string $schema, string $table, string $column): bool
+    {
+        return in_array([$this->coreName($schema, $table), $column], [['usermeta', 'meta_value'], ['options', 'option_value'], ['aioseo_cache', 'value']], true);
+    }
+
+    /**
      * BlogOS に取り込んだ同じデータ（投稿・固定ページ・メディア・カテゴリ・タグ・投稿者）へのリンク（なければ null）
      *
      * @return array{text: string, url: string}|null

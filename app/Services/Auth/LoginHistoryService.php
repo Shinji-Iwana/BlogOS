@@ -4,7 +4,6 @@ namespace App\Services\Auth;
 
 use App\Enums\LoginEvent;
 use App\Repositories\LoginHistoryRepository;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 
 /**
@@ -46,14 +45,6 @@ class LoginHistoryService
     public function latest(): ?\App\Models\LoginHistory
     {
         return $this->loginHistoryRepository->latest();
-    }
-
-    /**
-     * 確認画面用に、新しい順で、ページに分けて取得する。
-     */
-    public function paginateLatest(int $perPage): LengthAwarePaginator
-    {
-        return $this->loginHistoryRepository->paginateLatest($perPage);
     }
 
     protected function record(LoginEvent $event, Request $request, ?int $userId): void

@@ -61,14 +61,6 @@ class AiBatchRepository
     }
 
     /**
-     * @return LengthAwarePaginator（1ページ50件。D-98-01）
-     */
-    public function listForBlog(int $blogId): LengthAwarePaginator
-    {
-        return AiBatch::with('requester:id,name')->where('blog_id', $blogId)->orderByDesc('id')->paginate(ListPage::PER_PAGE)->withQueryString();
-    }
-
-    /**
      * 状態ごとの記事の数と、費用の目安の合計
      *
      * @return array{counts: array<string, int>, cost: float}

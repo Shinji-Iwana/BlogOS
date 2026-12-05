@@ -179,8 +179,8 @@ class SyncScreensTest extends TestCase
 
         $this->actingAs($this->user)->get(route('wordpress.records.tables'))->assertOk();
         $runs = $this->actingAs($this->user)->get(route('wordpress.sync-runs.index'))->assertOk()->assertSee('初回取得');
-        // アコーディオンの題名の項目は「 / 」でつなぐ（D-114-01）
-        $this->assertMatchesRegularExpression('~<summary>\s*<strong>#\d+</strong>\s+/ 初回取得\s+/ [^<]+\s+/ \d{4}-~u', $runs->getContent());
+        // 一覧の表（D-153）：対象ごとの結果は、計算した項目の折りたたみ
+        $this->assertStringContainsString('<details class="sync-run"><summary>', $runs->getContent());
 
         $response = $this->actingAs($this->user)->get(route('wordpress.records.index', ['table' => $table]))->assertOk();
 

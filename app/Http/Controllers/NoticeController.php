@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notice;
 use App\Services\Notices\NoticeService;
-use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\NoticeList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 
 /**
@@ -16,10 +18,18 @@ class NoticeController extends Controller
     ) {
     }
 
-    public function index()
+    /**
+     * お知らせの記録の条件パネル・一覧パネルは、表示項目の設定で決める（D-153。NoticeList）。
+     * 確認済みにするチェックは、行ごとの操作の列（右端。③）。確認済みのお知らせには出さない
+     */
+    public function index(Request $request)
     {
+        $list = new ListTable(app(NoticeList::class), $request);
+        $ids = collect($list->rows()->items())->pluck('__id')->all();
+
         return view('notices.index', [
-            'notices'   => $this->notices->paginate(ListPage::PER_PAGE),
+            'list'         => $list,
+            'confirmedIds' => Notice::whereIn('id', $ids)->whereNotNull('confirmed_at')->pluck('id')->map(fn ($id) => (int) $id)->all(),
             'checkedAt' => $this->notices->lastCheckedAt(),
             // ヘッダーの数（確認済みにした後、横の画面のパネルの中から、トップページのヘッダーの数も直すため）
             'openCount' => $this->notices->openCount(),

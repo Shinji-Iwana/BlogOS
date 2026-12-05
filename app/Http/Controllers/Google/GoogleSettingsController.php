@@ -10,6 +10,8 @@ use App\Repositories\GoogleAccountRepository;
 use App\Repositories\GoogleFetchRunRepository;
 use App\Repositories\GoogleMetricRepository;
 use App\Services\Google\GoogleConnectionService;
+use App\Support\ListSettings\Definitions\GoogleFetchRunList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 
 /**
@@ -43,12 +45,15 @@ class GoogleSettingsController extends Controller
     /**
      * Googleとの同期履歴（取得の記録と、保存している行数。メニューの「履歴 → Googleとの同期履歴」。D-63-19）
      */
-    public function runs()
+    /**
+     * 取得の記録の条件パネル・一覧パネルは、表示項目の設定で決める（D-153。GoogleFetchRunList）
+     */
+    public function runs(Request $request)
     {
         $blog = $this->selectedBlog();
 
         return view('google.fetch-runs', [
-            'recentRuns' => $this->runs->paginateForBlog($blog->id, \App\Support\ListPage::PER_PAGE),
+            'list'       => new ListTable(app(GoogleFetchRunList::class), $request),
             // 最後の取得（サービスごとの最新のうち、一番新しいもの）
             'latest'     => $this->runs->latestForBlog($blog->id)->sortByDesc('id')->first(),
             'counts'     => $this->metrics->counts($blog->id),

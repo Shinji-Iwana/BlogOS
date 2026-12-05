@@ -19,30 +19,8 @@
 
     @include('partials.ai-credit-notice')
 
-    {{-- 一覧のパネル（表示件数の行・表・ページ送りをパネルの中に置く。D-142-01。BLOGOS_UI 3-8） --}}
-    <section class="panel">
-    @include('partials.panel-title', ['title' => '一覧'])
-    @include('partials.history-count', ['paginator' => $generations])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>#</th><th>実行モード</th><th>対象</th><th>状態</th><th>実行方式・モデル</th><th>日時</th></tr></thead>
-            <tbody>
-                @forelse ($generations as $generation)
-                    <tr>
-                        <td><a href="{{ route('ai.generations.show', ['id' => $generation->id]) }}">{{ $generation->id }}</a></td>
-                        <td>{{ $generation->purpose->label() }}{{ $generation->revision_scope ? '（' . $generation->revision_scope->label() . '）' : '' }}</td>
-                        <td>{{ $generation->draft ? '編集案 #' . $generation->draft->id : (($generation->post ?? $generation->page)?->title_raw ?? '（新規）') }}</td>
-                        <td>{{ $generation->status->label() }}</td>
-                        <td>{{ $generation->execution_method->label() }} / {{ $generation->model ?? '-' }}</td>
-                        <td>{{ \App\Support\DisplayTime::format($generation->created_at) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6">ありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $generations->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => '一覧'])
 
 @endsection

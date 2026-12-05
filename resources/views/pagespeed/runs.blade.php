@@ -18,79 +18,9 @@
 
     @include('partials.history-last', ['label' => '最後の測定', 'at' => $latest?->started_at, 'result' => $latest ? $latest->strategyLabel() . ' / ' . $latest->statusLabel() : null])
 
-    <section class="panel">
-    <h2>測定の記録</h2>
-    @if (! $blog)
-        <p>ブログが選択されていません。</p>
-    @else
-        @include('partials.history-count', ['paginator' => $runs])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead>
-                    <tr>
-                        <th>日時</th>
-                        <th>対象</th>
-                        <th>端末</th>
-                        <th>契機</th>
-                        <th>結果</th>
-                        <th>パフォーマンス</th>
-                        <th>ユーザー補助</th>
-                        <th>おすすめの方法</th>
-                        <th>SEO</th>
-                        <th>LCP @include('partials.tip', ['tip' => 'Largest Contentful Paint：一番大きい要素（見出し・画像など）が出るまでの時間（試しに開いた値）。2.5秒以下が良好です。'])</th>
-                        <th>CLS @include('partials.tip', ['tip' => 'Cumulative Layout Shift：読み込み中に画面がずれる量（試しに開いた値）。0.1以下が良好です。'])</th>
-                        <th>TBT @include('partials.tip', ['tip' => 'Total Blocking Time：読み込み中に操作できない時間の合計（試しに開いた値）。200ミリ秒以下が良好です。'])</th>
-                        <th>実際の利用者 @include('partials.tip', ['tip' => 'Chrome の利用者の記録による、この記事の判定（LCP・INP・CLS）。アクセスが少ない記事にはありません。'])</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($runs as $run)
-                        <tr>
-                            <td style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($run->started_at) }}</td>
-                            <td>
-                                {{ $run->targetLabel() }}
-                                <br><a href="{{ $run->url }}" target="_blank" rel="noopener noreferrer" class="text-muted">{{ \Illuminate\Support\Str::limit($run->url, 80) }}</a>
-                            </td>
-                            <td style="white-space:nowrap;">{{ $run->strategyLabel() }}</td>
-                            <td style="white-space:nowrap;">{{ $run->triggerLabel() }}</td>
-                            <td style="white-space:nowrap;">{{ $run->statusLabel() }}</td>
-                            <td>{{ $run->performance_score }}</td>
-                            <td>{{ $run->accessibility_score }}</td>
-                            <td>{{ $run->best_practices_score }}</td>
-                            <td>{{ $run->seo_score }}</td>
-                            <td style="white-space:nowrap;">{{ $run->lcp_ms !== null ? number_format($run->lcp_ms / 1000, 1) . '秒' : '' }}</td>
-                            <td>{{ $run->cls !== null ? number_format($run->cls, 3) : '' }}</td>
-                            <td style="white-space:nowrap;">{{ $run->tbt_ms !== null ? number_format($run->tbt_ms) . 'ms' : '' }}</td>
-                            <td style="white-space:nowrap;">{{ $run->field_category ? (\App\Models\PageSpeedRun::FIELD_CATEGORIES[$run->field_category] ?? $run->field_category) : '' }}</td>
-                        </tr>
-                        @if ($run->error || $run->failed_audits)
-                            <tr>
-                                <td></td>
-                                <td colspan="12">
-                                    @if ($run->error)
-                                        <span class="text-error">{{ $run->error }}</span>
-                                    @endif
-                                    @if ($run->failed_audits)
-                                        <details>
-                                            <summary>合格しなかった項目（{{ count($run->failed_audits) }}件）</summary>
-                                            <ul>
-                                                @foreach ($run->failed_audits as $audit)
-                                                    <li>{{ $audit['title'] }}{{ ! empty($audit['display_value']) ? '（' . $audit['display_value'] . '）' : '' }}</li>
-                                                @endforeach
-                                            </ul>
-                                        </details>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endif
-                    @empty
-                        <tr><td colspan="13">ありません。</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        {{ $runs->links() }}
-    @endif
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.flash')
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => '測定の記録'])
 
 @endsection

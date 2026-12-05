@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Blog;
+use App\Models\SystemSetting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * 一覧の共通の形（D-153-12）：DB のアイコンが一覧の検索条件を引き継ぐこと、一覧パネルの下の変更履歴パネル、表の高さ（15行）。
+ * 表の値がないセルの「-」（D-153-13）。
+ */
+class ListHistoryPanelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Blog $blog;
+
+    /** @var array<string, int> */
+    protected array $ids = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+        $this->blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $other = Blog::create(['home' => 'https://other.example.test', 'display_name' => 'Other Blog']);
+        $this->ids['js'] = DB::table('categories')->insertGetId(['blog_id' => $this->blog->id, 'wordpress_id' => 10, 'name' => 'JavaScript', 'slug' => 'js']);
+        $this->ids['basic'] = DB::table('categories')->insertGetId(['blog_id' => $this->blog->id, 'wordpress_id' => 11, 'name' => '基礎', 'slug' => 'js-basic', 'parent_id' => $this->ids['js']]);
+        $this->ids['php'] = DB::table('categories')->insertGetId(['blog_id' => $this->blog->id, 'wordpress_id' => 12, 'name' => 'PHP', 'slug' => 'php']);
+        $this->ids['other'] = DB::table('categories')->insertGetId(['blog_id' => $other->id, 'wordpress_id' => 10, 'name' => 'JavaScript', 'slug' => 'js']);
+
+        $history = fn (string $category, string $field, string $new, string $at) => DB::table('category_histories')->insertGetId([
+            'blog_id' => $category === 'other' ? $other->id : $this->blog->id, 'category_id' => $this->ids[$category], 'change_set_id' => (string) Str::uuid(),
+            'field' => $field, 'old_value' => null, 'new_value' => $new, 'source' => 'wp_sync', 'changed_at' => Carbon::parse($at),
+        ]);
+        $this->ids['h-js'] = $history('js', 'name', 'JavaScript', '2026-12-01 01:00:00');
+        $this->ids['h-basic'] = $history('basic', 'slug', 'js-basic', '2026-12-03 01:00:00');
+        $this->ids['h-php'] = $history('php', 'name', 'PHP', '2026-12-02 01:00:00');
+        $this->ids['h-other'] = $history('other', 'name', 'JavaScript', '2026-12-04 01:00:00');
+    }
+
+    /**
+     * 変更履歴パネル：一覧パネルの下に出し、一覧の検索条件に合う行の履歴だけを、更新日時の新しい順に出す。「検索条件」の表は一覧と同じ。
+     * アイコンは DB と設定（歯車）の2つだけ。外せない項目は ID と更新日時
+     */
+    public function test_history_panel_follows_list_conditions(): void
+    {
+        $response = $this->get(route('categories.index', ['f' => ['base.name' => 'a']]))->assertOk();
+        $html = $response->getContent();
+
+        $list = $response->viewData('list');
+        $history = $list->history();
+        $this->assertNotNull($history);
+        // 「JavaScript」「PHP」…「a」を含むのは JavaScript だけ（ほかのブログの行は出さない）
+        $this->assertSame([$this->ids['h-js']], collect($history->rows()->items())->pluck('__id')->all());
+        $this->assertSame(['base.id', 'base.changed_at'], array_map(fn ($item) => $item->key, $history->fixedItems()));
+        $this->assertSame(['ID', '更新日時'], array_slice(array_column($history->columns(), 'heading'), 0, 2));
+        $this->assertSame($list->conditions(), $history->conditions());
+
+        // 一覧パネルの後ろに、変更履歴パネル（題名・検索条件・アイコンは DB → 設定だけ）
+        $this->assertMatchesRegularExpression('#id="list-categories-panel".*id="list-categories-histories-panel"#s', $html);
+        preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?</section>#s', $html, $panel);
+        $this->assertStringContainsString('<span class="panel-title-text">変更履歴</span>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-conditions-title">検索条件</p>', $panel[0]);
+        $this->assertStringContainsString('「a」を含む', $panel[0]);
+        $this->assertStringNotContainsString('data-modal-mode="create"', $panel[0]);
+        $this->assertSame(2, preg_match_all('#class="btn-secondary panel-icon-button#', $panel[0]));
+        $this->assertStringContainsString('data-modal-open="list-categories-histories-settings"', $panel[0]);
+        // 設定のポップアップは「カテゴリの変更履歴一覧表示項目」で、検索可の列を出さない
+        preg_match('#<div id="list-categories-histories-settings".*?</form>#s', $html, $modal);
+        $this->assertStringContainsString('カテゴリの変更履歴一覧表示項目', $modal[0]);
+        $this->assertStringNotContainsString('<th>検索可</th>', $modal[0]);
+
+        // 条件なし：選択中のブログの3件を、更新日時の新しい順に
+        $all = $this->get(route('categories.index'))->viewData('list')->history();
+        $this->assertSame([$this->ids['h-basic'], $this->ids['h-php'], $this->ids['h-js']], collect($all->rows()->items())->pluck('__id')->all());
+    }
+
+    /**
+     * DB のアイコン：一覧の検索条件を引き継いで、DB確認の一覧を開く（一覧パネルはカテゴリの、変更履歴パネルはカテゴリの変更履歴の一覧）
+     */
+    public function test_db_icons_carry_list_conditions(): void
+    {
+        $html = $this->get(route('categories.index', ['f' => ['base.name' => 'a']]))->assertOk()->getContent();
+
+        preg_match('#<section class="panel list-panel" id="list-categories-panel">.*?<a href="([^"]+)" class="btn-secondary panel-icon-button panel-icon-link"#s', $html, $listLink);
+        preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?<a href="([^"]+)" class="btn-secondary panel-icon-button panel-icon-link"#s', $html, $historyLink);
+
+        // 一覧パネル → BlogOS の DB のカテゴリの一覧（JavaScript だけ。検索条件の表に、引き継いだ条件）
+        $response = $this->get(html_entity_decode($listLink[1]))->assertOk();
+        $this->assertSame([$this->ids['js']], collect($response->viewData('list')->rows()->items())->pluck('__id')->all());
+        $this->assertSame('カテゴリ一覧の検索条件に合う行', $response->viewData('list')->conditions()['対象']);
+        $this->assertSame('「a」を含む', $response->viewData('list')->conditions()['名前'] ?? null);
+
+        // 変更履歴パネル → BlogOS の DB のカテゴリの変更履歴の一覧（JavaScript の履歴だけ）
+        $response = $this->get(html_entity_decode($historyLink[1]))->assertOk();
+        $this->assertStringContainsString('/database/blogos-db/category_histories?', html_entity_decode($historyLink[1]));
+        $this->assertSame([$this->ids['h-js']], collect($response->viewData('list')->rows()->items())->pluck('__id')->all());
+        $this->assertSame('カテゴリ一覧の検索条件に合う行の変更履歴', $response->viewData('list')->conditions()['対象']);
+        // 開いた先で条件パネルの「検索」をしても、引き継いだ条件は残る
+        $this->assertArrayHasKey('src', $response->viewData('list')->keptQuery());
+        $this->assertArrayHasKey('src_q[f][base.name]', $response->viewData('list')->keptQuery());
+
+        // DB確認の一覧（カテゴリ）にも変更履歴パネルを出し、その DB のアイコンも条件を引き継ぐ（入れ子）
+        $dbList = $this->get(html_entity_decode($listLink[1]))->viewData('list');
+        $this->assertSame([$this->ids['h-js']], collect($dbList->history()->rows()->items())->pluck('__id')->all());
+        $nested = $dbList->history()->withSource(route('database.blogos-db.index', ['table' => 'category_histories']));
+        $this->assertSame([$this->ids['h-js']], collect($this->get($nested)->assertOk()->viewData('list')->rows()->items())->pluck('__id')->all());
+
+        // 知らない一覧・つながらないテーブルの src は使わない
+        foreach (['nothing', 'login-histories'] as $src) {
+            $other = $this->get(route('database.blogos-db.index', ['table' => 'categories', 'src' => $src, 'src_q' => ['f' => ['base.name' => 'a']]]))->assertOk()->viewData('list');
+            $this->assertSame(3, $other->rows()->total());
+            $this->assertArrayNotHasKey('対象', $other->conditions());
+        }
+    }
+
+    /**
+     * 変更履歴の表示項目の設定：外せない ID・更新日時は一番上に残し、検索可は付けない。設定は元の一覧ごと（list_columns.categories.histories）
+     */
+    public function test_history_settings_keep_fixed_items_and_save_per_list(): void
+    {
+        $this->put(route('list-settings.update', ['key' => 'categories.histories']), [
+            'settings' => json_encode([['key' => 'base.field', 'label' => '列', 'search' => true], ['key' => 'base.changed_at', 'label' => null]]),
+        ])->assertRedirect();
+
+        $saved = json_decode(SystemSetting::value('list_columns.categories.histories'), true);
+        $this->assertSame(['base.id', 'base.changed_at', 'base.field'], array_column($saved, 'key'));
+        $this->assertSame([false, false, false], array_column($saved, 'search'));
+
+        $this->put(route('list-settings.update', ['key' => 'database.blogos-db.categories.histories']), ['settings' => json_encode([])])->assertRedirect();
+        $this->assertNotNull(SystemSetting::value('list_columns.database.blogos-db.categories.histories'));
+        // 変更履歴のテーブルのない一覧の .histories は、ない
+        $this->put(route('list-settings.update', ['key' => 'login-histories.histories']), ['settings' => json_encode([])])->assertNotFound();
+    }
+
+    /**
+     * 変更履歴のテーブルのない一覧（履歴・記録そのものの一覧など）は、変更履歴パネルを出さない
+     */
+    public function test_lists_without_history_table_have_no_history_panel(): void
+    {
+        $html = $this->get(route('database.blogos-db.index', ['table' => 'category_histories']))->assertOk()->getContent();
+        $this->assertStringNotContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertNull($this->get(route('login.histories.index'))->viewData('list')->history());
+    }
+
+    /**
+     * 表の高さは15行（それより多い分は表の中でスクロール）。表の値がないセルは、薄い「-」（CSS と blogos.js。D-153-13）
+     */
+    public function test_table_height_and_empty_cells(): void
+    {
+        $js = file_get_contents(public_path('js/list-settings.js'));
+        $this->assertStringContainsString('const ROWS = 15;', $js);
+        $this->assertStringNotContainsString('> 20', $js);
+
+        $css = file_get_contents(public_path('css/blogos.css'));
+        $this->assertMatchesRegularExpression("#td:empty::after,\s*td\.cell-empty::after \{\s*content: '-';#", $css);
+        $this->assertStringContainsString('cell-empty', file_get_contents(public_path('js/blogos.js')));
+        $this->assertStringContainsString('td.cell-empty::after', file_get_contents(public_path('themes/ironman/css/components/table.css')));
+
+        // 一覧の値がないセルは、中を空にして出す（CSS の :empty が「-」を出す）。親カテゴリのない行
+        $html = $this->get(route('categories.index'))->getContent();
+        $this->assertMatchesRegularExpression('#<td data-label="親カテゴリ"></td>#u', $html);
+    }
+}

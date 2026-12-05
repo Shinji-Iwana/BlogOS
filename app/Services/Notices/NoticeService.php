@@ -7,7 +7,6 @@ use App\Models\SystemSetting;
 use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiCreditService;
 use App\Services\Dashboard\DashboardDataService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -228,14 +227,6 @@ class NoticeService
     public function open(int $limit = 5): Collection
     {
         return Notice::open()->latest('occurred_at')->latest('id')->limit($limit)->get();
-    }
-
-    /**
-     * お知らせの画面の一覧（新しい順。ページに分ける）
-     */
-    public function paginate(int $perPage): LengthAwarePaginator
-    {
-        return Notice::with('confirmer:id,name')->latest('occurred_at')->latest('id')->paginate($perPage);
     }
 
     /**

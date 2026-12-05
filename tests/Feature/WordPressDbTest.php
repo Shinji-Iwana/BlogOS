@@ -115,14 +115,16 @@ class WordPressDbTest extends TestCase
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']))->assertOk()
             // 見出しの左に、WordPress の DB の画面のアイコン（ツールチップなし。D-135-01）
             ->assertSeeInOrder(['<h1><span class="page-title-icon" data-db-title-icon="wordpress" aria-hidden="true">', '</svg></span>投稿・固定ページ・メディアなど（wp_posts）</h1>'], false)
-            ->assertSee('<th>post_title</th>', false)
-            ->assertDontSee('<th>post_content</th>', false)
+            // 条件パネル・一覧パネルは、表示項目の設定の形（D-153）。見出しは列名のまま、本文（longtext）は最初の設定に入れない
+            ->assertSee('>post_title</a></th>', false)
+            ->assertDontSee('>post_content</a></th>', false)
             ->assertSeeInOrder(['>' . ($postId + 1) . '</a>', '>' . $postId . '</a>'], false)
             // 上のリンクは「XServer情報へ」だけ。DB は、その下の黄色の注意に出す（D-129-01・D-129-03）
             ->assertSee('<p><a href="' . route('server.index') . '">XServer情報へ</a></p>', false)
             ->assertSee('<p class="text-warn">DB：' . $s . '（WordPress の DB。読むだけで、書き換えません）</p>', false)
             ->assertDontSee('XServer情報に戻る');
-        $this->assertSame(2, $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'q' => 'はじめて']))->viewData('records')->total());
+        // 以前の文字の絞り込みの列は、検索可（「含む」）
+        $this->assertSame(2, $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'f' => ['base.post_title' => 'はじめて']]))->viewData('list')->rows()->total());
 
         // 詳細：つながる先の「（リンク）」・BlogOS に取り込んだデータ・関連（メタ情報・リビジョン）
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_posts', 'id' => $postId]))->assertOk()
@@ -145,17 +147,16 @@ class WordPressDbTest extends TestCase
 
         // 関連の件数から開く一覧は、その行に絞る
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'column' => 'post_parent', 'value' => $postId]))->assertOk()
-            // 一覧のパネル（以前は「レコード」。D-146-02）の一番上の「絞り込み条件」の表に出す（D-146-01）
-            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '<span class="panel-title-text">一覧</span>', '<p>絞り込み条件</p>', '<tr><th>post_parent</th><td>' . $postId . '（はじめての記事）</td><td class="filter-clear"><form method="GET" action="' . route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']) . '"><button type="submit" class="btn-secondary">解除</button></form></td></tr>', '<p>表示件数：'], false)
-            // 条件ごとの「解除」にした（以前の「絞り込みを解除する」のリンクはない。D-147-01）
-            ->assertDontSee('絞り込みを解除する')
+            // 一覧のパネルの一番上の「検索条件」の表に、いつもの条件として出す（D-153-06）。条件パネルの「検索」でも残す
+            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '<span class="panel-title-text">一覧</span>', '<p class="list-conditions-title">検索条件</p>', '<tr><th>post_parent</th><td>' . $postId . '（はじめての記事）</td></tr>', '<p class="list-count">全1件</p>'], false)
+            ->assertSee('<input type="hidden" name="column" value="post_parent">', false)
             ->assertDontSee('<h2>レコード</h2>', false);
         // 文字で絞り込んだとき
-        $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'q' => 'はじめて']))->assertOk()
-            ->assertSee('<td>はじめて</td>', false);
+        $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'f' => ['base.post_title' => 'はじめて']]))->assertOk()
+            ->assertSee('<tr><th>post_title</th><td>「はじめて」を含む</td></tr>', false);
         // 条件のない一覧は、「絞り込み条件」を出さない
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']))->assertOk()
-            ->assertDontSee('<p>絞り込み条件</p>', false);
+            ->assertDontSee('list-conditions-title', false);
 
         // 秘密の値は出さない（パスワードのハッシュ・セッション・API キーらしい設定）
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_users', 'id' => $userId]))->assertOk()
@@ -164,8 +165,8 @@ class WordPressDbTest extends TestCase
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_usermeta', 'id' => $meta('nickname')]))->assertOk()->assertSee('かんりにん');
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_usermeta', 'id' => $meta('session_tokens')]))->assertOk()
             ->assertSee('****（ログイン中のセッションを保存）')->assertDontSee('session-secret');
-        $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_options', 'q' => 'api_key']))->assertOk()
-            ->assertSee('some_plugin_api_key');
+        $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_options', 'f' => ['base.option_name' => 'api_key']]))->assertOk()
+            ->assertSee('some_plugin_api_key')->assertDontSee('secret-api-key');
         $this->get(route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_options', 'id' => DB::table("{$s}.wp_options")->where('option_name', 'some_plugin_api_key')->value('option_id')]))->assertOk()
             ->assertSee('****（API キーなどの秘密の値かもしれないため、表示しません）')->assertDontSee('secret-api-key');
 
@@ -181,5 +182,52 @@ class WordPressDbTest extends TestCase
         // 読むだけで、WordPress の DB を変えない
         $this->assertSame(2, DB::table("{$s}.wp_posts")->count());
         $this->assertSame('$P$hashed-password', DB::table("{$s}.wp_users")->value('user_pass'));
+    }
+    /**
+     * 表示項目の設定（D-153-08 の ⑥）：つながりの定義（RELATIONS）から1対1・1対多のテーブルを選べる。秘密の値の列・行によって隠す列は選べない
+     */
+    public function test_list_settings_with_relations(): void
+    {
+        $s = $this->schema;
+        $this->actingAs(User::factory()->create());
+        $userId = DB::table("{$s}.wp_users")->insertGetId(['user_login' => 'admin', 'user_pass' => '$P$hashed-password', 'display_name' => '管理人']);
+        DB::table("{$s}.wp_usermeta")->insert(['user_id' => $userId, 'meta_key' => 'session_tokens', 'meta_value' => 'session-secret']);
+        $postId = DB::table("{$s}.wp_posts")->insertGetId(['post_author' => $userId, 'post_title' => 'はじめての記事', 'post_content' => '<p>本文</p>', 'post_password' => 'yomu-pass', 'post_status' => 'publish', 'post_type' => 'post', 'post_parent' => 0]);
+        DB::table("{$s}.wp_postmeta")->insert([['post_id' => $postId, 'meta_key' => '_edit_lock', 'meta_value' => '1'], ['post_id' => $postId, 'meta_key' => '_edit_last', 'meta_value' => '1']]);
+        $url = route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']);
+
+        $html = $this->get($url)->assertOk()->getContent();
+        $this->assertStringContainsString('<span class="modal-title-text">投稿・固定ページ・メディアなど（wp_posts）一覧表示項目</span>', $html);
+        preg_match('#<script type="application/json" data-ls-data>(.*?)</script>#s', $html, $json);
+        $data = json_decode($json[1], true);
+        $sources = array_column($data['sources'], 'label', 'key');
+        $items = array_column($data['items'], 'key');
+        // 1対1（post_author → ユーザー）・1対多（メタ情報）
+        $this->assertArrayHasKey('post_author', $sources);
+        $this->assertArrayHasKey('wp_postmeta@post_id', $sources);
+        $this->assertContains('post_author.display_name', $items);
+        $this->assertContains('wp_postmeta@post_id.count', $items);
+        // 秘密の値の列は選べない
+        $this->assertNotContains('base.post_password', $items);
+        $this->assertNotContains('post_author.user_pass', $items);
+
+        // 保存すると、ユーザーの名前（詳細へのリンク）とメタ情報の数を出す
+        $this->from($url)->put(route('list-settings.update', ['key' => "database.wordpress-db.{$s}.wp_posts"]), ['settings' => json_encode([
+            ['key' => 'base.ID'], ['key' => 'base.post_title'], ['key' => 'post_author.display_name', 'label' => '書いた人', 'search' => true], ['key' => 'wp_postmeta@post_id.count'],
+        ])])->assertRedirect($url);
+        $this->get($url)->assertOk()
+            ->assertSee('<a href="' . route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_users', 'id' => $userId]) . '">管理人</a>', false)
+            ->assertSee('<td data-label="投稿のメタ情報の数" class="cell-num">2</td>', false)
+            ->assertDontSee('yomu-pass');
+        // 選択のポップアップで絞る
+        $this->assertSame(1, $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'f' => ['post_author.display_name' => [(string) $userId]]]))->viewData('list')->rows()->total());
+
+        // ユーザーのメタ情報の値（行によって隠す列）は選べない
+        $html = $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_usermeta']))->assertOk()->assertDontSee('session-secret')->getContent();
+        preg_match('#<script type="application/json" data-ls-data>(.*?)</script>#s', $html, $json);
+        $this->assertNotContains('base.meta_value', array_column(json_decode($json[1], true)['items'], 'key'));
+
+        // 知らない DB・テーブルの設定は保存しない
+        $this->put(route('list-settings.update', ['key' => 'database.wordpress-db.mysql.user']), ['settings' => '[]'])->assertNotFound();
     }
 }

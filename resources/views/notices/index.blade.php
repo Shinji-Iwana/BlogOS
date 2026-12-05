@@ -18,64 +18,9 @@
 
     @include('partials.flash')
 
-    <section class="panel">
-    <h2>お知らせの記録</h2>
-    @include('partials.history-count', ['paginator' => $notices])
-
-    <form method="POST" action="{{ route('notices.confirm') }}" class="notice-form">
-        @csrf
-        <div style="overflow-x:auto;">
-            <table class="data notice-list">
-                <thead>
-                    <tr>
-                        <th><input type="checkbox" class="notice-check-all" aria-label="このページのお知らせを全て選ぶ" title="このページのお知らせを全て選ぶ"></th>
-                        <th>お知らせ日</th>
-                        <th>メッセージ</th>
-                        <th>状態</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($notices as $notice)
-                        {{-- 行の色：要対応は薄い赤、注意は薄い黄（品質評価の画面などと同じ行の色。D-74-08） --}}
-                        <tr class="{{ $notice->level === 'error' ? 'row-danger' : 'row-attention' }}" title="{{ $notice->level === 'error' ? '要対応' : '注意' }}">
-                            <td>
-                                @unless ($notice->isConfirmed())
-                                    <input type="checkbox" name="ids[]" value="{{ $notice->id }}" aria-label="確認済みにする">
-                                @endunless
-                            </td>
-                            <td style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($notice->occurred_at) }}</td>
-                            <td>
-                                {{-- メッセージで1行、確認する画面へのリンクで1行 --}}
-                                {{ $notice->message }}
-                                @if ($notice->url)
-                                    <br><a href="{{ $notice->url }}">{{ $notice->link_label ?? '確認する' }}</a>
-                                @endif
-                            </td>
-                            <td style="white-space:nowrap;">
-                                @if ($notice->isConfirmed())
-                                    確認済み
-                                    <br><span class="text-muted">{{ \App\Support\DisplayTime::format($notice->confirmed_at) }}{{ $notice->confirmer ? '（' . $notice->confirmer->name . '）' : '' }}</span>
-                                @else
-                                    <strong>未確認</strong>
-                                @endif
-                                @if ($notice->changed_at)
-                                    <br><span class="notice-tag">変動</span> <span class="text-muted">{{ \App\Support\DisplayTime::format($notice->changed_at) }}</span>
-                                @endif
-                                @if ($notice->resolved_at)
-                                    <br><span class="notice-tag">解消</span> <span class="text-muted">{{ \App\Support\DisplayTime::format($notice->resolved_at) }}</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4">お知らせはありません。</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <p class="notice-actions"><button type="submit">@include('partials.button-icon', ['to' => 'blogos'])確認</button></p>
-    </form>
-    {{ $notices->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => 'お知らせの記録', 'rowActions' => ['heading' => '確認', 'view' => 'notices.partials.confirm-check', 'with' => ['confirmedIds' => $confirmedIds]], 'after' => 'notices.partials.confirm-form'])
 
     <script>
         // ヘッダーのお知らせの数を、数え直した数にする（確認済みにした後に開き直したとき。
@@ -118,7 +63,7 @@
 
         // 見出しのチェックボックスで、このページの未確認のお知らせを全て選ぶ・外す
         document.querySelectorAll('.notice-check-all').forEach((all) => all.addEventListener('change', () => {
-            all.closest('form').querySelectorAll('input[name="ids[]"]').forEach((box) => { box.checked = all.checked; });
+            document.querySelectorAll('input[name="ids[]"][form="notice-confirm-form"]').forEach((box) => { box.checked = all.checked; });
         }));
     </script>
 

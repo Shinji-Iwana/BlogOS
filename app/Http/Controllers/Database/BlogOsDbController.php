@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Database;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\BlogRepository;
 use App\Support\DatabaseTables;
 use App\Support\ListPage;
-use Illuminate\Database\Query\Builder;
+use App\Support\ListSettings\Definitions\BlogosDbList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,101 +19,18 @@ use Illuminate\Support\Facades\DB;
  */
 class BlogOsDbController extends Controller
 {
-    public function __construct(
-        protected BlogRepository $blogRepository
-    ) {
-    }
-
+    /**
+     * 一覧：条件パネル・一覧パネルは、表示項目の設定で決める（テーブルごと。D-153。docs/BLOGOS_UI.md 3-9）。
+     * 行の絞り方（選択中のブログ・関連のパネルからの column=value・branch）と並びは、BlogosDbList が決める
+     */
     public function index(Request $request, string $table)
     {
         abort_unless(DatabaseTables::exists($table), 404);
 
-        $key = DatabaseTables::primaryKey($table);
-        $keyword = trim((string) $request->query('q', ''));
-        $searchColumns = DatabaseTables::searchColumns($table);
-
-        // 関連のパネルからの絞り込み（column=value。外部キーの列だけ）。指定したレコードにつながる行を全て出すため、ブログでは絞らない
-        $filterColumn = (string) $request->query('column', '');
-        $filterColumn = array_key_exists($filterColumn, DatabaseTables::foreignKeys($table)) ? $filterColumn : null;
-        $filterValue = $filterColumn !== null ? (string) $request->query('value', '') : null;
-        // 値が空（「条件」パネルの選ぶ欄の「（指定なし）」）なら、絞り込まない（D-148-03）
-        if ($filterValue === '') {
-            $filterColumn = $filterValue = null;
-        }
-
-        // 指定した行と、その子・孫（branch=主キー。親子をたどる列のあるテーブルだけ。カテゴリ一覧で親カテゴリを絞り込んだときの DB のアイコンから開く。D-146-01）
-        $branch = $request->filled('branch') && DatabaseTables::treeColumn($table) !== null ? (string) $request->query('branch') : null;
-        $branchIds = $branch !== null ? DatabaseTables::branchIds($table, $branch) : [];
-        $branch = $branchIds !== [] ? $branch : null;
-
-        $blog = $this->blogRepository->findSelected();
-        $scoped = $filterColumn === null && DatabaseTables::scopedByBlog($table);
-
-        $query = DB::table($table)
-            ->when($scoped, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('blog_id')->when($blog, fn (Builder $query) => $query->orWhere('blog_id', $blog->id))))
-            ->when($filterColumn !== null, fn (Builder $query) => $query->where($filterColumn, $filterValue))
-            ->when($branch !== null, fn (Builder $query) => $query->whereIn($key, $branchIds))
-            ->when($keyword !== '' && $searchColumns !== [], function (Builder $query) use ($searchColumns, $keyword) {
-                $query->where(function (Builder $query) use ($searchColumns, $keyword) {
-                    foreach ($searchColumns as $column) {
-                        $query->orWhere($column, 'like', '%' . addcslashes($keyword, '%_\\') . '%');
-                    }
-                });
-            });
-
-        // カテゴリは、カテゴリ一覧（/categories）と同じ親子の順に並べ、名前の列を深さで字下げする（D-147-02）。ほかのテーブルは主キーの降順（新しい順）
-        $treeColumn = DatabaseTables::treeOrderColumn($table);
-        $depths = [];
-        if ($treeColumn !== null && $key !== null) {
-            [$ordered, $depths] = DatabaseTables::treeOrder($table, $query->orderBy($treeColumn)->orderBy($key)->get());
-            $records = ListPage::of($ordered);
-        } else {
-            $records = $query->when($key !== null, fn (Builder $query) => $query->orderByDesc($key))
-                ->paginate(ListPage::PER_PAGE)
-                ->withQueryString();
-        }
-
-        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。D-146-01。BLOGOS_UI 3-8）。選択中のブログで絞る説明も、ここに出す。
-        // 選択中のブログ以外の条件は、1つずつ「解除」できる（その条件だけを外した一覧の URL。ページは1ページ目に戻す。D-147-01）
-        $without = fn (array $keys) => route('database.blogos-db.index', ['table' => $table] + Arr::except($request->query(), [...$keys, 'page']));
-        $conditions = [];
-        // 選択中のブログで絞ること：項目名はほかの条件と同じく列名（blog_id）、値は「ID（ブログの名前）の行と、どのブログにも属さない行」（D-147-01）
-        if ($scoped) {
-            $conditions['blog_id'] = ($blog ? $blog->id . '（' . $blog->display_name . '）の行と、' : '') . 'どのブログにも属さない行';
-        }
-        if ($filterColumn !== null) {
-            // 値は「ID（名前）」（選択中のブログと同じ形。D-148-05）
-            $conditions[$filterColumn] = ['value' => DatabaseTables::idWithName(DatabaseTables::foreignKeys($table)[$filterColumn], $filterValue), 'clear' => $without(['column', 'value'])];
-        }
-        if ($branch !== null) {
-            $conditions[$key] = ['value' => DatabaseTables::idWithName($table, $branch) . 'と、その子・孫（' . DatabaseTables::treeColumn($table) . ' でたどる）', 'clear' => $without(['branch'])];
-        }
-        if ($keyword !== '' && $searchColumns !== []) {
-            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = ['value' => $keyword, 'clear' => $without(['q'])];
-        }
-
         return view('database.blogos-db.index', [
-            'conditions'    => $conditions,
-            'branch'        => $branch,
-            'table'         => $table,
-            'label'         => DatabaseTables::label($table),
-            'primaryKey'    => $key,
-            'columns'       => DatabaseTables::listColumns($table),
-            'searchColumns' => $searchColumns,
-            'records'       => $records,
-            // 親子の順に並べたとき：兄弟の並びの列（名前の列。ここを字下げする）と、主キー => 深さ（D-147-02）
-            'treeColumn'    => $treeColumn,
-            'depths'        => $depths,
-            // 名前を出す列（値 => {text, url}）と、日本語の名前を出す列（値 => 名前）。D-148-02
-            'names'         => DatabaseTables::listNames($table, $records->items()),
-            'valueLabels'   => DatabaseTables::listValueLabels($table),
-            // 「条件」パネルの、つながる先の行を選ぶ欄（D-148-03・D-148-04）
-            'selectFilter'  => DatabaseTables::selectFilter($table, $blog?->id),
-            'keyword'       => $keyword,
-            'filterColumn'  => $filterColumn,
-            'filterValue'   => $filterValue,
-            'scoped'        => $scoped,
-            'blog'          => $blog,
+            'table' => $table,
+            'label' => DatabaseTables::label($table),
+            'list'  => new ListTable(new BlogosDbList($table), $request),
         ]);
     }
 

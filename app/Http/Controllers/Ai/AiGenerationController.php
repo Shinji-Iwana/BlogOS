@@ -13,6 +13,8 @@ use App\Repositories\AiGenerationRepository;
 use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AiRunService;
+use App\Support\ListSettings\Definitions\AiGenerationList;
+use App\Support\ListSettings\ListTable;
 use App\Support\QualityProfiles;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,13 +39,16 @@ class AiGenerationController extends Controller
     ) {
     }
 
-    public function index()
+    /**
+     * 条件パネル・一覧パネルは、表示項目の設定で決める（D-153。AiGenerationList）
+     */
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
 
         return view('ai.generations.index', [
-            'blog'        => $blog,
-            'generations' => $this->generations->listForBlog($blog->id),
+            'blog' => $blog,
+            'list' => new ListTable(app(AiGenerationList::class), $request),
         ]);
     }
 

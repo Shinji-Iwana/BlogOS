@@ -3,7 +3,7 @@
  *
  * 1. 表示項目のポップアップ（partials/list/settings-modal）：左右の表・→←↑↓・表示ラベル・検索可。「更新」で設定を JSON にして送る
  * 2. 条件パネル（partials/list/filter-panel）：複数選べる選ぶ欄と、選択のポップアップ（partials/list/pick-modal）
- * 3. 一覧の表（partials/list/list-panel）：20行を超える分は、表の中でスクロール（見出しは上に残す）
+ * 3. 一覧の表（partials/list/list-panel）：15行を超える分は、表の中でスクロール（見出しは上に残す。D-153-12）
  *
  * ポップアップを開く・閉じるのは、共通の JavaScript（layouts/header。data-modal-open・data-modal-close）。
  */
@@ -11,8 +11,10 @@
     'use strict';
 
     const SEPARATOR = ' / ';
+    // 一覧の表の高さ（この行数を超える分は、表の中でスクロール）
+    const ROWS = 15;
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    // 外せない項目（ID）の鍵のアイコン
+    // 外せない項目（ID・変更履歴の更新日時）の鍵のアイコン
     const LOCK = '<span class="ls-lock" title="外せない項目" aria-label="外せない項目"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 1.5a5.5 5.5 0 0 0-5.5 5.5v3H5.8A1.8 1.8 0 0 0 4 11.8v9.4A1.8 1.8 0 0 0 5.8 23h12.4a1.8 1.8 0 0 0 1.8-1.8v-9.4a1.8 1.8 0 0 0-1.8-1.8h-.7V7A5.5 5.5 0 0 0 12 1.5Zm-3 5.5a3 3 0 0 1 6 0v3H9Zm3 6.2a2 2 0 0 1 1 3.73V19h-2v-2.07a2 2 0 0 1 1-3.73Z"/></svg></span>';
 
     // ------------------------------------------------------------------
@@ -46,11 +48,15 @@
                 return '<tr data-key="' + esc(s.key) + '"' + (s.key === selectedTarget ? ' class="is-selected"' : '') + '>'
                     + '<td>' + (i.fixed ? LOCK : '') + esc(i.qualified) + '</td><td>' + esc(i.name) + '</td>'
                     + '<td><input type="text" maxlength="50" data-label="' + n + '" value="' + esc(s.label || '') + '" placeholder="' + esc(i.name) + '" aria-label="表示ラベル"></td>'
-                    + '<td class="ls-check"><input type="checkbox" data-search="' + n + '"' + (s.search ? ' checked' : '') + (i.searchable ? '' : ' disabled title="検索に使えない項目"') + ' aria-label="検索可"></td></tr>';
+                    // 条件パネルのない一覧（変更履歴パネル）は、検索可の欄を出さない
+                    + (data.filterable ? '<td class="ls-check"><input type="checkbox" data-search="' + n + '"' + (s.search ? ' checked' : '') + (i.searchable ? '' : ' disabled title="検索に使えない項目"') + ' aria-label="検索可"></td>' : '') + '</tr>';
             }).join('');
             const index = keys.indexOf(selectedTarget);
-            // ID は一番上から動かさない（ほかの項目も、ID より上には動かさない）
-            const top = shown.length && isFixed(shown[0].key) ? 1 : 0;
+            // 外せない項目（ID など）は一番上から動かさない（ほかの項目も、それより上には動かさない）
+            let top = 0;
+            while (top < shown.length && isFixed(shown[top].key)) {
+                top++;
+            }
             btn('add').disabled = selectedSource === null;
             btn('remove').disabled = selectedTarget === null || isFixed(selectedTarget);
             btn('up').disabled = index <= top || isFixed(selectedTarget);
@@ -247,14 +253,14 @@
     };
 
     // ------------------------------------------------------------------
-    // 3. 一覧の表：20行まで。それより多いときは、表の中でスクロール
+    // 3. 一覧の表：15行まで。それより多いときは、表の中でスクロール（D-153-12）
     // ------------------------------------------------------------------
     const fitTables = () => document.querySelectorAll('[data-list-scroll]').forEach((scroll) => {
         scroll.style.maxHeight = '';
         const table = scroll.querySelector('table');
         const trs = table ? table.querySelectorAll('tbody tr') : [];
-        if (trs.length > 20) {
-            scroll.style.maxHeight = Math.ceil(trs[19].getBoundingClientRect().bottom - table.getBoundingClientRect().top + 1) + 'px';
+        if (trs.length > ROWS) {
+            scroll.style.maxHeight = Math.ceil(trs[ROWS - 1].getBoundingClientRect().bottom - table.getBoundingClientRect().top + 1) + 'px';
         }
     });
 

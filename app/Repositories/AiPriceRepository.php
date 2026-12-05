@@ -6,7 +6,6 @@ use App\Enums\AiPriceChangeStatus;
 use App\Models\AiPrice;
 use App\Models\AiPriceChange;
 use App\Models\AiPriceCheck;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -105,16 +104,6 @@ class AiPriceRepository
     public function reject(AiPriceChange $change, ?int $userId): void
     {
         $change->update(['status' => AiPriceChangeStatus::Rejected, 'decided_by' => $userId, 'decided_at' => now()]);
-    }
-
-    /**
-     * 反映・反映しないを決めた変更（新しい順。ページに分ける）
-     *
-     * @return LengthAwarePaginator<int, AiPriceChange>
-     */
-    public function paginateChanges(int $perPage): LengthAwarePaginator
-    {
-        return AiPriceChange::with('decider:id,name')->where('status', '!=', AiPriceChangeStatus::Pending)->latest('id')->paginate($perPage);
     }
 
     /**

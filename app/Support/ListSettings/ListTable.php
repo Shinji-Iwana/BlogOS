@@ -53,11 +53,14 @@ final class ListTable
 
     protected ?LengthAwarePaginator $rows = null;
 
+    protected ?self $history = null;
+
     /** @var array<string, array<int|string, mixed>> 計算した項目の値（項目のキー => 主キー => 値） */
     protected array $loaded = [];
 
     public function __construct(public readonly ListDefinition $definition, protected Request $request)
     {
+        $definition->setRequest($request);
         $this->catalog = $definition->catalog();
         $this->buildSources();
         $this->buildItems();
@@ -130,6 +133,7 @@ final class ListTable
         $base = $this->definition->table();
         $pk = $this->catalog->primaryKey($base);
         $formats = $this->definition->formats();
+        $definedChoices = $this->definition->choices();
         // 同じテーブルを2回以上選べるときは、テーブル名の後ろに「（日本語名）」を付けて見分ける
         $tableCounts = array_count_values(array_filter(array_map(fn (ListSource $source) => $source->table, $this->sources)));
 
@@ -139,7 +143,7 @@ final class ListTable
                     $key = "computed.{$name}";
                     $sql = isset($spec['sql']) ? ($spec['sql'])(self::BASE) : null;
                     $this->items[$key] = new ListItem($key, $source, $name, $spec['name'], "計算した項目.{$spec['name']}", $spec['type'],
-                        array_key_exists('filter', $spec) ? $spec['filter'] : ($sql !== null ? $this->filterFor($spec['type'], []) : null),
+                        array_key_exists('filter', $spec) ? $spec['filter'] : ($sql !== null ? $this->filterFor($spec['type'], $spec['choices'] ?? []) : null),
                         $sql, $spec['choices'] ?? [], true, false, $spec['load'] ?? null, $spec['format'] ?? $formats[$key] ?? null, $spec['name']);
                 }
 
@@ -161,11 +165,11 @@ final class ListTable
             foreach ($this->catalog->columns($table) as $column => $type) {
                 $key = "{$source->key}.{$column}";
                 $columnName = $this->catalog->columnName($table, $column);
-                $choices = $this->catalog->choices($table, $column);
+                $choices = $definedChoices[$key] ?? $this->catalog->choices($table, $column);
                 $filter = $column === $nameColumn && $this->catalog->primaryKey($table) !== null ? 'pick' : $this->filterFor($type, $choices);
                 $this->items[$key] = new ListItem($key, $source, $column, $source->kind === 'base' ? $columnName : "{$source->label}の{$columnName}",
                     "{$display}.{$column}", $type, $filter, $this->wrap("{$source->alias}.{$column}"), $choices,
-                    $this->catalog->nullable($table, $column) || $source->kind !== 'base', $source->kind === 'base' && $column === $pk,
+                    $this->catalog->nullable($table, $column) || $source->kind !== 'base', $source->kind === 'base' && ($column === $pk || in_array($column, $this->definition->fixedColumns(), true)),
                     null, $formats[$key] ?? null, $columnName);
             }
         }
@@ -211,17 +215,21 @@ final class ListTable
     }
 
     /**
-     * 外せない項目（ID。一覧の対象のテーブルの主キー。B・P）
+     * 外せない項目（ID（一覧の対象のテーブルの主キー。B・P）と、定義の fixedColumns。表示項目の一番上に、この順で並べる）
+     *
+     * @return list<ListItem>
      */
-    public function fixedItem(): ?ListItem
+    public function fixedItems(): array
     {
-        foreach ($this->items as $item) {
-            if ($item->fixed) {
-                return $item;
+        $base = $this->definition->table();
+        $fixed = [];
+        foreach ([$this->catalog->primaryKey($base), ...$this->definition->fixedColumns()] as $column) {
+            if ($column !== null && isset($this->items["base.{$column}"]) && $this->items["base.{$column}"]->fixed) {
+                $fixed[] = $this->items["base.{$column}"];
             }
         }
 
-        return null;
+        return $fixed;
     }
 
     // ------------------------------------------------------------------
@@ -278,6 +286,10 @@ final class ListTable
     {
         if ($this->filters !== null) {
             return $this->filters;
+        }
+        // 条件パネルのない一覧（変更履歴パネル）は、検索の条件を持たない
+        if (! $this->definition->filterable()) {
+            return $this->filters = [];
         }
 
         $input = $this->request->query($this->param('f'), []);
@@ -457,6 +469,59 @@ final class ListTable
     }
 
     /**
+     * 検索の条件に合う行の主キーを読むクエリ（並べ替え・ページなし。変更履歴パネルと、条件を引き継いで開く DB確認の一覧で使う）
+     */
+    public function idQuery(): Builder
+    {
+        $filters = $this->filters();
+        $query = $this->baseQuery(array_values(array_unique(array_map(fn ($key) => $this->items[$key]->source->key, array_keys($filters)))));
+        foreach ($filters as $key => $filter) {
+            $this->applyFilter($query, $this->items[$key], $filter);
+        }
+        $pk = $this->catalog->primaryKey($this->definition->table());
+
+        return $query->select(self::BASE . ".{$pk}");
+    }
+
+    /**
+     * 変更履歴パネルの一覧（一覧の対象のテーブルに変更履歴のテーブルがあり、主キーがあるときだけ。D-153-12）
+     */
+    public function history(): ?self
+    {
+        if ($this->definition->history() === null || $this->catalog->primaryKey($this->definition->table()) === null) {
+            return null;
+        }
+
+        return $this->history ??= new self(new Definitions\HistoryList($this->definition, $this), $this->request);
+    }
+
+    /**
+     * 条件を引き継いで、DB確認の一覧を開く URL（DB のアイコン。D-153-12）。
+     * 引数 src（元の一覧のキー）と src_q（元の一覧の検索の条件と、定義が残す引数）を付ける。開く先（BlogosDbList）は、元の一覧の行（変更履歴のテーブルなら、その行の履歴）に絞る。
+     * 変更履歴パネルの一覧は、元の一覧の条件を引き継ぐ
+     */
+    public function withSource(string $url): string
+    {
+        $list = $this->definition instanceof Definitions\HistoryList ? $this->definition->parentList() : $this;
+        $names = [$list->param('f'), ...$list->definition->keepParams()];
+        $query = array_intersect_key($list->request->query(), array_flip($names));
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query(['src' => $list->definition->key(), 'src_q' => $query]);
+    }
+
+    /**
+     * 行の色（行の主キー => class。今のページの行の分）
+     *
+     * @return array<int|string, string>
+     */
+    public function rowClasses(): array
+    {
+        $ids = collect($this->rows()->items())->pluck('__id')->filter(fn ($id) => $id !== null)->values()->all();
+
+        return $ids !== [] ? $this->definition->rowClasses($ids) : [];
+    }
+
+    /**
      * @param  array<string, mixed>  $filter
      */
     protected function applyFilter(Builder $query, ListItem $item, array $filter): void
@@ -528,6 +593,10 @@ final class ListTable
             if ($formatted !== null) {
                 return $formatted instanceof HtmlString ? $formatted : (string) $formatted;
             }
+        }
+        // 計算した項目が作った HTML（例：まとめた結果の折りたたみ）は、そのまま出す
+        if ($value instanceof HtmlString) {
+            return $value;
         }
         if ($value === null || $value === '') {
             return '';
@@ -679,11 +748,19 @@ final class ListTable
     public function keptQuery(): array
     {
         $keep = [$this->param('sort'), $this->param('dir'), ...$this->definition->keepParams()];
-        $query = [];
+        $kept = [];
         foreach ($this->request->query() as $name => $value) {
             // 1つの画面のもう1つの一覧の条件も残す（②）
-            if ((in_array($name, $keep, true) || (! str_starts_with((string) $name, $this->definition->prefix()) && $this->definition->prefix() !== '')) && is_scalar($value)) {
-                $query[$name] = (string) $value;
+            if (in_array($name, $keep, true) || (! str_starts_with((string) $name, $this->definition->prefix()) && $this->definition->prefix() !== '')) {
+                $kept[$name] = $value;
+            }
+        }
+        // 配列の引数（引き継いだ条件の src_q など）は、hidden の欄の名前（a[b][c]）に開く
+        $query = [];
+        foreach (explode('&', http_build_query($kept)) as $pair) {
+            if ($pair !== '') {
+                [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+                $query[urldecode($name)] = urldecode($value);
             }
         }
 
@@ -713,7 +790,8 @@ final class ListTable
                 'fixed'      => $item->fixed,
                 'searchable' => $item->searchable(),
             ], $this->items)),
-            'settings' => $this->settings(),
+            'settings'   => $this->settings(),
+            'filterable' => $this->definition->filterable(),
         ];
     }
 

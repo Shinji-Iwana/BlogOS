@@ -104,17 +104,18 @@ class ScheduledTaskTest extends TestCase
         $this->get(route('home'))->assertOk();
         $this->get(route('notices.index'))->assertSee('<a href="' . route('scheduled-tasks.runs') . '">定期実行履歴</a>', false);
 
-        // 定期実行履歴（メニューの「履歴 → 定期実行履歴」）：定期実行ごとにしぼり込める
+        // 定期実行履歴（メニューの「履歴 → 定期実行履歴」）：定期実行ごとにしぼり込める（条件パネルの「内容」。選ぶ欄はメニューと同じ順。D-153-11）
         $this->get(route('home'))->assertSee('href="' . route('scheduled-tasks.runs') . '" >定期実行履歴</a>', false);
-        ScheduledTaskRun::create(['task_key' => 'model:prune', 'trigger' => 'scheduled', 'status' => 'succeeded', 'started_at' => now(), 'processed_count' => 777]);
-        $this->get(route('scheduled-tasks.runs', ['task' => 'blogs:sync']))->assertOk()
+        $latest = ScheduledTaskRun::create(['task_key' => 'model:prune', 'trigger' => 'scheduled', 'status' => 'succeeded', 'started_at' => now()->addSecond(), 'processed_count' => 777]);
+        $this->get(route('scheduled-tasks.runs', ['f' => ['base.task_key' => ['blogs:sync']]]))->assertOk()
             ->assertSee('<h1>定期実行履歴', false)
             ->assertSee('1年で削除します')
-            ->assertSee('最後の実行：' . \App\Support\DisplayTime::format($run->started_at) . '（WordPressとの同期 / ')
-            ->assertSee('<option value="blogs:sync" selected>WordPressとの同期</option>', false)
-            ->assertSee('<td>' . number_format($run->processed_count) . '</td>', false)
-            ->assertDontSee('<td>777</td>', false);
-        $this->get(route('scheduled-tasks.runs'))->assertOk()->assertSee('<td>777</td>', false)->assertSee('（古い記録の削除 / ');
+            ->assertSee('<label><input type="checkbox" name="f[base.task_key][]" value="blogs:sync" checked>WordPressとの同期（blogs:sync）</label>', false)
+            ->assertSee('<tr><th>内容</th><td>WordPressとの同期（blogs:sync）</td></tr>', false)
+            ->assertSee('<td data-label="処理" class="cell-num">' . $run->processed_count . '</td>', false)
+            ->assertDontSee('>777</td>', false);
+        $this->get(route('scheduled-tasks.runs'))->assertOk()->assertSee('<td data-label="処理" class="cell-num">777</td>', false)
+            ->assertSee('最後の実行：' . \App\Support\DisplayTime::format($latest->started_at) . '（古い記録の削除 / ');
     }
 
     public function test_failed_run_is_recorded_and_shown_on_dashboard(): void

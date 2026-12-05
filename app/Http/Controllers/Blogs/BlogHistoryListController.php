@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Blogs;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\BlogHistoryRepository;
 use App\Repositories\BlogRepository;
 use App\Repositories\SyncRunRepository;
-use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\BlogHistoryList;
+use App\Support\ListSettings\Definitions\BlogSettingHistoryList;
+use App\Support\ListSettings\ListTable;
+use Illuminate\Http\Request;
 
 /**
  * ブログ情報の同期履歴（ブログの処理。URL は /blogs/histories。以前は DB確認画面の /database/blog-history-list。D-63-16・D-136-01）。
@@ -15,17 +17,14 @@ use App\Support\ListPage;
  */
 class BlogHistoryListController extends Controller
 {
-    public function __construct(
-        protected BlogHistoryRepository $blogHistoryRepository
-    ) {
-    }
-
-    public function index(BlogRepository $blogs, SyncRunRepository $syncRuns)
+    /**
+     * 2つの一覧は、一覧ごとに表示項目を設定し、条件パネル・ページも分ける（D-153。②。サイト設定の一覧の URL の引数は settings_ で始める）
+     */
+    public function index(Request $request, BlogRepository $blogs, SyncRunRepository $syncRuns)
     {
-        // 2つの表は、別々にページを送る（ページの番号の名前を分ける）
         return view('blogs.histories', [
-            'histories'        => $this->blogHistoryRepository->paginate(ListPage::PER_PAGE, 'page')->withQueryString(),
-            'settingHistories' => $this->blogHistoryRepository->paginateSettingHistories(ListPage::PER_PAGE, 'settings_page')->withQueryString(),
+            'list'             => new ListTable(app(BlogHistoryList::class), $request),
+            'settingList'      => new ListTable(app(BlogSettingHistoryList::class), $request),
             // サイト設定は、WordPress との同期で取り込む（選択中のブログの最後の同期）
             'latestSync'       => ($blog = $blogs->findSelected()) ? $syncRuns->latestForBlog($blog->id) : null,
         ]);

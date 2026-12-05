@@ -210,6 +210,31 @@ class ListSettingsTest extends TestCase
     }
 
     /**
+     * 表示項目の設定をする全ての一覧（D-153-08・D-153-10・D-153-11）：最初の設定の項目は全てあり（知らない項目で列が消えない）、
+     * 表は表示でき、「更新」で保存できる（題名は「○○一覧表示項目」。D-153-09）
+     */
+    public function test_every_fixed_list_has_valid_defaults_and_saves(): void
+    {
+        foreach (\App\Support\ListSettings\ListDefinitions::FIXED as $key => $class) {
+            $definition = \App\Support\ListSettings\ListDefinitions::find($key);
+            $list = new ListTable($definition, Request::create('/', 'GET'));
+            $missing = array_diff(array_column($definition->defaults(), 'key'), array_keys($list->items()));
+            $this->assertSame([], array_values($missing), "{$key} の最初の設定に、ない項目がある");
+            $this->assertStringEndsWith('一覧', $definition->title(), $key);
+            $list->rows();
+            foreach ($list->columns() as $index => $column) {
+                $this->assertNotNull($column['item'], $key);
+            }
+
+            $this->from('/')->put(route('list-settings.update', ['key' => $key]), ['settings' => json_encode([['key' => 'base.id']])])
+                ->assertRedirect('/')->assertSessionHas('status', "{$definition->title()}の表示項目を更新しました。");
+        }
+        // BlogOS の DB のテーブルごとの一覧も、同じキーの形で保存できる。知らないテーブルは 404
+        $this->put(route('list-settings.update', ['key' => 'database.blogos-db.sync_runs']), ['settings' => json_encode([['key' => 'base.id']])])->assertRedirect();
+        $this->put(route('list-settings.update', ['key' => 'database.blogos-db.no_such_table']), ['settings' => '[]'])->assertNotFound();
+    }
+
+    /**
      * 列の日本語名：テーブルごと → 共通 → 説明の最初の部分 → つながる先のテーブルの名前
      */
     public function test_column_names(): void

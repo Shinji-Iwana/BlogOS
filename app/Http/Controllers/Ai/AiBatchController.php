@@ -13,6 +13,8 @@ use App\Services\Ai\AiBatchService;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AutoReevaluationService;
 use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\AiBatchList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -35,13 +37,16 @@ class AiBatchController extends Controller
     ) {
     }
 
-    public function index()
+    /**
+     * 条件パネル・一覧パネルは、表示項目の設定で決める（D-153。AiBatchList）
+     */
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
 
         return view('ai.batches.index', [
-            'blog'    => $blog,
-            'batches' => $this->batches->listForBlog($blog->id)->through(fn ($batch) => [$batch, $this->batches->progress($batch)]),
+            'blog' => $blog,
+            'list' => new ListTable(app(AiBatchList::class), $request),
         ]);
     }
 

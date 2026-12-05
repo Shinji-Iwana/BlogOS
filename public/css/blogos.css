@@ -548,17 +548,6 @@ table.data.data-compact > * > tr > td {
     overflow-wrap: anywhere;
 }
 
-/* 一覧の「絞り込み条件」の表の3列目（partials/filter-conditions。D-147-01）：「解除」ボタンは、値の右に、幅を取らずに置く */
-.filter-conditions td.filter-clear {
-    width: 1%;
-    white-space: nowrap;
-    vertical-align: middle;
-}
-
-.filter-conditions td.filter-clear form {
-    margin: 0;
-}
-
 /* パネルの題名の行（partials/panel-title。D-126-01）：題名は左、操作のアイコン（削除：ごみ箱）は右端。
    アイコンは、右のパネルの再読み込み（.screen-drawer-reload）と同じ枠で、中央に出す */
 .panel-title-row {
@@ -1938,6 +1927,14 @@ table.data.type-matrix-detail > thead > tr > th {
     white-space: nowrap;
 }
 
+/* 表の値がないセル：薄い「-」を出す（全ての表。表の見た目だけで、値は変えない。D-153-13）。
+   中が空のセルは :empty で、空白だけのセルは public/js/blogos.js が付ける cell-empty で。色は入力欄の薄い文字（placeholder）と同じくらい */
+td:empty::after,
+td.cell-empty::after {
+    content: '-';
+    color: #999;
+}
+
 .list-table th.list-sortable a:hover {
     text-decoration: underline;
 }
@@ -1946,7 +1943,7 @@ table.data.type-matrix-detail > thead > tr > th {
     margin-left: 4px;
 }
 
-/* 一覧の表：20行を超える分は、表の中でスクロール（見出しは上に残す。高さは list-settings.js が決める） */
+/* 一覧の表：15行を超える分は、表の中でスクロール（見出しは上に残す。高さは list-settings.js が決める） */
 .list-table-scroll {
     overflow: auto;
 }

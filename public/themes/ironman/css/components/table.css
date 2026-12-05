@@ -120,3 +120,9 @@ table.data.stacked > * > tr.row-attention { border-left-color: var(--im-gold); }
 table.data.stacked > * > tr.row-danger,
 table.data.stacked > * > tr.row-error { border-left-color: var(--im-red); }
 table.data.stacked > * > tr.row-current { border-left-color: var(--im-cyan); }
+
+/* 表の値がないセルの「-」は、入力欄の薄い文字（placeholder）と同じ色（D-153-13） */
+td:empty::after,
+td.cell-empty::after {
+    color: var(--im-text-faint);
+}

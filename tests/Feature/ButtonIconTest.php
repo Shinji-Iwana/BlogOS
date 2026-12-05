@@ -133,8 +133,8 @@ class ButtonIconTest extends TestCase
 
         // ポップアップの送るボタン（BlogOS）
         $this->assertStringContainsString('data-button-icon="blogos"', $html);
-        // 絞り込み（GET）のボタンには付けない
-        $this->assertMatchesRegularExpression('/<noscript><button type="submit" class="btn-secondary">絞り込む<\/button><\/noscript>/u', $html);
+        // 絞り込み（GET）のボタン（条件パネルの「検索」）には付けない
+        $this->assertStringContainsString('<div class="list-filter-actions"><button type="submit" class="btn-secondary">検索</button></div>', $html);
         // ページの中の WordPress のアイコンの切り抜きの id は、重ならない
         preg_match_all('/<mask id="([^"]+)"/', $html, $ids);
         $this->assertSame(count($ids[1]), count(array_unique($ids[1])));

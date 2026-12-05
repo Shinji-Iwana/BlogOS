@@ -2,7 +2,11 @@
 
 namespace App\Support\ListSettings;
 
+use App\Support\DatabaseTables;
+use App\Support\ListSettings\Definitions\BlogosDbList;
 use App\Support\ListSettings\Definitions\CategoryList;
+use App\Support\ListSettings\Definitions\WordPressDbList;
+use App\Support\WordPressDatabaseTables;
 
 /**
  * 表示項目の設定をする一覧の一覧（一覧のキー => 定義）。表示項目のポップアップの「更新」で、どの一覧の設定かを決める
@@ -10,18 +14,55 @@ use App\Support\ListSettings\Definitions\CategoryList;
 final class ListDefinitions
 {
     /**
-     * 一覧のキーが決まっている一覧
+     * 一覧のキーが決まっている一覧（画面の主の一覧。D-153-08 の A）
      *
      * @var array<string, class-string<ListDefinition>>
      */
-    protected const FIXED = [
-        'categories' => CategoryList::class,
+    public const FIXED = [
+        'categories'             => CategoryList::class,
+        'login-histories'        => Definitions\LoginHistoryList::class,
+        'wordpress-sync-runs'    => Definitions\SyncRunList::class,
+        'google-fetch-runs'      => Definitions\GoogleFetchRunList::class,
+        'pagespeed-runs'         => Definitions\PageSpeedRunList::class,
+        'scheduled-task-runs'    => Definitions\ScheduledTaskRunList::class,
+        'notices'                => Definitions\NoticeList::class,
+        'ai-generations'         => Definitions\AiGenerationList::class,
+        'ai-batches'             => Definitions\AiBatchList::class,
+        'ai-price-changes'       => Definitions\AiPriceChangeList::class,
+        'blogs'                  => Definitions\BlogList::class,
+        'blog-histories'         => Definitions\BlogHistoryList::class,
+        'blog-setting-histories' => Definitions\BlogSettingHistoryList::class,
     ];
+
+    /** DB確認の画面の一覧（テーブルごと）のキーの頭 */
+    public const BLOGOS_DB = 'database.blogos-db.';
+
+    public const WORDPRESS_DB = 'database.wordpress-db.';
 
     public static function find(string $key): ?ListDefinition
     {
-        $class = self::FIXED[$key] ?? null;
+        // 変更履歴パネルの一覧：{元の一覧のキー}.histories（元の一覧に変更履歴のテーブルがあるときだけ。D-153-12）
+        if (str_ends_with($key, Definitions\HistoryList::SUFFIX)) {
+            $parent = self::find(substr($key, 0, -strlen(Definitions\HistoryList::SUFFIX)));
 
-        return $class !== null ? app($class) : null;
+            return $parent !== null && $parent->history() !== null ? new Definitions\HistoryList($parent) : null;
+        }
+        if (isset(self::FIXED[$key])) {
+            return app(self::FIXED[$key]);
+        }
+        // BlogOS の DB のテーブルの一覧：database.blogos-db.{テーブル}
+        if (str_starts_with($key, self::BLOGOS_DB)) {
+            $table = substr($key, strlen(self::BLOGOS_DB));
+
+            return DatabaseTables::exists($table) ? new BlogosDbList($table) : null;
+        }
+        // WordPress の DB のテーブルの一覧：database.wordpress-db.{DB}.{テーブル}（DB の名前・テーブル名に「.」は使えない）
+        if (str_starts_with($key, self::WORDPRESS_DB)) {
+            $parts = explode('.', substr($key, strlen(self::WORDPRESS_DB)));
+
+            return count($parts) === 2 && app(WordPressDatabaseTables::class)->exists($parts[0], $parts[1]) ? new WordPressDbList($parts[0], $parts[1]) : null;
+        }
+
+        return null;
     }
 }

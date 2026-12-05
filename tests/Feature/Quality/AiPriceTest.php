@@ -239,9 +239,9 @@ class AiPriceTest extends TestCase
         $this->get(route('ai.prices.history'))->assertOk()
             ->assertSee('<h1>OpenAI API料金表との同期履歴', false)
             ->assertDontSee('トップページに戻る')
-            ->assertSee('<h2>料金表の変更の記録</h2>', false)
-            ->assertSee('件（新しい順）')
-            ->assertSee('<th>確認した人</th>', false)
+            ->assertSee('<span class="panel-title-text">料金表の変更の記録</span>', false)
+            ->assertSee('<p class="list-count">全', false)
+            ->assertSee('>確認した人</a></th>', false)
             ->assertSee('gpt-4o-mini-tts 音声の出力')
             ->assertSee('（自動）');
     }

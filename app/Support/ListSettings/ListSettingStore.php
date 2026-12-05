@@ -53,7 +53,7 @@ final class ListSettingStore
     public static function normalize(ListTable $table, array $settings): array
     {
         $items = $table->items();
-        $fixed = $table->fixedItem();
+        $fixed = $table->fixedItems();
         $normalized = [];
         $seen = [];
         foreach ($settings as $setting) {
@@ -66,19 +66,23 @@ final class ListSettingStore
             $normalized[] = [
                 'key'    => $key,
                 'label'  => $label !== '' ? mb_substr($label, 0, self::LABEL_MAX) : null,
-                'search' => (bool) ($setting['search'] ?? false) && $items[$key]->searchable(),
+                'search' => (bool) ($setting['search'] ?? false) && $items[$key]->searchable() && $table->definition->filterable(),
             ];
         }
 
-        if ($fixed !== null) {
-            $index = array_search($fixed->key, array_column($normalized, 'key'), true);
-            $entry = $index !== false ? $normalized[$index] : ['key' => $fixed->key, 'label' => null, 'search' => false];
+        // 外せない項目は、一番上に、ID・定義の fixedColumns の順で置く（設定になければ、最初の設定の表示ラベルで足す）
+        $defaults = array_column(array_filter($table->definition->defaults(), 'is_array'), null, 'key');
+        $top = [];
+        foreach ($fixed as $item) {
+            $index = array_search($item->key, array_column($normalized, 'key'), true);
             if ($index !== false) {
+                $top[] = $normalized[$index];
                 array_splice($normalized, $index, 1);
+            } else {
+                $top[] = ['key' => $item->key, 'label' => $defaults[$item->key]['label'] ?? null, 'search' => false];
             }
-            array_unshift($normalized, $entry);
         }
 
-        return $normalized;
+        return [...$top, ...$normalized];
     }
 }

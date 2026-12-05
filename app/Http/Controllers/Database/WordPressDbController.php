@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Database;
 
 use App\Http\Controllers\Controller;
-use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\WordPressDbList;
+use App\Support\ListSettings\ListTable;
 use App\Support\WordPressDatabaseTables;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,58 +23,19 @@ class WordPressDbController extends Controller
     ) {
     }
 
+    /**
+     * 一覧：条件パネル・一覧パネルは、表示項目の設定で決める（DB・テーブルごと。D-153。docs/BLOGOS_UI.md 3-9）。
+     * 関連のパネルからの column=value と並びは、WordPressDbList が決める
+     */
     public function index(Request $request, string $schema, string $table)
     {
         abort_unless($this->tables->exists($schema, $table), 404);
 
-        $key = $this->tables->primaryKey($schema, $table);
-        $keyword = trim((string) $request->query('q', ''));
-        $searchColumns = $this->tables->searchColumns($schema, $table);
-
-        // 関連のパネルからの絞り込み（column=value。つながりを決めた列だけ）
-        $filterColumn = (string) $request->query('column', '');
-        $filterColumn = array_key_exists($filterColumn, $this->tables->foreignKeys($schema, $table)) ? $filterColumn : null;
-        $filterValue = $filterColumn !== null ? (string) $request->query('value', '') : null;
-
-        $records = DB::table("{$schema}.{$table}")
-            ->when($filterColumn !== null, fn (Builder $query) => $query->where($filterColumn, $filterValue))
-            ->when($keyword !== '' && $searchColumns !== [], function (Builder $query) use ($searchColumns, $keyword) {
-                $query->where(function (Builder $query) use ($searchColumns, $keyword) {
-                    foreach ($searchColumns as $column) {
-                        $query->orWhere($column, 'like', '%' . addcslashes($keyword, '%_\\') . '%');
-                    }
-                });
-            })
-            ->when($key !== null, fn (Builder $query) => $query->orderByDesc($key))
-            ->paginate(ListPage::PER_PAGE)
-            ->withQueryString();
-
-        // 一覧のパネルの一番上の「絞り込み条件」（項目名 => 値。BlogOS の DB の一覧と同じ形。D-146-01）。
-        // 条件は1つずつ「解除」できる（その条件だけを外した一覧の URL。ページは1ページ目に戻す。D-147-01）
-        $without = fn (array $keys) => route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table] + Arr::except($request->query(), [...$keys, 'page']));
-        $conditions = [];
-        if ($filterColumn !== null) {
-            // 値は「ID（名前）」（BlogOS の DB の一覧と同じ形。D-148-05）
-            $link = $this->tables->link($schema, $this->tables->foreignKeys($schema, $table)[$filterColumn], $filterValue);
-            $conditions[$filterColumn] = ['value' => $filterValue . ($link['url'] ?? null ? '（' . preg_replace('/ #[^ ]+$/u', '', $link['text']) . '）' : ''), 'clear' => $without(['column', 'value'])];
-        }
-        if ($keyword !== '' && $searchColumns !== []) {
-            $conditions['文字（' . implode(' / ', $searchColumns) . '）'] = ['value' => $keyword, 'clear' => $without(['q'])];
-        }
-
         return view('database.wordpress-db.index', [
-            'conditions'    => $conditions,
-            'schema'        => $schema,
-            'table'         => $table,
-            'label'         => $this->tables->label($schema, $table),
-            'primaryKey'    => $key,
-            'columns'       => $this->tables->listColumns($schema, $table),
-            'searchColumns' => $searchColumns,
-            'records'       => $records,
-            'keyword'       => $keyword,
-            'filterColumn'  => $filterColumn,
-            'filterValue'   => $filterValue,
-            'wp'            => $this->tables,
+            'schema' => $schema,
+            'table'  => $table,
+            'label'  => $this->tables->label($schema, $table),
+            'list'   => new ListTable(new WordPressDbList($schema, $table), $request),
         ]);
     }
 

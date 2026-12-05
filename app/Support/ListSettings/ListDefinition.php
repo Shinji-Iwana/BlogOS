@@ -2,8 +2,13 @@
 
 namespace App\Support\ListSettings;
 
+use App\Repositories\BlogRepository;
+use App\Support\DatabaseTables;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * 一覧の表示項目の設定をする一覧の定義（画面の一覧ごとに1つ。D-153。docs/BLOGOS_UI.md 3-9）。
@@ -39,6 +44,52 @@ abstract class ListDefinition
     public function catalog(): Catalog
     {
         return app(BlogosCatalog::class);
+    }
+
+    /** この一覧の URL の引数（ListTable が渡す。条件を引き継いで開いた一覧では、元の一覧の引数） */
+    private ?Request $request = null;
+
+    public function setRequest(Request $request): static
+    {
+        $this->request = $request;
+
+        return $this;
+    }
+
+    /**
+     * この一覧の URL の引数（行の絞り方で使う。例：DB確認の画面の column・value）
+     */
+    protected function request(): Request
+    {
+        return $this->request ?? request();
+    }
+
+    /**
+     * ID（主キー）のほかに外せない項目の列（一覧の対象のテーブルの列。ID の次に、この順で並べる。例：変更履歴の更新日時）
+     *
+     * @return list<string>
+     */
+    public function fixedColumns(): array
+    {
+        return [];
+    }
+
+    /**
+     * 条件パネルで絞れるか（変更履歴パネルの一覧は、元の一覧の条件を使うため絞らない。表示項目のポップアップに「検索可」を出さない）
+     */
+    public function filterable(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 変更履歴のテーブル（[履歴のテーブル, 履歴の元を指す列]。なければ null）。あれば、一覧パネルの下に変更履歴パネルを出す（D-153-12）
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function history(): ?array
+    {
+        return $this->catalog() instanceof BlogosCatalog ? DatabaseTables::history($this->table()) : null;
     }
 
     /**
@@ -78,6 +129,97 @@ abstract class ListDefinition
     public function formats(): array
     {
         return [];
+    }
+
+    /**
+     * 決まった値の、値 => 意味を、項目ごとに決める（項目のキー => [値 => 意味]）。決めていない項目は、列の説明（「値：意味」）から決める。
+     * 決めた項目は、条件パネルで選ぶ欄（複数選べる）になる
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function choices(): array
+    {
+        return [];
+    }
+
+    /**
+     * 列挙型（label() を持つもの）の、値 => 名前（choices() に使う）
+     *
+     * @param  class-string<\BackedEnum>  $enum
+     * @return array<string, string>
+     */
+    protected static function enumChoices(string $enum): array
+    {
+        $choices = [];
+        foreach ($enum::cases() as $case) {
+            $choices[(string) $case->value] = $case->label();
+        }
+
+        return $choices;
+    }
+
+    /** @var int|null 選択中のブログの ID（0 はブログなし） */
+    private ?int $selectedBlogId = null;
+
+    /**
+     * 選択中のブログの ID（なければ 0）。1回の表示の中で使い回す
+     */
+    protected function selectedBlogId(): int
+    {
+        if ($this->selectedBlogId === null) {
+            $this->selectedBlogId = (int) (app(BlogRepository::class)->findSelected()?->id ?? 0);
+        }
+
+        return $this->selectedBlogId;
+    }
+
+    /**
+     * 選択中のブログの行だけにする（ブログがなければ、行を出さない）
+     */
+    protected function scopeSelectedBlog(Builder $query, string $alias): void
+    {
+        $query->where("{$alias}.blog_id", $this->selectedBlogId());
+    }
+
+    /**
+     * 行の色（行の主キー => class。例：要対応の行は row-danger）。表に出す行の分だけ、まとめて決める
+     *
+     * @param  list<int|string>  $ids
+     * @return array<int|string, string>
+     */
+    public function rowClasses(array $ids): array
+    {
+        return [];
+    }
+
+    /** @var array<string, Collection<int|string, Model>> 読んだモデル（1回の表示の中で使い回す） */
+    private array $models = [];
+
+    /**
+     * 表に出す行のモデル（主キー => モデル）。計算した項目で、モデルの値（日本語の名前など）を出すときに使う
+     *
+     * @param  class-string<Model>  $class
+     * @param  list<int|string>  $ids
+     * @param  list<string>  $with
+     * @return Collection<int|string, Model>
+     */
+    protected function models(string $class, array $ids, array $with = []): Collection
+    {
+        $key = $class . '|' . implode(',', $ids) . '|' . implode(',', $with);
+
+        return $this->models[$key] ??= $class::with($with)->whereIn((new $class)->getKeyName(), $ids)->get()->keyBy(fn (Model $model) => $model->getKey());
+    }
+
+    /**
+     * 計算した項目の load：行のモデルから値を作る（主キー => 値）
+     *
+     * @param  class-string<Model>  $class
+     * @param  Closure(Model): mixed  $value
+     * @param  list<string>  $with
+     */
+    protected function perModel(string $class, Closure $value, array $with = []): Closure
+    {
+        return fn (array $ids) => $this->models($class, $ids, $with)->map(fn (Model $model) => $value($model))->all();
     }
 
     /**

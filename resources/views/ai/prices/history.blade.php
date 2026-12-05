@@ -13,29 +13,9 @@
 
     @include('partials.history-last', ['label' => '最後の照合', 'at' => $latestPriceCheck?->created_at, 'result' => $latestPriceCheck ? ($latestPriceCheck->succeeded() ? '成功' : '一部失敗') : null])
 
-    <section class="panel">
-    <h2>料金表の変更の記録</h2>
-    @include('partials.history-count', ['paginator' => $priceHistory])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>日時</th><th>項目</th><th>変更前</th><th>変更後</th><th>状態</th><th>確認した人</th></tr></thead>
-            <tbody>
-                @forelse ($priceHistory as $change)
-                    <tr>
-                        <td>{{ \App\Support\DisplayTime::format($change->decided_at ?? $change->created_at) }}</td>
-                        <td>{{ \App\Services\Ai\AiPriceCheckService::label($change->price_key, $change->field) }}</td>
-                        <td>{{ $change->old_value ?? '-' }}</td>
-                        <td>{{ $change->new_value }}</td>
-                        <td>{{ $change->status->label() }}</td>
-                        <td>{{ $change->decider?->name ?? '（自動）' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6">ありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $priceHistory->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.flash')
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => '料金表の変更の記録'])
 
 @endsection

@@ -78,8 +78,8 @@ class CategoryListTest extends TestCase
         $this->assertStringNotContainsString('└', $listTable[0]);
         // 上のリンクと説明
         $this->assertStringNotContainsString('DBの値と変更履歴', $html);
-        // 「一覧」パネルの右端：新規 → DB → 設定（歯車）
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規".*?</button>\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*(?:\{\{--.*?--\}\}\s*)?<button type="button" class="btn-secondary panel-icon-button" data-modal-open="list-categories-settings" data-modal-mode="edit" title="表示項目"#su', $html);
+        // 「一覧」パネルの右端：新規 → DB（この一覧の検索条件を引き継ぐ。D-153-12）→ 設定（歯車）
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規".*?</button>\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '\?src=categories[^"]*" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*(?:\{\{--.*?--\}\}\s*)?<button type="button" class="btn-secondary panel-icon-button" data-modal-open="list-categories-settings" data-modal-mode="edit" title="表示項目"#su', $html);
 
         // 以前の詳細の URL（/terms/categories/{id}/edit）は、もうない
         $this->get('/terms/categories/' . $child->id . '/edit')->assertNotFound();

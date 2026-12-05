@@ -4,7 +4,6 @@ namespace App\Repositories;
 
 use App\Enums\LoginEvent;
 use App\Models\LoginHistory;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class LoginHistoryRepository
 {
@@ -36,16 +35,5 @@ class LoginHistoryRepository
     public function latest(): ?LoginHistory
     {
         return LoginHistory::orderByDesc('occurred_at')->orderByDesc('id')->first();
-    }
-
-    /**
-     * 新しい順に、ページに分けて取得する（確認画面用）。
-     */
-    public function paginateLatest(int $perPage): LengthAwarePaginator
-    {
-        return LoginHistory::with('user')
-            ->orderByDesc('occurred_at')
-            ->orderByDesc('id')
-            ->paginate($perPage);
     }
 }

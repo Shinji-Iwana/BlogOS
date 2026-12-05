@@ -7,7 +7,8 @@ use App\Jobs\RunScheduledTaskJob;
 use App\Models\ScheduledTaskRun;
 use App\Repositories\BlogAiSettingRepository;
 use App\Services\Schedule\ScheduledTaskService;
-use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\ScheduledTaskRunList;
+use App\Support\ListSettings\ListTable;
 use App\Support\ScheduledTasks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -32,16 +33,15 @@ class ScheduledTaskController extends Controller
     /**
      * 定期実行履歴（メニューの「履歴 → 定期実行履歴」。定期実行ごとにしぼり込める。D-63-08）
      */
+    /**
+     * 実行の記録の条件パネル・一覧パネルは、表示項目の設定で決める（D-153。ScheduledTaskRunList）。
+     * 以前の「定期実行」の絞り込み（task）は、検索可の項目「内容」に置き換えた
+     */
     public function runs(Request $request)
     {
-        $key = array_key_exists((string) $request->query('task'), ScheduledTasks::TASKS) ? (string) $request->query('task') : null;
-
         return view('scheduled-tasks.runs', [
-            'runs'   => ScheduledTaskRun::with('requester:id,name')->when($key !== null, fn ($q) => $q->where('task_key', $key))
-                ->latest('started_at')->latest('id')->paginate(ListPage::PER_PAGE)->withQueryString(),
-            'filter' => $key,
-            // 最後の実行（しぼり込んでいれば、その定期実行の）
-            'latest' => ScheduledTaskRun::when($key !== null, fn ($q) => $q->where('task_key', $key))->latest('started_at')->latest('id')->first(),
+            'list'   => new ListTable(app(ScheduledTaskRunList::class), $request),
+            'latest' => ScheduledTaskRun::latest('started_at')->latest('id')->first(),
         ]);
     }
 

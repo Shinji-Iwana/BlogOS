@@ -19,6 +19,9 @@
  * ・それでも収まらない表と、列が細くなりすぎる表（見出しが1文字ずつ縦に並ぶ）は、
  *   行ごとのカードの形（table.data.stacked。各セルの前に列の見出しを出す）に切り替える。
  * ・表示した後に測り、画面の大きさが変わったとき・折りたたみ（details）を開いたときに測り直す。
+ *
+ * ■ 表の値がないセル（D-153-13）
+ * ・全ての表で、空白だけのセルに cell-empty を付ける（CSS が薄い「-」を出す。中が全く空のセルは CSS の :empty で出す）。
  * ==========================================================
  */
 
@@ -261,7 +264,26 @@
         return Math.round(height / lineHeight);
     }
 
+    /**
+     * 値がないセル（空白だけのセル）に cell-empty を付ける。CSS が薄い「-」を出す（全ての表。D-153-13）。
+     * 中が全く空のセルは CSS の :empty で出すため、ここでは、空白・空の要素だけのセルを見る。
+     * 入力欄・画像・アイコンなど、文字のない中身があるセルは、空にしない
+     */
+    function emptyCells() {
+        document.querySelectorAll('table td').forEach((cell) => {
+            const empty = cell.textContent.trim() === ''
+                && !cell.querySelector('img, svg, input:not([type="hidden"]), select, textarea, button, canvas, video, iframe, progress, meter, object')
+                && !Array.from(cell.querySelectorAll('*')).some((element) => {
+                    const rect = element.getBoundingClientRect();
+
+                    return rect.width > 0 && rect.height > 0;
+                });
+            cell.classList.toggle('cell-empty', empty);
+        });
+    }
+
     function layout() {
+        emptyCells();
         const tables = Array.from(document.querySelectorAll('table.data'));
         tables.forEach(label);
         tables.forEach(dateTimes);

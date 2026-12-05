@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Ai;
 use App\Http\Controllers\Controller;
 use App\Repositories\AiPriceRepository;
 use App\Services\Ai\AiApiPolicy;
+use App\Support\ListSettings\Definitions\AiPriceChangeList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 
 /**
@@ -39,10 +41,13 @@ class AiPriceController extends Controller
      * OpenAI API料金表との同期履歴（料金表の変更の記録。メニューの「履歴 → OpenAI API料金表との同期履歴」。
      * 以前はAIの設定の画面の「料金表の変更の記録」。全ブログ共通のため、ブログを選んでいなくても開ける。D-63-27）
      */
-    public function history()
+    /**
+     * 料金表の変更の記録の条件パネル・一覧パネルは、表示項目の設定で決める（D-153。AiPriceChangeList）
+     */
+    public function history(Request $request)
     {
         return view('ai.prices.history', [
-            'priceHistory'     => $this->prices->paginateChanges(\App\Support\ListPage::PER_PAGE),
+            'list'             => new ListTable(app(AiPriceChangeList::class), $request),
             'latestPriceCheck' => $this->prices->latestCheck(),
         ]);
     }

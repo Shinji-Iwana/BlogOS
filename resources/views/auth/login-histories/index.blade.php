@@ -21,55 +21,9 @@
         default => null,
     }])
 
-    <section class="panel">
-    <h2>ログインの記録</h2>
-    @include('partials.history-count', ['paginator' => $histories])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead>
-                <tr>
-                    <th>日時</th>
-                    <th>結果</th>
-                    <th>メールアドレス</th>
-                    <th>利用者</th>
-                    <th>IPアドレス</th>
-                    <th>ブラウザ</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($histories as $history)
-                    <tr>
-                        <td>{{ \App\Support\DisplayTime::format($history->occurred_at) }}</td>
-                        <td>
-                            @switch ($history->event)
-                                @case (\App\Enums\LoginEvent::LoginSucceeded)
-                                    ログイン成功
-                                    @break
-                                @case (\App\Enums\LoginEvent::LoginFailed)
-                                    <strong>ログイン失敗</strong>
-                                    @break
-                                @case (\App\Enums\LoginEvent::LoginLocked)
-                                    <strong>ログイン停止中の試行</strong>
-                                    @break
-                                @case (\App\Enums\LoginEvent::Logout)
-                                    ログアウト
-                                    @break
-                            @endswitch
-                        </td>
-                        <td>{{ $history->email }}</td>
-                        <td>{{ $history->user?->name }}</td>
-                        <td>{{ $history->ip_address }}</td>
-                        <td>{{ $history->user_agent }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6">記録はありません。</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $histories->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.flash')
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => 'ログインの記録'])
 
 @endsection

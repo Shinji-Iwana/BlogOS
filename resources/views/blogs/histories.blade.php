@@ -14,70 +14,13 @@
 
     @include('partials.history-last', ['label' => '最後の同期', 'at' => $latestSync?->started_at, 'result' => $latestSync?->status->label()])
 
-    <section class="panel">
-        <h2>BlogOS側の情報（blog_histories）</h2>
-        @include('partials.history-count', ['paginator' => $histories])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead>
-                    <tr>
-                        {{-- 列の並び：変更日時（更新日に当たる）は右端（D-139-01） --}}
-                        <th>ブログ</th><th>項目</th><th>変更前</th><th>変更後</th>
-                        <th>変更元</th><th>利用者</th><th>変更のまとまり</th><th>変更日時</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($histories as $history)
-                        <tr>
-                            <td>{{ $history->blog?->display_name }}</td>
-                            <td>{{ $history->field }}</td>
-                            <td>{{ \App\Support\UrlLink::html(\App\Support\DisplayTime::value($history->field, $history->old_value)) }}</td>
-                            <td>{{ \App\Support\UrlLink::html(\App\Support\DisplayTime::value($history->field, $history->new_value)) }}</td>
-                            <td>{{ $history->source->value }}</td>
-                            <td>{{ $history->user?->name }}</td>
-                            <td><small>{{ $history->change_set_id }}</small></td>
-                            <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="8">記録はありません。</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        {{ $histories->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.flash')
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => 'BlogOS側の情報（blog_histories）'])
 
-    <section class="panel">
-        <h2>WordPressのサイト設定（blog_setting_histories）</h2>
-        @include('partials.history-count', ['paginator' => $settingHistories])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead>
-                    <tr>
-                        {{-- 列の並び：変更日時（更新日に当たる）は右端（D-139-01） --}}
-                        <th>ブログ</th><th>キー</th><th>項目</th><th>変更前</th><th>変更後</th>
-                        <th>変更元</th><th>変更のまとまり</th><th>変更日時</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($settingHistories as $history)
-                        <tr>
-                            <td>{{ $history->blog?->display_name }}</td>
-                            <td>{{ $history->setting?->key }}</td>
-                            <td>{{ $history->field }}</td>
-                            <td>{{ \App\Support\UrlLink::html(\App\Support\DisplayTime::value($history->field, $history->old_value)) }}</td>
-                            <td>{{ \App\Support\UrlLink::html(\App\Support\DisplayTime::value($history->field, $history->new_value)) }}</td>
-                            <td>{{ $history->source->value }}</td>
-                            <td><small>{{ $history->change_set_id }}</small></td>
-                            <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="8">記録はありません。</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        {{ $settingHistories->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.list.filter-panel', ['list' => $settingList])
+    @include('partials.list.list-panel', ['list' => $settingList, 'title' => 'WordPressのサイト設定（blog_setting_histories）'])
 
 @endsection

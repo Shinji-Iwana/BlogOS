@@ -101,8 +101,10 @@ class LoginHistoryTest extends TestCase
             ->get(route('login.histories.index'))
             ->assertOk()
             ->assertSee('<h1>ログイン履歴 <span class="tip"', false)
-            ->assertSee('<h2>ログインの記録</h2>', false)
-            ->assertSee('件（新しい順）')
+            // 一覧のパネルは、表示項目の設定の形（D-153）
+            ->assertSee('<span class="panel-title-text">ログインの記録</span>', false)
+            ->assertSee('<span class="modal-title-text">ログイン履歴一覧表示項目</span>', false)
+            ->assertSee('<p class="list-count">全', false)
             ->assertDontSee('トップページに戻る')
             ->assertDontSee('設定ページに戻る');
 

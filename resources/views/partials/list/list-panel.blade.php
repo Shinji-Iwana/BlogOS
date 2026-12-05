@@ -1,12 +1,16 @@
 {{--
     一覧のパネル（表示項目の設定をする一覧で共通。D-153。docs/BLOGOS_UI.md 3-8・3-9）。
     題名の行の右端に、モード（新規など）→ DB → 設定（歯車。表示項目のポップアップ）のアイコン（D-153-01）。
+    DB のアイコンは、この一覧の検索条件を引き継いで、DB確認の一覧を開く（ListTable::withSource。D-153-12）。
     上から：「検索条件」（いつもの条件と、検索した項目と値の2列の表。解除はなし。T）→「全○件」→ 表 → 「全○件を表示」（ページが複数なら「全○件中 a〜b件を表示」）とページ送り（同じ行の右端）。
-    表は、表示項目の順に列を並べる（左端は ID。詳細を開くリンク）。20行を超える分は、表の中でスクロールし、見出しは上に残す（1ページは50件のまま。V）。
+    表は、表示項目の順に列を並べる（左端は ID。詳細を開くリンク）。15行を超える分は、表の中でスクロールし、見出しは上に残す（1ページは50件のまま。V・D-153-12）。
     見出しを押すと、昇順（↑）→ 降順（↓）→ 解除（覚えない。O）。行ごとの操作の列は、表示項目の外で、いつも右端（③）。
     受け取る値：$list（App\Support\ListSettings\ListTable）、$title（任意。省略時は「一覧」）、
     $createModal・$dbUrl・$dbTitle・$aiModal・$aiTitle（任意。partials/panel-title と同じ）、
-    $rowActions（任意。['heading' => 見出し, 'view' => 行ごとの部品（$row を渡す）, 'with' => ほかに渡す値]）
+    $rowActions（任意。['heading' => 見出し, 'view' => 行ごとの部品（$row を渡す。$row->__id は行の主キー）, 'with' => ほかに渡す値]）、
+    $before（任意。「全○件」の上に出す部品の名前。例：まとめて操作するフォーム）、$after（任意。ページ送りの下に出す部品の名前）。
+    行の色は、定義の rowClasses（例：要対応の行は row-danger）。
+    一覧の対象のテーブルに変更履歴のテーブルがあれば、このパネルの下に変更履歴パネル（partials/list/history-panel）を出す（D-153-12）
 --}}
 @php
     $listRows = $list->rows();
@@ -14,12 +18,13 @@
     $listDom = $list->domId();
     $listConditions = $list->conditions();
     $listSort = $list->sort();
+    $listRowClasses = $list->rowClasses();
 @endphp
 <section class="panel list-panel" id="{{ $listDom }}-panel">
     @include('partials.panel-title', [
         'title'         => $title ?? '一覧',
         'createModal'   => $createModal ?? null,
-        'dbUrl'         => $dbUrl ?? null,
+        'dbUrl'         => isset($dbUrl) ? $list->withSource($dbUrl) : null,
         'dbTitle'       => $dbTitle ?? null,
         'aiModal'       => $aiModal ?? null,
         'aiTitle'       => $aiTitle ?? null,
@@ -33,6 +38,9 @@
             @endforeach
         </table>
     @endif
+    @isset($before)
+        @include($before)
+    @endisset
     <p class="list-count">全{{ number_format($listRows->total()) }}件</p>
     <div class="list-table-scroll" data-list-scroll>
         <table class="data list-table" style="width:100%;">
@@ -53,7 +61,7 @@
             </thead>
             <tbody>
                 @forelse ($listRows as $listRow)
-                    <tr>
+                    <tr{!! isset($listRowClasses[$listRow->__id ?? '']) ? ' class="' . e($listRowClasses[$listRow->__id]) . '"' : '' !!}>
                         @foreach ($listColumns as $columnIndex => $column)
                             <td data-label="{{ $column['heading'] }}"@if ($column['item']->numeric()) class="cell-num"@endif>{{ $list->cell($columnIndex, $listRow) }}</td>
                         @endforeach
@@ -68,5 +76,11 @@
         </table>
     </div>
     {{ $listRows->links('partials.list.pager') }}
+    @isset($after)
+        @include($after)
+    @endisset
 </section>
 @include('partials.list.settings-modal', ['list' => $list])
+@if ($listHistory = $list->history())
+    @include('partials.list.history-panel', ['list' => $listHistory])
+@endif

@@ -90,8 +90,11 @@ class NoticeTest extends TestCase
             // 要対応・注意は、行の色で表す（アークリアクターの絵の列はなくした。D-74-09）
             ->assertDontSee('notice-icon', false)
             // 行の色：要対応は薄い赤、注意は薄い黄（D-74-08）
-            ->assertSee('<tr class="row-danger" title="要対応">', false)
-            ->assertSee('<tr class="row-attention" title="注意">', false);
+            ->assertSee('<tr class="row-danger">', false)
+            ->assertSee('<tr class="row-attention">', false)
+            // 確認済みにするチェックは、行ごとの操作の列（右端。D-153 の ③）。一覧の下のフォームで送る
+            ->assertSee('form="notice-confirm-form" aria-label="確認済みにする"', false)
+            ->assertSee('<form method="POST" action="' . route('notices.confirm') . '" id="notice-confirm-form" class="notice-form">', false);
 
         $this->post(route('notices.confirm'), ['ids' => [$notice->id]])->assertRedirect();
 

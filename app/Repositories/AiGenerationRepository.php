@@ -11,8 +11,6 @@ use App\Models\ArticleDraft;
 use App\Models\Page;
 use App\Models\Post;
 use DateTimeInterface;
-use App\Support\ListPage;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
@@ -138,17 +136,6 @@ class AiGenerationRepository
     public function findForBlog(int $blogId, int $id): ?AiGeneration
     {
         return AiGeneration::with(['post', 'page', 'draft', 'material', 'image', 'requester', 'createdDrafts', 'evaluations'])->where('blog_id', $blogId)->find($id);
-    }
-
-    /**
-     * @return LengthAwarePaginator（1ページ50件。D-98-01）
-     */
-    public function listForBlog(int $blogId): LengthAwarePaginator
-    {
-        return AiGeneration::with(['post:id,title_raw', 'page:id,title_raw', 'draft:id,title_raw', 'requester:id,name'])
-            ->where('blog_id', $blogId)
-            ->orderByDesc('id')
-            ->paginate(ListPage::PER_PAGE, ['id', 'blog_id', 'post_id', 'page_id', 'article_draft_id', 'purpose', 'revision_scope', 'execution_method', 'service_plan', 'model', 'status', 'requested_by', 'created_at', 'completed_at'])->withQueryString();
     }
 
     /**

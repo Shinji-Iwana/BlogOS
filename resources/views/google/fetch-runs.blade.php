@@ -15,36 +15,9 @@
 
     @include('partials.flash')
 
-    <section class="panel">
-    <h2>取得の記録</h2>
-    @include('partials.history-count', ['paginator' => $recentRuns])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>日時</th><th>サービス</th><th>契機</th><th>結果</th><th>期間</th><th>行数</th><th>メッセージ</th></tr></thead>
-            <tbody>
-                @forelse ($recentRuns as $run)
-                    <tr>
-                        <td>{{ \App\Support\DisplayTime::format($run->started_at) }}</td>
-                        <td>{{ $run->service->label() }}</td>
-                        <td>{{ $run->trigger->label() }}</td>
-                        <td>{{ $run->status->label() }}</td>
-                        <td>{{ $run->date_from?->toDateString() }}〜{{ $run->date_to?->toDateString() }}</td>
-                        <td>{{ $run->row_count }}</td>
-                        <td>
-                            {{ $run->message }}
-                            @if ($run->error_body)
-                                <details><summary>応答本文（HTTP {{ $run->error_status }}）</summary><pre style="white-space:pre-wrap; word-break:break-all; max-height:200px; overflow:auto;">{{ $run->error_body }}</pre></details>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7">ありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $recentRuns->links() }}
-    </section>
+    {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
+    @include('partials.list.filter-panel', ['list' => $list])
+    @include('partials.list.list-panel', ['list' => $list, 'title' => '取得の記録'])
 
     <section class="panel">
     <h2>保存している行数</h2>
