@@ -6,8 +6,8 @@ use App\Enums\WorkStatus;
 use App\Models\Blog;
 use App\Models\Category;
 use App\Services\Terms\CategoryTreeService;
-use App\Services\Topics\ArticleTypeMatrixService;
 use App\Support\DisplayTime;
+use App\Support\ListSettings\ListTable;
 use App\Support\ListSettings\ListDefinition;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\HtmlString;
@@ -17,7 +17,7 @@ use Illuminate\Support\HtmlString;
  *
  * 行：選択中のブログの記事（WordPress側で完全に削除されたものは含まない）。並べ替えていないときは、公開日の新しい順（見出しに ↓）。
  * 記事の企画のカテゴリごとの記事種類の表から開いたときの絞り込み（category_id：そのカテゴリと子・孫のカテゴリ、kind：記事種類。D-83-01・D-83-03）は、
- * URL で開けるまま残し、「検索条件」の表に、いつもの条件として出す。
+ * URL で開けるまま残し、最初の条件として、項目の条件にする（カテゴリ（計算した項目）・記事種類・細分類。「検索条件」の表に項目の名前と値を出す。D-153-16）。
  * 最初の設定（⑦）：ID・タイトル（記事の詳細へのリンク）・ステータス・記事種類・作業状態（記事の管理情報）・編集案（計算した項目：作業中の編集案）・公開日。
  * タイトル・ステータス・作業状態は検索可（以前の絞り込みの欄）
  */
@@ -25,6 +25,9 @@ abstract class ArticleList extends ListDefinition
 {
     /** @var array{0: Category|null, 1: string|null}|null 記事の企画から開いたときのカテゴリと記事種類 */
     protected ?array $planFilter = null;
+
+    /** @var array<string, string>|null カテゴリの選択肢（ID => 名前。子カテゴリは「名前（親の名前）」） */
+    protected ?array $categoryChoices = null;
 
     /**
      * posts か pages
@@ -97,31 +100,37 @@ abstract class ArticleList extends ListDefinition
     {
         $this->scopeSelectedBlog($query, $alias);
         $query->whereNull("{$alias}.wordpress_deleted_at");
+    }
 
+    /**
+     * 最初の条件：記事の企画から開いたときのカテゴリ（子・孫を含む）と記事種類（種類・種類:細分類・種類:（細分類なし）・unregistered）
+     */
+    public function presetFilters(): array
+    {
         [$category, $kind] = $this->planFilter();
+        $presets = [];
         if ($category !== null) {
-            // そのカテゴリと子・孫のカテゴリ。投稿はカテゴリのつながりで、固定ページ（ロードマップ）はカテゴリと同じスラッグで（D-83-03）
             $tree = app(CategoryTreeService::class)->tree(Blog::findOrFail($category->blog_id));
             $ids = [$category->id];
             for ($i = 0; $i < count($ids); $i++) {
                 array_push($ids, ...$tree->where('parent_id', $ids[$i])->pluck('id')->all());
             }
-            $this->type() === 'posts'
-                ? $query->whereExists(fn (Builder $q) => $q->from('post_categories')->whereColumn('post_categories.post_id', "{$alias}.id")->whereIn('post_categories.category_id', $ids))
-                : $query->whereIn("{$alias}.slug", $tree->whereIn('id', $ids)->pluck('slug')->filter()->values()->all());
+            $presets['computed.categories'] = array_map('strval', $ids);
         }
         if ($kind !== null) {
-            // 記事種類（記事の企画のカテゴリごとの記事種類の表の列のキー：種類・種類:細分類・種類:（細分類なし）・unregistered）
             [$articleType, $subtype] = array_pad(explode(':', $kind, 2), 2, null);
-            $column = $this->articleColumn();
-            $managements = fn (Builder $q) => $q->from('article_managements as km')->whereColumn("km.{$column}", "{$alias}.id");
-            match (true) {
-                $articleType === 'unregistered' => $query->whereNotExists(fn (Builder $q) => $managements($q)->whereNotNull('km.article_type')->where('km.article_type', '<>', '')),
-                $subtype === ''                 => $query->whereExists(fn (Builder $q) => $managements($q)->where('km.article_type', $articleType)->where(fn (Builder $q) => $q->whereNull('km.article_subtype')->orWhere('km.article_subtype', ''))),
-                $subtype !== null               => $query->whereExists(fn (Builder $q) => $managements($q)->where('km.article_type', $articleType)->where('km.article_subtype', $subtype)),
-                default                         => $query->whereExists(fn (Builder $q) => $managements($q)->where('km.article_type', $articleType)),
-            };
+            $management = $this->management();
+            if ($articleType === 'unregistered') {
+                $presets["{$management}.article_type"] = [ListTable::NULL];
+            } else {
+                $presets["{$management}.article_type"] = [$articleType];
+                if ($subtype !== null) {
+                    $presets["{$management}.article_subtype"] = [$subtype !== '' ? $subtype : ListTable::NULL];
+                }
+            }
         }
+
+        return $presets;
     }
 
     public function defaultSort(): ?array
@@ -160,7 +169,30 @@ abstract class ArticleList extends ListDefinition
     {
         $column = $this->articleColumn();
 
+        $categories = $this->type() === 'posts'
+            // 投稿のカテゴリ（投稿とカテゴリのつながり）
+            ? [
+                'name'    => 'カテゴリ',
+                'type'    => 'text',
+                'sql'     => fn (string $alias) => "(select group_concat(c.name order by c.name separator ' / ') from post_categories as pc join categories as c on c.id = pc.category_id where pc.post_id = {$alias}.id)",
+                'filter'  => 'choice',
+                'choices' => $this->categoryChoices(),
+                'where'   => fn (Builder $query, string $alias, array $filter) => $this->whereCategories($query, $filter['values'],
+                    fn (Builder $q, array $ids) => $q->from('post_categories')->whereColumn('post_categories.post_id', "{$alias}.id")->whereIn('post_categories.category_id', $ids)),
+            ]
+            // 固定ページ（ロードマップ）は、カテゴリと同じスラッグで結び付ける（D-83-03）
+            : [
+                'name'    => 'カテゴリ（スラッグが同じ）',
+                'type'    => 'text',
+                'sql'     => fn (string $alias) => "(select min(c.name) from categories as c where c.blog_id = {$alias}.blog_id and c.slug = {$alias}.slug)",
+                'filter'  => 'choice',
+                'choices' => $this->categoryChoices(),
+                'where'   => fn (Builder $query, string $alias, array $filter) => $this->whereCategories($query, $filter['values'],
+                    fn (Builder $q, array $ids) => $q->from('categories')->whereColumn('categories.blog_id', "{$alias}.blog_id")->whereColumn('categories.slug', "{$alias}.slug")->whereIn('categories.id', $ids)),
+            ];
+
         return [
+            'categories' => $categories,
             // 作業中（編集中・確認待ち）の編集案。編集案の画面へのリンク
             'draft' => [
                 'name'   => '作業中の編集案',
@@ -171,32 +203,45 @@ abstract class ArticleList extends ListDefinition
         ];
     }
 
-    public function recordUrl(string $table, mixed $id): ?string
+    /**
+     * カテゴリの選択肢（選択中のブログのカテゴリ。カテゴリ一覧と同じ親子の順。子カテゴリは「名前（親の名前）」）
+     *
+     * @return array<string, string>
+     */
+    protected function categoryChoices(): array
     {
-        return $table === $this->type() ? route('articles.show', ['type' => $this->type(), 'id' => $id]) : parent::recordUrl($table, $id);
+        if ($this->categoryChoices === null) {
+            $blog = Blog::find($this->selectedBlogId());
+            $tree = $blog !== null ? app(CategoryTreeService::class)->tree($blog) : collect();
+            $names = $tree->pluck('name', 'id');
+            $this->categoryChoices = $tree->mapWithKeys(fn ($category) => [(string) $category->id => $category->name . ($category->parent_id !== null && isset($names[$category->parent_id]) ? '（' . $names[$category->parent_id] . '）' : '')])->all();
+        }
+
+        return $this->categoryChoices;
     }
 
     /**
-     * いつもの条件：記事の企画から開いたときのカテゴリ（子・孫を含む）と記事種類
+     * カテゴリの条件：選んだカテゴリのどれかにつながる記事（「（空）」はカテゴリのない記事）
+     *
+     * @param  list<string>  $values
      */
-    public function fixedConditions(): array
+    protected function whereCategories(Builder $query, array $values, \Closure $exists): void
     {
-        [$category, $kind] = $this->planFilter();
-        $conditions = [];
-        if ($category !== null) {
-            $conditions['カテゴリ'] = $category->name . '（子カテゴリを含む）';
-        }
-        if ($kind !== null) {
-            $blog = Blog::find($this->selectedBlogId());
-            $conditions['記事種類'] = $blog !== null ? (app(ArticleTypeMatrixService::class)->columns($blog)[$kind] ?? $kind) : $kind;
-        }
-
-        return $conditions;
+        $ids = array_values(array_diff($values, [ListTable::NULL]));
+        $null = in_array(ListTable::NULL, $values, true);
+        $query->where(function (Builder $query) use ($ids, $null, $exists) {
+            if ($ids !== []) {
+                $query->whereExists(fn (Builder $q) => $exists($q, $ids));
+            }
+            if ($null) {
+                $query->orWhereNotExists(fn (Builder $q) => $exists($q, array_keys($this->categoryChoices()) ?: [0]));
+            }
+        });
     }
 
-    public function keepParams(): array
+    public function recordUrl(string $table, mixed $id): ?string
     {
-        return ['category_id', 'kind'];
+        return $table === $this->type() ? route('articles.show', ['type' => $this->type(), 'id' => $id]) : parent::recordUrl($table, $id);
     }
 
     public function emptyText(): string

@@ -111,7 +111,7 @@ class ScheduledTaskTest extends TestCase
             ->assertSee('<h1>定期実行履歴', false)
             ->assertSee('1年で削除します')
             ->assertSee('<label><input type="checkbox" name="f[base.task_key][]" value="blogs:sync" checked>WordPressとの同期（blogs:sync）</label>', false)
-            ->assertSee('<tr><th>内容</th><td>WordPressとの同期（blogs:sync）</td></tr>', false)
+            ->assertSee('<tr><th>内容</th><td>WordPressとの同期</td></tr>', false)
             ->assertSee('<td data-label="処理" class="cell-num">' . $run->processed_count . '</td>', false)
             ->assertDontSee('>777</td>', false);
         $this->get(route('scheduled-tasks.runs'))->assertOk()->assertSee('<td data-label="処理" class="cell-num">777</td>', false)

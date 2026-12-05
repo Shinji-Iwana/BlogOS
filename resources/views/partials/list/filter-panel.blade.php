@@ -19,6 +19,11 @@
             @foreach ($list->keptQuery() as $keptName => $keptValue)
                 <input type="hidden" name="{{ $keptName }}" value="{{ $keptValue }}">
             @endforeach
+            {{-- 検索した印（何も選ばなくても、最初の条件に戻さない）と、条件パネルにない項目の条件（引き継いだ条件など。検索しても残す。D-153-16） --}}
+            <input type="hidden" name="{{ $list->param('searched') }}" value="1">
+            @foreach ($list->hiddenFilters() as $hiddenName => $hiddenValue)
+                <input type="hidden" name="{{ $hiddenName }}" value="{{ $hiddenValue }}">
+            @endforeach
             <div class="list-filter-grid">
                 @foreach ($listFields as $field)
                     @php

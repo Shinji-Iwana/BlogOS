@@ -6,13 +6,13 @@ use App\Support\ListSettings\Catalog;
 use App\Support\ListSettings\ListDefinition;
 use App\Support\ListSettings\WordPressCatalog;
 use App\Support\WordPressDatabaseTables;
-use Illuminate\Database\Query\Builder;
 
 /**
  * WordPress の DB のテーブルの一覧（/database/wordpress-db/{DB}/{テーブル}。DB確認の画面）の一覧（D-153）。設定は DB・テーブルごと（D-153-08）。
  *
  * 読むだけ（select だけ）。1対1・1対多のテーブルは、つながりの定義（WordPressDatabaseTables::RELATIONS）から出す（⑥）。
- * 関連のパネルからの絞り込み（column=value。つながりを決めた列だけ）は、URL で開けるまま残し、いつもの条件として「検索条件」の表に出す。
+ * 関連のパネルからの絞り込み（column=value。つながりを決めた列だけ）は、URL で開けるまま残し、最初の条件として、その列の項目の条件にする
+ * （つながる先の名前の項目か、その列。条件パネルの欄を選んだ状態にし、「検索条件」の表に項目の名前と値を出す。D-153-16）。
  * 並べ替えていないときは、主キーの降順（新しい順）。
  * 最初の設定（⑦）：今の一覧の列（見出しは列名のまま）。今の文字の絞り込みの対象の列は、検索可（「含む」）
  */
@@ -84,27 +84,28 @@ final class WordPressDbList extends ListDefinition
         return $this->columnFilter;
     }
 
-    public function scope(Builder $query, string $alias): void
-    {
-        [$column, $value] = $this->columnFilter();
-        if ($column !== null) {
-            $query->where("{$alias}.{$column}", $value);
-        }
-    }
-
     /**
-     * いつもの条件：関連のパネルからの絞り込み（値は「ID（名前）」。D-148-05）。どの DB かは、画面の上の黄色の注意に出す（D-129-03）
+     * 最初の条件：関連のパネルからの column=value を、その列の項目の条件にする（BlogosDbList と同じ）
      */
-    public function fixedConditions(): array
+    public function presetFilters(): array
     {
-        $conditions = [];
         [$column, $value] = $this->columnFilter();
-        if ($column !== null) {
-            $link = $this->tables()->link($this->schema, $this->tables()->foreignKeys($this->schema, $this->table)[$column], $value);
-            $conditions[$column] = $value . (($link['url'] ?? null) ? '（' . preg_replace('/ #[^ ]+$/u', '', $link['text']) . '）' : '');
+        if ($column === null) {
+            return [];
+        }
+        $catalog = $this->catalog();
+        foreach ($catalog->relations($this->table) as [$relationColumn, $target, $key]) {
+            if ($relationColumn === $column && $key === $catalog->primaryKey($target) && ($name = $catalog->nameColumn($target)) !== null) {
+                return ["{$column}.{$name}" => [$value]];
+            }
         }
 
-        return $conditions;
+        // つながる先を選べない列は、その列の条件（決まった値は選ぶ欄、数は範囲、文字は「含む」）
+        return ["base.{$column}" => match (true) {
+            $catalog->choices($this->table, $column) !== []                  => [$value],
+            ($catalog->columns($this->table)[$column] ?? null) === 'number' => ['from' => $value, 'to' => $value],
+            default                                                          => $value,
+        }];
     }
 
     public function keepParams(): array

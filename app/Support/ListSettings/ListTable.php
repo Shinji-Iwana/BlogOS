@@ -25,6 +25,10 @@ use Illuminate\Support\Str;
  *   f[項目のキー][]         決まった値・選択のポップアップで選んだもの（つながる先の行の主キー。空の値は __null__）
  *   sort・dir               見出しでの並べ替え（dir は asc・desc。覚えない。O）
  *   page                    ページ（1ページ50件。D-98-01）
+ *   searched                条件パネルで検索した（f がなくても、最初の条件（定義の presetFilters）を使わない）
+ *
+ * 検索の条件は、項目の条件だけ（「検索条件」の表は、いつも実在する項目の名前と値。D-153-16）。最初に開いたときの条件（例：編集案の作業中だけ）も、
+ * 項目の条件として持ち、条件パネルの欄を選んだ状態にする。条件パネルにない項目の条件（引き継いだ条件など）も使い、検索しても残す。
  */
 final class ListTable
 {
@@ -57,6 +61,9 @@ final class ListTable
 
     /** @var array<string, array<int|string, mixed>> 計算した項目の値（項目のキー => 主キー => 値） */
     protected array $loaded = [];
+
+    /** @var array<string, \Closure> 計算した項目の絞り方（項目のキー => (クエリ, 別名, 条件) => void） */
+    protected array $wheres = [];
 
     public function __construct(public readonly ListDefinition $definition, protected Request $request)
     {
@@ -142,6 +149,9 @@ final class ListTable
                 foreach ($this->definition->computed() as $name => $spec) {
                     $key = "computed.{$name}";
                     $sql = isset($spec['sql']) ? ($spec['sql'])(self::BASE) : null;
+                    if (isset($spec['where'])) {
+                        $this->wheres[$key] = $spec['where'];
+                    }
                     $this->items[$key] = new ListItem($key, $source, $name, $spec['name'], "計算した項目.{$spec['name']}", $spec['type'],
                         array_key_exists('filter', $spec) ? $spec['filter'] : ($sql !== null ? $this->filterFor($spec['type'], $spec['choices'] ?? []) : null),
                         $sql, $spec['choices'] ?? [], true, false, $spec['load'] ?? null, $spec['format'] ?? $formats[$key] ?? null, $spec['name']);
@@ -292,12 +302,14 @@ final class ListTable
             return $this->filters = [];
         }
 
-        $input = $this->request->query($this->param('f'), []);
+        // 検索していない（最初に開いた）ときは、定義の最初の条件（presetFilters）。検索したら、URL の条件だけ
+        $input = $this->searched() ? $this->request->query($this->param('f'), []) : $this->definition->presetFilters();
         $input = is_array($input) ? $input : [];
         $filters = [];
-        foreach ($this->settings() as $setting) {
-            $item = $this->items[$setting['key']];
-            if (! $setting['search'] || ! $item->searchable() || ! array_key_exists($item->key, $input)) {
+        // 表示項目の順、続けてそのほかの項目（条件パネルにない項目の条件も使う）
+        foreach ($this->filterOrder() as $key) {
+            $item = $this->items[$key];
+            if (! $item->searchable() || ! array_key_exists($item->key, $input)) {
                 continue;
             }
             $value = $input[$item->key];
@@ -313,6 +325,73 @@ final class ListTable
         }
 
         return $this->filters = $filters;
+    }
+
+    /**
+     * 条件パネルで検索したか（URL に f か searched がある）。検索していなければ、定義の最初の条件を使う
+     */
+    public function searched(): bool
+    {
+        return $this->request->query($this->param('f')) !== null || $this->request->query($this->param('searched')) !== null;
+    }
+
+    /**
+     * 条件を並べる順（表示項目の順、続けてそのほかの項目）
+     *
+     * @return list<string>
+     */
+    protected function filterOrder(): array
+    {
+        $keys = array_column($this->settings(), 'key');
+
+        return [...$keys, ...array_values(array_diff(array_keys($this->items), $keys))];
+    }
+
+    /**
+     * 条件を、URL の値の形（f[項目のキー] の値）にする
+     *
+     * @param  array<string, mixed>  $filter
+     */
+    public static function filterInput(array $filter): mixed
+    {
+        return $filter['values'] ?? $filter['text'] ?? ['from' => $filter['from'] ?? '', 'to' => $filter['to'] ?? ''];
+    }
+
+    /**
+     * 条件パネルの欄にない項目の条件（引き継いだ条件・最初の条件）を、検索しても残すための hidden の欄（名前 => 値）
+     *
+     * @return array<string, string>
+     */
+    public function hiddenFilters(): array
+    {
+        $fields = array_map(fn ($field) => $field['item']->key, $this->filterFields());
+        $hidden = [];
+        foreach ($this->filters() as $key => $filter) {
+            if (! in_array($key, $fields, true)) {
+                $hidden[$key] = self::filterInput($filter);
+            }
+        }
+
+        return $hidden !== [] ? self::flatten([$this->param('f') => $hidden]) : [];
+    }
+
+    /**
+     * 配列の引数を、hidden の欄の名前（a[b][c]）と値にする
+     *
+     * @param  array<string, mixed>  $query
+     * @return array<string, string>
+     */
+    protected static function flatten(array $query): array
+    {
+        $flat = [];
+        foreach (explode('&', http_build_query($query)) as $pair) {
+            if ($pair !== '') {
+                [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+                $flat[urldecode($name)] = urldecode($value);
+            }
+        }
+
+        return $flat;
     }
 
     /**
@@ -520,17 +599,45 @@ final class ListTable
     }
 
     /**
-     * 条件を引き継いで、DB確認の一覧を開く URL（DB のアイコン。D-153-12）。
-     * 引数 src（元の一覧のキー）と src_q（元の一覧の検索の条件と、定義が残す引数）を付ける。開く先（BlogosDbList）は、元の一覧の行（変更履歴のテーブルなら、その行の履歴）に絞る。
-     * 変更履歴パネルの一覧は、元の一覧の条件を引き継ぐ
+     * 条件を引き継いで、DB確認の一覧（BlogOS の DB）を開く URL（DB のアイコン。D-153-12・D-153-16）。
+     * 今の検索の条件を、開く先の一覧の同じ項目の条件（f）にする（開く先の「検索条件」の表と条件パネルに、その項目の条件として出る）。
+     * 変更履歴パネルの一覧は、元の一覧の条件を、変更履歴のテーブルから見た項目（例：categories の name → category_id の name）にする。
+     * 開く先に同じ項目がない条件（計算した項目・1対多の数など）は、引き継がない
      */
-    public function withSource(string $url): string
+    public function carryUrl(string $url): string
     {
-        $list = $this->definition instanceof Definitions\HistoryList ? $this->definition->parentList() : $this;
-        $names = [$list->param('f'), ...$list->definition->keepParams()];
-        $query = array_intersect_key($list->request->query(), array_flip($names));
+        $history = $this->definition instanceof Definitions\HistoryList;
+        $list = $history ? $this->definition->parentList() : $this;
+        if (! $list->catalog instanceof BlogosCatalog) {
+            return $url;
+        }
+        $via = $history ? $list->definition->history()[1] : null;
+        $target = new self(new Definitions\BlogosDbList($this->definition->table()), Request::create('/'));
 
-        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query(['src' => $list->definition->key(), 'src_q' => $query]);
+        $carried = [];
+        foreach ($list->filters() as $key => $filter) {
+            $from = $list->items[$key];
+            [$source, $column] = explode('.', $key, 2);
+            $targetKey = match (true) {
+                $via === null      => $key,
+                $source === 'base' => "{$via}.{$column}",
+                default            => "{$via}/{$source}.{$column}",
+            };
+            $to = $target->item($targetKey);
+            if ($to === null || ! $to->searchable()) {
+                continue;
+            }
+            if ($to->filter === $from->filter) {
+                $carried[$targetKey] = self::filterInput($filter);
+            } elseif ($to->filter === 'pick' && $from->source->kind === 'base' && $from->expression !== null) {
+                // 名前の文字・範囲など（元の一覧の対象のテーブルの列）は、開く先では、つながる先を選ぶ条件（その条件に合う行）にする
+                $ids = $list->baseQuery([])->tap(fn (Builder $query) => $list->applyFilter($query, $from, $filter))
+                    ->pluck(self::BASE . '.' . $list->catalog->primaryKey($list->definition->table()))->map(fn ($id) => (string) $id)->all();
+                $carried[$targetKey] = $ids !== [] ? $ids : [self::NULL];
+            }
+        }
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query(['searched' => 1] + ($carried !== [] ? ['f' => $carried] : []));
     }
 
     /**
@@ -550,6 +657,12 @@ final class ListTable
      */
     protected function applyFilter(Builder $query, ListItem $item, array $filter): void
     {
+        // 計算した項目の、定義が決めた絞り方（例：記事のカテゴリ）
+        if (isset($this->wheres[$item->key])) {
+            ($this->wheres[$item->key])($query, self::BASE, $filter);
+
+            return;
+        }
         $expression = DB::raw($item->expression);
         switch ($item->filter) {
             case 'text':
@@ -734,15 +847,14 @@ final class ListTable
     public function conditions(): array
     {
         $conditions = $this->definition->fixedConditions();
-        foreach ($this->settings() as $setting) {
-            $filter = $this->filters()[$setting['key']] ?? null;
-            if ($filter === null) {
-                continue;
-            }
-            $item = $this->items[$setting['key']];
-            $conditions[$this->heading($setting)] = match ($item->filter) {
+        $settings = array_column($this->settings(), null, 'key');
+        foreach ($this->filters() as $key => $filter) {
+            $item = $this->items[$key];
+            // 見出しは、表示項目にあれば表示ラベル、なければ項目の日本語名（いつも実在する項目の名前。D-153-16）
+            $conditions[isset($settings[$key]) ? $this->heading($settings[$key]) : $item->name] = match ($item->filter) {
                 'text'   => "「{$filter['text']}」を含む",
-                'range'  => $filter['from'] . '〜' . $filter['to'],
+                // 範囲の両端が同じ値なら、その値だけ
+                'range'  => $filter['from'] === $filter['to'] ? $filter['from'] : $filter['from'] . '〜' . $filter['to'],
                 default  => implode(self::SEPARATOR, $this->optionNames($item, $filter['values'])),
             };
         }
@@ -758,8 +870,10 @@ final class ListTable
      */
     protected function optionNames(ListItem $item, array $values): array
     {
-        $names = collect($item->filter === 'pick' ? $this->pickOptions($item) : $this->choiceOptions($item))
-            ->mapWithKeys(fn ($option) => [$option[0] => $option[1]]);
+        // 決まった値は、名前だけ（条件パネルの「名前（値）」の値は付けない。D-153-16）
+        $names = $item->filter === 'pick'
+            ? collect($this->pickOptions($item))->mapWithKeys(fn ($option) => [$option[0] => $option[1]])
+            : collect($item->choices)->map(fn ($label) => (string) $label)->put(self::NULL, '（空）');
 
         return array_map(fn ($value) => $names[$value] ?? $value, $values);
     }

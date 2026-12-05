@@ -68,7 +68,8 @@ class ArticleListsTest extends TestCase
     }
 
     /**
-     * 編集案一覧：最初は作業中のものだけ。all=1 で反映済み・破棄したものも出す（どちらかは「検索条件」の表に出す）
+     * 編集案一覧：最初は状態が作業中・確認待ちだけ（状態の条件。条件パネルの状態の欄を選んだ状態にし、「検索条件」の表に「状態：作業中 / 確認待ち」。D-153-16）。
+     * 上のリンク（searched=1）で、反映済み・破棄したものも出す
      */
     public function test_draft_list(): void
     {
@@ -76,13 +77,23 @@ class ArticleListsTest extends TestCase
         $editing = $make('作業中', DraftState::Editing);
         $pushed = $make('反映済み', DraftState::Pushed);
 
-        $list = $this->get(route('drafts.index'))->assertOk()->viewData('list');
+        $response = $this->get(route('drafts.index'))->assertOk();
+        $list = $response->viewData('list');
         $this->assertSame([$editing->id], collect($list->rows()->items())->pluck('__id')->all());
-        $this->assertSame('作業中のもの（編集中・確認待ち）だけ', $list->conditions()['表示する編集案']);
+        $this->assertSame(['状態' => '作業中 / 確認待ち'], $list->conditions());
+        $response->assertSee('<input type="checkbox" name="f[base.state][]" value="editing" checked>', false)
+            ->assertSee('<input type="checkbox" name="f[base.state][]" value="review" checked>', false)
+            ->assertSee('<input type="checkbox" name="f[base.state][]" value="pushed" >', false)
+            ->assertSee('<input type="hidden" name="searched" value="1">', false)
+            ->assertSee('<a href="' . route('drafts.index', ['searched' => 1]) . '">反映済み・破棄したものも表示する</a>', false);
 
-        $all = $this->get(route('drafts.index', ['all' => 1]))->assertOk()->viewData('list');
-        $this->assertEqualsCanonicalizing([$editing->id, $pushed->id], collect($all->rows()->items())->pluck('__id')->all());
-        $this->assertSame('1', $all->keptQuery()['all']);
+        // 反映済み・破棄したものも：状態の条件なし（検索条件の表は出さない）
+        $all = $this->get(route('drafts.index', ['searched' => 1]))->assertOk();
+        $this->assertEqualsCanonicalizing([$editing->id, $pushed->id], collect($all->viewData('list')->rows()->items())->pluck('__id')->all());
+        $this->assertSame([], $all->viewData('list')->conditions());
+        $all->assertSee('<a href="' . route('drafts.index') . '">作業中のものだけ表示する</a>', false);
+        // 条件パネルで何も選ばずに検索しても、最初の条件には戻さない
+        $this->assertSame([], $this->get(route('drafts.index', ['searched' => 1, 'f' => ['base.title_raw' => '']]))->viewData('list')->conditions());
         $this->assertStringContainsString('<td data-label="対象">新規の投稿</td>', $this->get(route('drafts.index'))->getContent());
     }
 

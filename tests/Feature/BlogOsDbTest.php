@@ -58,10 +58,11 @@ class BlogOsDbTest extends TestCase
             ->assertSee('<h1><span class="page-title-icon" data-db-title-icon="blogos" aria-hidden="true">', false)
             ->assertSee('</svg></span>WordPressとの同期の記録（sync_runs）</h1>', false)
             ->assertSee('<span class="modal-title-text">WordPressとの同期の記録（sync_runs）一覧表示項目</span>', false)
-            // 「条件」パネルと「一覧」パネル。選択中のブログで絞ることは、一覧のパネルの一番上の「検索条件」の表に、いつもの条件として出す
+            // 「条件」パネルと「一覧」パネル。選択中のブログで絞ることは、ほかの画面と同じく「検索条件」の表に出さない（いつも実在する項目の条件だけ。D-153-16）
             ->assertSee('<span class="panel-title-text">条件</span>', false)
             ->assertDontSee('<h2>レコード</h2>', false)
-            ->assertSeeInOrder(['<span class="panel-title-text">一覧</span>', '<p class="list-conditions-title">検索条件</p>', '<tr><th>blog_id</th><td>' . $blog->id . '（Example Blog）の行と、どのブログにも属さない行</td></tr>', '<p class="list-count">全2件</p>'], false)
+            ->assertDontSee('<p class="list-conditions-title">検索条件</p>', false)
+            ->assertSeeInOrder(['<span class="panel-title-text">一覧</span>', '<p class="list-count">全2件</p>'], false)
             ->assertSeeInOrder(['>' . $new . '</a>', '>' . $old . '</a>'], false)
             ->assertDontSee('>message</a></th>', false)
             ->assertSee('>status</a></th>', false);
@@ -76,18 +77,19 @@ class BlogOsDbTest extends TestCase
             ->assertSeeInOrder(['<h2>関連', '同期の対象ごとの結果（sync_run_resources）', 'sync_run_id', '>1</a>'], false)
             ->assertDontSee('<span class="panel-title-text">変更履歴</span>', false);
 
-        // 関連の件数から開く一覧は、その行に絞る（「検索条件」の表に「ID（名前）」。条件パネルの「検索」でも残す）
+        // 関連の件数から開く一覧は、その行に絞る（最初の条件として、その列の項目の条件。つながる先に名前がないため、列の値の範囲。同じ値なら1つだけ出す。D-153-16）
         $this->get(route('database.blogos-db.index', ['table' => 'sync_run_resources', 'column' => 'sync_run_id', 'value' => $old]))->assertOk()
-            ->assertSee('<tr><th>sync_run_id</th><td>' . $old . '（WordPressとの同期の記録）</td></tr>', false)
+            ->assertSee('<tr><th>sync_run_id</th><td>' . $old . '</td></tr>', false)
             // 関連のパネルからの絞り込みでは、ブログで絞らない
             ->assertDontSee('<tr><th>blog_id</th>', false);
         // 以前の文字の絞り込みの列は、検索可。決まった値の列（説明に「値：意味」）は選ぶ欄、ほかは「含む」。検索した項目は「検索条件」の表に出す
         $response = $this->get(route('database.blogos-db.index', ['table' => 'sync_runs', 'f' => ['base.trigger' => ['manual']]]))->assertOk()
-            ->assertSeeInOrder(['<tr><th>blog_id</th>', '<tr><th>trigger</th><td>'], false);
+            ->assertSee('<tr><th>trigger</th><td>手動同期</td></tr>', false)
+            ->assertDontSee('<tr><th>blog_id</th>', false);
         $this->assertSame(2, $response->viewData('list')->rows()->total());
-        // ブログで絞らないテーブルは、どの行を出しているかを「検索条件」の表に出す
+        // ブログで絞らないテーブルの説明の文は、「検索条件」の表に出さない（項目の条件ではないため。D-153-16）
         $this->get(route('database.blogos-db.index', ['table' => 'users']))->assertOk()
-            ->assertSee('<tr><th>blog_id</th><td>ブログの列（blog_id）を持たないテーブルのため、全ての行</td></tr>', false);
+            ->assertDontSee('全ての行');
 
         // どのテーブルの一覧も XServer情報の DB の一覧から開くため「XServer情報へ」を出す（D-131-02）。取り込んだ WordPress のデータのテーブル（投稿など）も同じ（D-97-03・D-131-01）
         $this->get(route('database.blogos-db.index', ['table' => 'sync_runs']))->assertSee('<p><a href="' . route('server.index') . '">XServer情報へ</a></p>', false)->assertDontSee('XServer情報に戻る');
@@ -124,9 +126,9 @@ class BlogOsDbTest extends TestCase
 
         // ブログは、選択中のブログによらず全て出す
         $this->get(route('database.blogos-db.index', ['table' => 'blogs']))->assertOk()->assertSee('Example Blog')->assertSee('Other Blog')
-            ->assertSee('<tr><th>blog_id</th><td>ブログの列（blog_id）を持たないテーブルのため、全ての行</td></tr>', false);
+            ->assertDontSee('全ての行');
         $this->get(route('database.blogos-db.index', ['table' => 'blog_settings']))->assertOk()
-            ->assertSee('<tr><th>blog_id</th><td>ブログの情報のテーブルのため、全てのブログの行</td></tr>', false);
+            ->assertDontSee('全てのブログの行');
         $this->get(route('wordpress.records.index', ['table' => 'posts']))->assertOk()
             ->assertSee('選択中のブログ（Example Blog）の行を出します（WordPress側で削除済みの行も含みます）。');
 
@@ -157,7 +159,9 @@ class BlogOsDbTest extends TestCase
             ->assertDontSee('（post_histories）');
 
         // DB のアイコンで開く一覧は、その投稿の変更履歴に絞る
-        $this->get($listUrl)->assertOk()->assertSee('<tr><th>post_id</th><td>' . $post->id . '（はじめての記事）</td></tr>', false);
+        $list = $this->get($listUrl)->assertOk()->viewData('list');
+        $this->assertSame(1, $list->rows()->total());
+        $this->assertSame(['はじめての記事'], array_values($list->conditions()));
 
         // 履歴のテーブルのない詳細には、変更履歴パネルも DB のアイコンも出さない
         $this->get(route('database.blogos-db.show', ['table' => 'users', 'id' => auth()->id()]))->assertOk()
@@ -407,9 +411,9 @@ class BlogOsDbTest extends TestCase
     }
 
     /**
-     * 指定した行と、その子・孫に絞る（branch。親子をたどる列のあるテーブルだけ。カテゴリ一覧で親カテゴリを絞り込んだときの DB のアイコンから開く。D-146-01）
+     * BlogOS の DB のカテゴリの一覧の並び。以前の、指定した行と子・孫に絞る branch は、項目の条件で表せないためなくした（D-153-16。URL にあっても使わない）
      */
-    public function test_branch_filter_for_tree_tables(): void
+    public function test_tree_order_and_no_branch_filter(): void
     {
         $this->actingAs(User::factory()->create());
         $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
@@ -422,14 +426,7 @@ class BlogOsDbTest extends TestCase
         $this->assertNull(\App\Support\DatabaseTables::treeColumn('sync_runs'));
 
         $ids = fn ($response) => collect($response->viewData('list')->rows()->items())->pluck('__id')->map(fn ($id) => (int) $id)->all();
-        $response = $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $root]))->assertOk();
-        $this->assertEqualsCanonicalizing([$root, $child, $grandchild], $ids($response));
-        // 「検索条件」の表に、いつもの条件として出す。条件パネルの「検索」でも残す
-        $response->assertSeeInOrder(['<p class="list-conditions-title">検索条件</p>', '<tr><th>blog_id</th>', '<tr><th>id</th><td>' . $root . '（JavaScript）と、その子・孫（parent_id でたどる）</td></tr>'], false)
-            ->assertSee('<input type="hidden" name="branch" value="' . $root . '">', false);
-
-        // 条件が2つ（branch と文字）のとき：どちらでも絞る
-        $this->assertEqualsCanonicalizing([$root, $child, $grandchild], $ids($this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $root, 'f' => ['base.slug' => 'js']]))));
+        $this->assertSame(4, $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $root]))->assertOk()->assertDontSee('検索条件')->viewData('list')->rows()->total());
 
         // カテゴリの一覧は、カテゴリ一覧（/categories）と同じ親子の順。最初の設定の列は id・name・slug・synced_at だけ（D-147-02・D-147-03）。名前の字下げはしない（カテゴリ一覧と同じ。D-153）
         $response = $this->get(route('database.blogos-db.index', ['table' => 'categories']))->assertOk();
@@ -442,11 +439,6 @@ class BlogOsDbTest extends TestCase
         $blogs = $this->get(route('database.blogos-db.index', ['table' => 'blogs']))->assertOk();
         $this->assertSame([$blog->id], $ids($blogs));
 
-        // 子から始めると、子と孫だけ
-        $this->assertEqualsCanonicalizing([$child, $grandchild], $ids($this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => $child]))));
-        // ない行・親子をたどる列のないテーブルでは、branch を使わない
-        $this->assertSame(4, $this->get(route('database.blogos-db.index', ['table' => 'categories', 'branch' => 999999]))->assertDontSee('と、その子・孫')->viewData('list')->rows()->total());
-        $this->get(route('database.blogos-db.index', ['table' => 'sync_runs', 'branch' => 1]))->assertOk()->assertDontSee('と、その子・孫');
         $this->assertNotNull($other);
     }
 
@@ -484,10 +476,11 @@ class BlogOsDbTest extends TestCase
         $response = $this->get(route('database.blogos-db.index', ['table' => 'category_histories', 'f' => ['category_id.name' => [(string) $child]]]))->assertOk();
         $this->assertSame(1, $response->viewData('list')->rows()->total());
         $response->assertSee('<tr><th>category_id</th><td>基礎</td></tr>', false);
-        // 関連のパネルからの column=value も、これまでどおり（「検索条件」は「ID（名前）」）
+        // 関連のパネルからの column=value は、最初の条件として category_id（つながる先の名前の項目）の条件にする。条件パネルの欄も選んだ状態（D-153-16）
         $response = $this->get(route('database.blogos-db.index', ['table' => 'category_histories', 'column' => 'category_id', 'value' => $child]))->assertOk();
         $this->assertSame(1, $response->viewData('list')->rows()->total());
-        $response->assertSee('<tr><th>category_id</th><td>' . $child . '（基礎）</td></tr>', false);
+        $response->assertSee('<tr><th>category_id</th><td>基礎</td></tr>', false)
+            ->assertSee('<input type="hidden" name="f[category_id.name][]" value="' . $child . '">', false);
         // 値が空なら、絞り込まない
         $this->assertSame(2, $this->get(route('database.blogos-db.index', ['table' => 'category_histories', 'column' => 'category_id', 'value' => '']))->viewData('list')->rows()->total());
         $this->assertNotNull($other);

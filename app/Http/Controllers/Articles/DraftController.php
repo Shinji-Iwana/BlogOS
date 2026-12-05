@@ -55,11 +55,13 @@ class DraftController extends Controller
     {
         $blog = $this->selectedBlog();
 
-        // 一覧は表示項目の設定で出す（D-153）。作業中だけか（all）は、一覧の定義が読む
+        // 一覧は表示項目の設定で出す（D-153）。最初は状態が作業中・確認待ちだけ（状態の条件。D-153-16）
+        $list = new ListTable(app(DraftList::class), $request);
+
         return view('drafts.index', [
             'blog'          => $blog,
-            'includeClosed' => $request->boolean('all'),
-            'list'          => new ListTable(app(DraftList::class), $request),
+            'includeClosed' => ! isset($list->filters()['base.state']),
+            'list'          => $list,
         ]);
     }
 

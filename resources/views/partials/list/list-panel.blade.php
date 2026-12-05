@@ -1,7 +1,7 @@
 {{--
     一覧のパネル（表示項目の設定をする一覧で共通。D-153。docs/BLOGOS_UI.md 3-8・3-9）。
     題名の行の右端に、モード（新規など）→ DB → 設定（歯車。表示項目のポップアップ）のアイコン（D-153-01）。
-    DB のアイコンは、この一覧の検索条件を引き継いで、DB確認の一覧を開く（ListTable::withSource。D-153-12）。
+    DB のアイコンは、この一覧の検索条件を引き継いで、DB確認の一覧を開く（開く先の同じ項目の条件にする。ListTable::carryUrl。D-153-12・D-153-16）。
     上から：「検索条件」（いつもの条件と、検索した項目と値の2列の表。解除はなし。T）→「全○件」→ 表 → 「全○件を表示」（ページが複数なら「全○件中 a〜b件を表示」）とページ送り（同じ行の右端）。
     表は、表示項目の順に列を並べる（左端は ID。詳細を開くリンク）。15行を超える分は、表の中でスクロールし、見出しは上に残す（1ページは50件のまま。V・D-153-12）。
     見出しを押すと、昇順（↑）→ 降順（↓）→ 解除（覚えない。O）。行ごとの操作の列は、表示項目の外で、いつも右端（③）。
@@ -24,7 +24,7 @@
     @include('partials.panel-title', [
         'title'         => $title ?? '一覧',
         'createModal'   => $createModal ?? null,
-        'dbUrl'         => isset($dbUrl) ? $list->withSource($dbUrl) : null,
+        'dbUrl'         => isset($dbUrl) ? $list->carryUrl($dbUrl) : null,
         'dbTitle'       => $dbTitle ?? null,
         'aiModal'       => $aiModal ?? null,
         'aiTitle'       => $aiTitle ?? null,

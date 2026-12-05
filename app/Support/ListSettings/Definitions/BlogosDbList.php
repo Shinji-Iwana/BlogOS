@@ -5,22 +5,18 @@ namespace App\Support\ListSettings\Definitions;
 use App\Models\Blog;
 use App\Repositories\BlogRepository;
 use App\Support\DatabaseTables;
-use App\Support\ListSettings\BlogosCatalog;
 use App\Support\ListSettings\ListDefinition;
-use App\Support\ListSettings\ListDefinitions;
-use App\Support\ListSettings\ListTable;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
  * BlogOS の DB のテーブルの一覧（/database/blogos-db/{テーブル}。DB確認の画面）の一覧（D-153）。設定はテーブルごと（D-153-08）。
  *
- * 行：blog_id があるテーブルは、選択中のブログの行と、どのブログにも属さない行（ブログの情報のテーブルは全て。D-80-06）。
- * 関連のパネルからの絞り込み（column=value。外部キーの列だけ）と、指定した行と子・孫（branch。親子をたどる列のあるテーブルだけ。D-146-01）は、
- * URL で開けるまま残し、いつもの条件として「検索条件」の表に出す（この2つで開いたときは、ブログでは絞らない。column のときだけ）。
- * ほかの一覧の DB のアイコンから開いたとき（src・src_q。D-153-12）は、その一覧の検索条件に合う行（変更履歴のテーブルなら、その行の履歴）だけを出し、
- * その一覧の「検索条件」を、この一覧の「検索条件」の表に出す（どの画面から開いたかは出さない。D-153-14）。
+ * 行：blog_id があるテーブルは、選択中のブログの行と、どのブログにも属さない行（ブログの情報のテーブルは全て。D-80-06）。ほかの画面と同じく、「検索条件」の表には出さない。
+ * 関連のパネルからの絞り込み（column=value。外部キーの列だけ）は、URL で開けるまま残し、最初の条件として、その列の項目の条件にする
+ * （つながる先の名前の項目（選択のポップアップ）か、その列。条件パネルの欄を選んだ状態にし、「検索条件」の表に項目の名前と値を出す。D-153-16）。
+ * column=value で開いたときは、ブログでは絞らない（つながる行を全て出すため）。
+ * ほかの一覧の DB のアイコンから開いたときは、その一覧の条件を、この一覧の同じ項目の条件（f）として受け取る（ListTable::carryUrl）。
  * 並べ替えていないときは、主キーの降順（新しい順）。カテゴリは、カテゴリ一覧と同じ親子の順（D-147-02）。
  * 最初の設定（⑦）：今の一覧の列（見出しは列名のまま）。今の文字の絞り込みの対象の列は、検索可（「含む」）。
  * 名前を出していた列（LIST_NAMES）は、つながる先のテーブルの名前の項目、つながる先を選ぶ欄で絞っていた列（SELECT_FILTERS）は、検索可（選択のポップアップ）
@@ -30,15 +26,9 @@ final class BlogosDbList extends ListDefinition
     /** @var array{0: string|null, 1: string|null}|null 関連のパネルからの絞り込み（列, 値） */
     protected ?array $columnFilter = null;
 
-    /** @var list<int|string>|null 指定した行と子・孫の主キー */
-    protected ?array $branchIds = null;
-
     protected ?Blog $blog = null;
 
     protected bool $blogLoaded = false;
-
-    /** @var array{0: ListTable, 1: string, 2: bool}|false|null 引き継いだ元の一覧（元の一覧, 絞る列, 変更履歴のテーブルか） */
-    protected array|false|null $source = null;
 
     public function __construct(protected string $table)
     {
@@ -84,10 +74,6 @@ final class BlogosDbList extends ListDefinition
         return $defaults;
     }
 
-    // ------------------------------------------------------------------
-    // URL の絞り込み（関連のパネル・カテゴリの子・孫）
-    // ------------------------------------------------------------------
-
     /**
      * 関連のパネルからの絞り込み（[列, 値]。外部キーの列で、値が空でないときだけ）
      *
@@ -102,50 +88,6 @@ final class BlogosDbList extends ListDefinition
         }
 
         return $this->columnFilter;
-    }
-
-    /**
-     * 指定した行と子・孫の主キー（branch がないか、行がなければ []）
-     *
-     * @return list<int|string>
-     */
-    protected function branchIds(): array
-    {
-        if ($this->branchIds === null) {
-            $branch = (string) $this->request()->query('branch', '');
-            $this->branchIds = $branch !== '' && DatabaseTables::treeColumn($this->table) !== null ? DatabaseTables::branchIds($this->table, $branch) : [];
-        }
-
-        return $this->branchIds;
-    }
-
-    /**
-     * 条件を引き継いだ元の一覧（src：元の一覧のキー、src_q：元の一覧の URL の引数）。
-     * 元の一覧のテーブルがこのテーブルなら主キーで、このテーブルが元の一覧の変更履歴のテーブルなら履歴の元を指す列で絞る。どちらでもなければ使わない
-     *
-     * @return array{0: ListTable, 1: string, 2: bool}|null
-     */
-    protected function source(): ?array
-    {
-        if ($this->source === null) {
-            $this->source = false;
-            $key = $this->request()->query('src');
-            $query = $this->request()->query('src_q', []);
-            $definition = is_string($key) && $key !== '' ? ListDefinitions::find($key) : null;
-            if ($definition !== null && $definition->catalog() instanceof BlogosCatalog && DatabaseTables::primaryKey($definition->table()) !== null) {
-                $history = $definition->history();
-                $column = match (true) {
-                    $definition->table() === $this->table             => DatabaseTables::primaryKey($this->table),
-                    $history !== null && $history[0] === $this->table => $history[1],
-                    default                                           => null,
-                };
-                if ($column !== null) {
-                    $this->source = [new ListTable($definition, Request::create('/', 'GET', is_array($query) ? $query : [])), $column, $definition->table() !== $this->table];
-                }
-            }
-        }
-
-        return $this->source ?: null;
     }
 
     protected function blog(): ?Blog
@@ -168,20 +110,35 @@ final class BlogosDbList extends ListDefinition
 
     public function scope(Builder $query, string $alias): void
     {
-        [$column, $value] = $this->columnFilter();
-        if ($column !== null) {
-            $query->where("{$alias}.{$column}", $value);
-        }
         if ($this->scoped()) {
             $blog = $this->blog();
             $query->where(fn (Builder $query) => $query->whereNull("{$alias}.blog_id")->when($blog, fn (Builder $query) => $query->orWhere("{$alias}.blog_id", $blog->id)));
         }
-        if (($ids = $this->branchIds()) !== []) {
-            $query->whereIn("{$alias}." . DatabaseTables::primaryKey($this->table), $ids);
+    }
+
+    /**
+     * 最初の条件：関連のパネルからの column=value を、その列の項目の条件にする。
+     * つながる先の主キーを指す列で、つながる先に名前の項目があれば、その名前の項目（選択のポップアップ。値はつながる先の行）、なければ、その列（数は範囲、文字は「含む」）
+     */
+    public function presetFilters(): array
+    {
+        [$column, $value] = $this->columnFilter();
+        if ($column === null) {
+            return [];
         }
-        if (($source = $this->source()) !== null) {
-            $query->whereIn("{$alias}.{$source[1]}", $source[0]->idQuery());
+        $catalog = $this->catalog();
+        foreach ($catalog->relations($this->table) as [$relationColumn, $target, $key]) {
+            if ($relationColumn === $column && $key === $catalog->primaryKey($target) && ($name = $catalog->nameColumn($target)) !== null) {
+                return ["{$column}.{$name}" => [$value]];
+            }
         }
+
+        // つながる先を選べない列は、その列の条件（決まった値は選ぶ欄、数は範囲、文字は「含む」）
+        return ["base.{$column}" => match (true) {
+            $catalog->choices($this->table, $column) !== []                  => [$value],
+            ($catalog->columns($this->table)[$column] ?? null) === 'number' => ['from' => $value, 'to' => $value],
+            default                                                          => $value,
+        }];
     }
 
     /**
@@ -206,42 +163,9 @@ final class BlogosDbList extends ListDefinition
         parent::defaultOrder($query, $alias);
     }
 
-    /**
-     * いつもの条件：選択中のブログで絞ること・関連のパネルからの絞り込み・指定した行と子・孫（D-146-01・D-147-01・D-148-05）
-     */
-    public function fixedConditions(): array
-    {
-        $conditions = [];
-        // 引き継いだ元の一覧の「検索条件」（どの画面から開いたかは出さない。選択中のブログなどは、元の一覧の条件に含まれる。D-153-14）
-        $source = $this->source();
-        if ($source !== null) {
-            foreach ($source[0]->conditions() as $name => $value) {
-                $conditions[$name] ??= $value;
-            }
-        } elseif ($this->scoped()) {
-            $blog = $this->blog();
-            $conditions['blog_id'] = ($blog ? $blog->id . '（' . $blog->display_name . '）の行と、' : '') . 'どのブログにも属さない行';
-        } elseif ($this->columnFilter()[0] === null) {
-            // ブログで絞らない一覧は、どの行を出しているかを補足する（D-80-06）
-            $conditions['blog_id'] = DatabaseTables::hasColumn($this->table, 'blog_id')
-                ? 'ブログの情報のテーブルのため、全てのブログの行'
-                : 'ブログの列（blog_id）を持たないテーブルのため、全ての行';
-        }
-        [$column, $value] = $this->columnFilter();
-        if ($column !== null) {
-            $conditions[$column] = DatabaseTables::idWithName(DatabaseTables::foreignKeys($this->table)[$column], $value);
-        }
-        if (($ids = $this->branchIds()) !== []) {
-            $key = DatabaseTables::primaryKey($this->table);
-            $conditions[$key] = DatabaseTables::idWithName($this->table, $ids[0]) . 'と、その子・孫（' . DatabaseTables::treeColumn($this->table) . ' でたどる）';
-        }
-
-        return $conditions;
-    }
-
     public function keepParams(): array
     {
-        return ['column', 'value', 'branch', 'src', 'src_q'];
+        return ['column', 'value'];
     }
 
     public function emptyText(): string

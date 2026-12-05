@@ -13,8 +13,8 @@ use Illuminate\Database\Query\Builder;
 /**
  * 編集案一覧（/drafts）の一覧（D-153）。
  *
- * 行：選択中のブログの編集案。最初は作業中（編集中・確認待ち）だけで、画面の上のリンク（URL の all=1）で、反映済み・破棄したものも出す。
- * どちらかは「検索条件」の表に、いつもの条件として出す。並べ替えていないときは、更新の新しい順（見出しに ↓）。ID から、編集案の画面を開く。
+ * 行：選択中のブログの編集案。最初は、状態が作業中・確認待ちのものだけ（状態の条件として持つ。条件パネルの状態の欄を選んだ状態にし、「検索条件」の表に出す。D-153-16）。
+ * 画面の上のリンクで、反映済み・破棄したものも出す（searched=1：条件なし）。並べ替えていないときは、更新の新しい順（見出しに ↓）。ID から、編集案の画面を開く。
  * 最初の設定（⑦）：ID・タイトル・対象（計算した項目：新規の・既存の＋記事の種類）・状態（検索可）・改修範囲・作成元（計算した項目：作成元と作った人）・更新
  */
 final class DraftList extends ListDefinition
@@ -46,20 +46,17 @@ final class DraftList extends ListDefinition
         ];
     }
 
-    /**
-     * 反映済み・破棄したものも出すか（URL の all=1）
-     */
-    protected function includeClosed(): bool
-    {
-        return $this->request()->boolean('all');
-    }
-
     public function scope(Builder $query, string $alias): void
     {
         $this->scopeSelectedBlog($query, $alias);
-        if (! $this->includeClosed()) {
-            $query->whereIn("{$alias}.state", array_map(fn (DraftState $state) => $state->value, DraftState::active()));
-        }
+    }
+
+    /**
+     * 最初は、作業中（編集中・確認待ち）だけ
+     */
+    public function presetFilters(): array
+    {
+        return ['base.state' => array_map(fn (DraftState $state) => $state->value, DraftState::active())];
     }
 
     public function defaultSort(): ?array
@@ -103,19 +100,6 @@ final class DraftList extends ListDefinition
     public function recordUrl(string $table, mixed $id): ?string
     {
         return $table === 'article_drafts' ? route('drafts.edit', ['id' => $id]) : parent::recordUrl($table, $id);
-    }
-
-    /**
-     * いつもの条件：作業中だけか、反映済み・破棄したものも出すか
-     */
-    public function fixedConditions(): array
-    {
-        return ['表示する編集案' => $this->includeClosed() ? '全て（反映済み・破棄したものも含む）' : '作業中のもの（編集中・確認待ち）だけ'];
-    }
-
-    public function keepParams(): array
-    {
-        return ['all'];
     }
 
     public function emptyText(): string

@@ -104,35 +104,37 @@ class ListHistoryPanelTest extends TestCase
         preg_match('#<section class="panel list-panel" id="list-categories-panel">.*?<a href="([^"]+)" class="btn-secondary panel-icon-button panel-icon-link"#s', $html, $listLink);
         preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?<a href="([^"]+)" class="btn-secondary panel-icon-button panel-icon-link"#s', $html, $historyLink);
 
-        // 一覧パネル → BlogOS の DB のカテゴリの一覧（JavaScript だけ。検索条件の表に、引き継いだ条件）
+        // 一覧パネル → BlogOS の DB のカテゴリの一覧（JavaScript だけ）。引き継いだ条件は、開く先の同じ項目（name）の条件（D-153-16）
         $response = $this->get(html_entity_decode($listLink[1]))->assertOk();
-        $this->assertSame([$this->ids['js']], collect($response->viewData('list')->rows()->items())->pluck('__id')->all());
-        // どの画面から開いたか（「対象」）は出さず、引き継いだ条件だけを出す（D-153-14）
-        $this->assertArrayNotHasKey('対象', $response->viewData('list')->conditions());
-        $this->assertSame('「a」を含む', $response->viewData('list')->conditions()['名前'] ?? null);
+        $list = $response->viewData('list');
+        $this->assertSame([$this->ids['js']], collect($list->rows()->items())->pluck('__id')->all());
+        $this->assertSame(['name' => '「a」を含む'], $list->conditions());
+        // 条件パネルの name の欄に、引き継いだ値が入っている
+        $response->assertSee('<input type="text" name="f[base.name]" value="a" placeholder="含む">', false);
 
-        // 変更履歴パネル → BlogOS の DB のカテゴリの変更履歴の一覧（JavaScript の履歴だけ）
-        $response = $this->get(html_entity_decode($historyLink[1]))->assertOk();
+        // 変更履歴パネル → BlogOS の DB のカテゴリの変更履歴の一覧（JavaScript の履歴だけ）。
+        // 名前の「含む」は、変更履歴のテーブルから見たカテゴリ（category_id）を選ぶ条件（その条件に合うカテゴリ）にする
         $this->assertStringContainsString('/database/blogos-db/category_histories?', html_entity_decode($historyLink[1]));
-        $this->assertSame([$this->ids['h-js']], collect($response->viewData('list')->rows()->items())->pluck('__id')->all());
-        $this->assertArrayNotHasKey('対象', $response->viewData('list')->conditions());
-        $this->assertSame('「a」を含む', $response->viewData('list')->conditions()['名前'] ?? null);
-        // 開いた先で条件パネルの「検索」をしても、引き継いだ条件は残る
-        $this->assertArrayHasKey('src', $response->viewData('list')->keptQuery());
-        $this->assertArrayHasKey('src_q[f][base.name]', $response->viewData('list')->keptQuery());
+        $response = $this->get(html_entity_decode($historyLink[1]))->assertOk();
+        $list = $response->viewData('list');
+        $this->assertSame([$this->ids['h-js']], collect($list->rows()->items())->pluck('__id')->all());
+        $this->assertSame(['category_id' => 'JavaScript'], $list->conditions());
+        $response->assertSee('<input type="hidden" name="f[category_id.name][]" value="' . $this->ids['js'] . '">', false);
 
-        // DB確認の一覧（カテゴリ）にも変更履歴パネルを出し、その DB のアイコンも条件を引き継ぐ（入れ子）
+        // 親カテゴリ（選択のポップアップ）は、変更履歴のテーブルから見た「カテゴリの親カテゴリ」の項目にする
+        $parent = $this->get(route('categories.index', ['f' => ['parent_id.name' => [(string) $this->ids['js']]]]))->viewData('list');
+        $carried = $this->get($parent->history()->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories'])))->assertOk()->viewData('list');
+        $this->assertSame([$this->ids['h-basic']], collect($carried->rows()->items())->pluck('__id')->all());
+        $this->assertSame(['JavaScript'], array_values($carried->conditions()));
+
+        // DB確認の一覧（カテゴリ）にも変更履歴パネルを出し、その DB のアイコンも条件を引き継ぐ
         $dbList = $this->get(html_entity_decode($listLink[1]))->viewData('list');
         $this->assertSame([$this->ids['h-js']], collect($dbList->history()->rows()->items())->pluck('__id')->all());
-        $nested = $dbList->history()->withSource(route('database.blogos-db.index', ['table' => 'category_histories']));
+        $nested = $dbList->history()->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories']));
         $this->assertSame([$this->ids['h-js']], collect($this->get($nested)->assertOk()->viewData('list')->rows()->items())->pluck('__id')->all());
 
-        // 知らない一覧・つながらないテーブルの src は使わない
-        foreach (['nothing', 'login-histories'] as $src) {
-            $other = $this->get(route('database.blogos-db.index', ['table' => 'categories', 'src' => $src, 'src_q' => ['f' => ['base.name' => 'a']]]))->assertOk()->viewData('list');
-            $this->assertSame(3, $other->rows()->total());
-            $this->assertArrayNotHasKey('対象', $other->conditions());
-        }
+        // 条件がなければ、何も引き継がない（検索した印だけ）
+        $this->assertSame(route('database.blogos-db.index', ['table' => 'categories']) . '?searched=1', $this->get(route('categories.index'))->viewData('list')->carryUrl(route('database.blogos-db.index', ['table' => 'categories'])));
     }
 
     /**

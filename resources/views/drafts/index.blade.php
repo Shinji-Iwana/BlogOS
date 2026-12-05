@@ -2,7 +2,7 @@
     編集案一覧
 
     条件パネル・一覧パネル・変更履歴パネルの表は、表示項目の設定で決める（D-153。docs/BLOGOS_UI.md 3-9）。一覧の定義は App\Support\ListSettings\Definitions\DraftList。
-    最初は作業中のものだけ。上のリンク（all=1）で、反映済み・破棄したものも出す（どちらかは「検索条件」の表に出す）
+    最初は状態が作業中・確認待ちのものだけ（状態の条件。条件パネルの状態の欄を選んだ状態にする）。上のリンク（searched=1）で、状態の条件なしにして、反映済み・破棄したものも出す（D-153-16）
 --}}
 
 @extends('layouts.app')
@@ -19,7 +19,7 @@
         @if ($includeClosed)
             <a href="{{ route('drafts.index') }}">作業中のものだけ表示する</a>
         @else
-            <a href="{{ route('drafts.index', ['all' => 1]) }}">反映済み・破棄したものも表示する</a>
+            <a href="{{ route('drafts.index', ['searched' => 1]) }}">反映済み・破棄したものも表示する</a>
         @endif
     </p>
 

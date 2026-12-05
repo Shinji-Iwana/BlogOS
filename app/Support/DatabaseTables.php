@@ -396,35 +396,11 @@ class DatabaseTables
 
     /**
      * 親子をたどる列：同じテーブルの行を外部キーで指す列（例：categories の parent_id）。なければ null。
-     * 一覧の「指定した行と、その子・孫」の絞り込み（branch）に使う（D-146-01）
+     * 親子の順（treeOrder）に使う（以前の「指定した行と、その子・孫」の絞り込み（branch。D-146-01）は、項目の条件で表せないためなくした。D-153-16）
      */
     public static function treeColumn(string $table): ?string
     {
         return collect(self::foreignKeys($table))->search($table) ?: null;
-    }
-
-    /**
-     * 指定した行と、その子・孫の主キー（treeColumn でたどる。輪になっているときは止める。D-146-01）
-     *
-     * @return list<int|string>
-     */
-    public static function branchIds(string $table, mixed $rootId): array
-    {
-        $column = self::treeColumn($table);
-        $key = self::primaryKey($table);
-        if ($column === null || $key === null || ! DB::table($table)->where($key, $rootId)->exists()) {
-            return [];
-        }
-
-        $ids = [$rootId];
-        $frontier = [$rootId];
-        while ($frontier !== []) {
-            $children = DB::table($table)->whereIn($column, $frontier)->pluck($key)->reject(fn ($id) => in_array($id, $ids, false))->values()->all();
-            array_push($ids, ...$children);
-            $frontier = $children;
-        }
-
-        return $ids;
     }
 
     /**
@@ -569,17 +545,6 @@ class DatabaseTables
         $text = collect(self::TEXT_COLUMNS)->map(fn ($column) => $row->{$column} ?? null)->first(fn ($value) => $value !== null && $value !== '');
 
         return $text !== null ? \Illuminate\Support\Str::limit((string) $text, 60) : (self::label($table) ?? $table);
-    }
-
-    /**
-     * 「絞り込み条件」の値の形：「ID（名前）」（選択中のブログの「1（ブログの名前）」と同じ形。D-148-05）。行がなければ ID だけ
-     */
-    public static function idWithName(string $table, mixed $id): string
-    {
-        $key = self::primaryKey($table);
-        $row = $key !== null && self::exists($table) ? DB::table($table)->where($key, $id)->first() : null;
-
-        return $row !== null ? "{$id}（" . self::rowName($table, $row) . '）' : (string) $id;
     }
 
     /**

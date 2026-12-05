@@ -97,7 +97,8 @@ class TopicPlanningTest extends TestCase
 
         // 件数から開く記事の一覧は、そのカテゴリ（子を含む）・記事種類で絞る（一覧パネルの「検索条件」の表に出す。D-153-15）
         $this->get(route('articles.index', ['type' => 'posts', 'category_id' => $this->js->id, 'kind' => 'acquisition:do']))->assertOk()
-            ->assertSee('<tr><th>カテゴリ</th><td>JavaScript（子カテゴリを含む）</td></tr>', false)
+            ->assertSee('<tr><th>カテゴリ</th><td>JavaScript / ', false)
+            ->assertSee('<tr><th>記事種類</th><td>集客記事</td></tr>', false)
             ->assertSee('addEventListenerの使い方')->assertDontSee('JavaScript入門書のおすすめ');
         $this->get(route('articles.index', ['type' => 'posts', 'kind' => 'unregistered']))->assertOk()
             ->assertSee('未登録の記事')->assertDontSee('addEventListenerの使い方');

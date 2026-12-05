@@ -79,7 +79,7 @@ class CategoryListTest extends TestCase
         // 上のリンクと説明
         $this->assertStringNotContainsString('DBの値と変更履歴', $html);
         // 「一覧」パネルの右端：新規 → DB（この一覧の検索条件を引き継ぐ。D-153-12）→ 設定（歯車）
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規".*?</button>\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '\?src=categories[^"]*" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*(?:\{\{--.*?--\}\}\s*)?<button type="button" class="btn-secondary panel-icon-button" data-modal-open="list-categories-settings" data-modal-mode="edit" title="表示項目"#su', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="category-create-modal" data-modal-mode="create" title="新規".*?</button>\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'categories']), '#') . '\?searched=1[^"]*" class="btn-secondary panel-icon-button panel-icon-link" title="DB（カテゴリ一覧）".*?</a>\s*(?:\{\{--.*?--\}\}\s*)?<button type="button" class="btn-secondary panel-icon-button" data-modal-open="list-categories-settings" data-modal-mode="edit" title="表示項目"#su', $html);
 
         // 以前の詳細の URL（/terms/categories/{id}/edit）は、もうない
         $this->get('/terms/categories/' . $child->id . '/edit')->assertNotFound();
@@ -357,8 +357,10 @@ class CategoryListTest extends TestCase
         $html = $this->get(route('categories.index', ['f' => ['base.name' => '基']]))->assertOk()->getContent();
         $this->assertStringContainsString('<tr><th>名前</th><td>「基」を含む</td></tr>', $html);
         $this->assertStringContainsString('<p class="list-count">全1件</p>', $html);
-        // 検索可でない項目（スラッグ）の条件は使わない
-        $this->get(route('categories.index', ['f' => ['base.slug' => 'zzz']]))->assertOk()->assertSee('<p class="list-count">全3件</p>', false)->assertDontSee('検索条件');
+        // 条件パネルにない項目（スラッグ）の条件も、URL にあれば使い、「検索条件」の表に項目の名前で出す（引き継いだ条件のため。D-153-16）
+        $this->get(route('categories.index', ['f' => ['base.slug' => 'zzz']]))->assertOk()->assertSee('<p class="list-count">全0件</p>', false)
+            ->assertSee('<tr><th>スラッグ</th><td>「zzz」を含む</td></tr>', false)
+            ->assertSee('<input type="hidden" name="f[base.slug]" value="zzz">', false);
         // 以前の ?parent= は使わない
         $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全3件</p>', false);
         $this->assertNotNull($basic);
