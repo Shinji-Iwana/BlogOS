@@ -98,20 +98,17 @@
         }
     }
 
-    // 中身が日時・日付・時刻だけのセル（D-111-01）。例：2026-11-22 12:34:56・2026-11-22 12:34・11-22 12:34・2026-11-22・12:34:56
+    // 中身が日時・日付・時刻だけのセル（D-111-01・D-153-14）。例：2026-11-22 12:34:56・2026-11-22 12:34・11-22 12:34・2026-11-22・12:34:56
     const DATE_TIME = /^(\d{4}[-\/]\d{2}[-\/]\d{2}|\d{2}-\d{2})[ T](\d{1,2}:\d{2}(?::\d{2})?)$/;
     const DATE_ONLY = /^\d{4}[-\/]\d{2}[-\/]\d{2}$/;
     const TIME_ONLY = /^\d{1,2}:\d{2}(?::\d{2})?$/;
 
     /**
-     * 表のセルの日時を、日付で1行・時刻で1行の2行にし、折り返さない決まった幅で出す（D-111-01）。
-     * 日付だけ・時刻だけのセルも、折り返さない決まった幅で出す。
-     * セルの中身が日時だけ（リンクなど1つの要素で包んだものも含む）のときだけ変える。文章の中の日時は変えない。
-     * 2行にするのは、列の見出しの行がある表（一覧）だけ。詳細画面の「項目名と値」の表（列の見出しの行がない）は、
-     * 列の幅を節約しなくても折れないため、1行のまま折り返さずに出す（D-111-02）
+     * 表のセルの日時（日時・日付だけ・時刻だけ）は、1行で、折り返さずに出す（D-153-14。以前の、一覧の表は日付と時刻の2行にする D-111-01 はやめた）。
+     * 全ての表（一覧・詳細の「項目名と値」の表）で同じ。数字は同じ幅で出す。
+     * セルの中身が日時だけ（リンクなど1つの要素で包んだものも含む）のときだけ変える。文章の中の日時は変えない
      */
     function dateTimes(table) {
-        const twoLines = headerRow(table) !== null;
         Array.from(table.tBodies).forEach((body) => {
             Array.from(body.rows).forEach((row) => {
                 Array.from(row.cells).forEach((cell) => {
@@ -126,46 +123,13 @@
                     } else if (cell.children.length > 0) {
                         return;
                     }
-
-                    let parts = null;
-                    const both = text.match(DATE_TIME);
-                    if (both && !twoLines) {
-                        // 詳細の表：1行で出す。日付・時刻の途中では折らず、幅が足りない（スマホなど）ときだけ、間の空白で折れる
-                        const inline = document.createElement('span');
-                        inline.className = 'dt-inline';
-                        [both[1], both[2]].forEach((part, i) => {
-                            const piece = document.createElement('span');
-                            piece.textContent = part;
-                            inline.appendChild(piece);
-                            if (i === 0) {
-                                inline.appendChild(document.createTextNode(' '));
-                            }
-                        });
-                        target.textContent = '';
-                        target.appendChild(inline);
-                        cell.dataset.dt = '1';
-
-                        return;
-                    }
-                    if (both) {
-                        parts = [both[1], both[2]];
-                    } else if (DATE_ONLY.test(text) || TIME_ONLY.test(text)) {
-                        parts = [text];
-                    }
-                    if (!parts) {
+                    if (!DATE_TIME.test(text) && !DATE_ONLY.test(text) && !TIME_ONLY.test(text)) {
                         return;
                     }
 
                     const box = document.createElement('span');
                     box.className = 'dt';
-                    // 幅は、一番長い行の文字数で決める（数字は同じ幅で出す）
-                    box.style.width = (Math.max(...parts.map((part) => part.length)) + 0.3) + 'ch';
-                    parts.forEach((part, i) => {
-                        const line = document.createElement('span');
-                        line.className = parts.length === 2 ? (i === 0 ? 'dt-date' : 'dt-time') : 'dt-line';
-                        line.textContent = part;
-                        box.appendChild(line);
-                    });
+                    box.textContent = text;
                     target.textContent = '';
                     target.appendChild(box);
                     cell.dataset.dt = '1';

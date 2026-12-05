@@ -77,30 +77,28 @@ class ListPageTest extends TestCase
     }
 
     /**
-     * 表のセルの日時は、日付で1行・時刻で1行の2行にし、折り返さない決まった幅で出す（D-111-01）。
+     * 表のセルの日時（日時・日付だけ・時刻だけ）は、全ての表で1行にし、折り返さない（D-153-14。以前の、一覧は日付と時刻の2行にする D-111-01 はやめた）。
      * 全画面の表（table.data）に効かせるため、画面ごとではなく、共通の JS・CSS で行う
      */
-    public function test_date_time_cells_are_split_into_two_lines_with_fixed_width(): void
+    public function test_date_time_cells_are_one_line_without_wrapping(): void
     {
         $js = file_get_contents(public_path('js/blogos.js'));
-        // 中身が日時・日付・時刻だけのセルを見つけ、日付と時刻を分ける
+        // 中身が日時・日付・時刻だけのセルを見つけ、1つの .dt で包む（2行に分けない）
         $this->assertStringContainsString('tables.forEach(dateTimes);', $js);
         $this->assertMatchesRegularExpression('/const DATE_TIME = .+;\s+const DATE_ONLY = .+;\s+const TIME_ONLY = .+;/', $js);
-        $this->assertStringContainsString("line.className = parts.length === 2 ? (i === 0 ? 'dt-date' : 'dt-time') : 'dt-line';", $js);
-        // 幅は、一番長い行の文字数で決める
-        $this->assertStringContainsString("box.style.width = (Math.max(...parts.map((part) => part.length)) + 0.3) + 'ch';", $js);
-        // 2行にするのは一覧（列の見出しの行がある表）だけ。詳細の「項目名と値」の表は1行（間の空白でだけ折れる。D-111-02）
-        $this->assertStringContainsString('const twoLines = headerRow(table) !== null;', $js);
-        $this->assertStringContainsString('if (both && !twoLines) {', $js);
-        $this->assertStringContainsString("inline.className = 'dt-inline';", $js);
+        $this->assertStringContainsString("box.className = 'dt';", $js);
+        $this->assertStringContainsString('box.textContent = text;', $js);
+        $this->assertStringNotContainsString('dt-date', $js);
+        $this->assertStringNotContainsString('twoLines', $js);
+        $this->assertStringNotContainsString('dt-inline', $js);
         // 日時のある表は、長い文章のセルが細くなりすぎたら、カードの形にする
         $this->assertStringContainsString("if (!table.querySelector('.cell-dt, .cell-nowrap')) {", $js);
 
         $css = file_get_contents(public_path('css/blogos.css'));
         $this->assertMatchesRegularExpression('/table\.data > \* > tr > \.cell-dt \{\s+white-space: nowrap;\s+overflow-wrap: normal;\s+\}/', $css);
-        $this->assertMatchesRegularExpression('/\.dt \{[^}]*display: inline-block;[^}]*white-space: nowrap;[^}]*font-variant-numeric: tabular-nums;[^}]*\}/', $css);
-        $this->assertMatchesRegularExpression('/\.dt > span \{\s+display: block;\s+\}/', $css);
-        $this->assertMatchesRegularExpression('/\.dt-inline > span \{\s+white-space: nowrap;/', $css);
+        $this->assertMatchesRegularExpression('/\.dt \{\s+white-space: nowrap;\s+overflow-wrap: normal;\s+font-variant-numeric: tabular-nums;\s+\}/', $css);
+        $this->assertStringNotContainsString('.dt > span', $css);
+        $this->assertStringNotContainsString('.dt-inline', $css);
     }
 
     /**

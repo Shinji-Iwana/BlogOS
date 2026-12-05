@@ -111,6 +111,17 @@ abstract class ListDefinition
     }
 
     /**
+     * 見出しで並べ替えていないときの並びを、項目の並べ替えとして見せる（[項目のキー, asc|desc]。見出しに ↑・↓ を出す。D-153-14）。
+     * null なら、defaultOrder の並び（見出しに ↑・↓ を出さない）
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function defaultSort(): ?array
+    {
+        return null;
+    }
+
+    /**
      * 計算した項目（④）。キー => [name：日本語名、type：型、sql：値を読む SQL（別名 => SQL。並べ替え・検索に使う）、
      * load：sql がないときに、行の主キーの一覧から値を読む、filter：条件パネルの欄の形（省略時は型から決める。null なら検索可にできない）、format：セルに出す形]
      *

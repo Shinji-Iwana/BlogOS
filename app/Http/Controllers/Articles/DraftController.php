@@ -24,6 +24,8 @@ use App\Services\Articles\ArticleImageRequestService;
 use App\Services\Articles\ArticleTitleChecker;
 use App\Services\Articles\DraftService;
 use App\Support\ArticlePlaceholders;
+use App\Support\ListSettings\Definitions\DraftList;
+use App\Support\ListSettings\ListTable;
 use App\Services\Push\PushException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -52,12 +54,12 @@ class DraftController extends Controller
     public function index(Request $request)
     {
         $blog = $this->selectedBlog();
-        $includeClosed = $request->boolean('all');
 
+        // 一覧は表示項目の設定で出す（D-153）。作業中だけか（all）は、一覧の定義が読む
         return view('drafts.index', [
             'blog'          => $blog,
-            'includeClosed' => $includeClosed,
-            'drafts'        => $this->drafts->listForBlog($blog->id, $includeClosed),
+            'includeClosed' => $request->boolean('all'),
+            'list'          => new ListTable(app(DraftList::class), $request),
         ]);
     }
 

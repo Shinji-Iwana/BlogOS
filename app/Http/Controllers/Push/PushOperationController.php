@@ -9,6 +9,8 @@ use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Repositories\WordPressPushOperationRepository;
 use App\Services\Push\PushRecoveryService;
+use App\Support\ListSettings\Definitions\PushOperationList;
+use App\Support\ListSettings\ListTable;
 use App\Services\Push\PushException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -27,13 +29,14 @@ class PushOperationController extends Controller
     ) {
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
 
+        // 一覧は表示項目の設定で出す（D-153）
         return view('push-operations.index', [
-            'blog'       => $blog,
-            'operations' => $this->operations->listForBlog($blog->id),
+            'blog' => $blog,
+            'list' => new ListTable(app(PushOperationList::class), $request),
         ]);
     }
 

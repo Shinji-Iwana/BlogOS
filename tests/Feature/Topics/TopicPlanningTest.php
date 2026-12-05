@@ -95,9 +95,9 @@ class TopicPlanningTest extends TestCase
             ->assertSee('収益記事の割合が目安（10%）を超えています。')
             ->assertSee(e(route('articles.index', ['type' => 'posts', 'category_id' => $this->js->id, 'kind' => 'revenue'])), false);
 
-        // 件数から開く記事の一覧は、そのカテゴリ（子を含む）・記事種類で絞る
+        // 件数から開く記事の一覧は、そのカテゴリ（子を含む）・記事種類で絞る（一覧パネルの「検索条件」の表に出す。D-153-15）
         $this->get(route('articles.index', ['type' => 'posts', 'category_id' => $this->js->id, 'kind' => 'acquisition:do']))->assertOk()
-            ->assertSee('絞り込み：カテゴリ「JavaScript」（子カテゴリを含む）')
+            ->assertSee('<tr><th>カテゴリ</th><td>JavaScript（子カテゴリを含む）</td></tr>', false)
             ->assertSee('addEventListenerの使い方')->assertDontSee('JavaScript入門書のおすすめ');
         $this->get(route('articles.index', ['type' => 'posts', 'kind' => 'unregistered']))->assertOk()
             ->assertSee('未登録の記事')->assertDontSee('addEventListenerの使い方');

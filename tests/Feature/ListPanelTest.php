@@ -34,13 +34,10 @@ class ListPanelTest extends TestCase
      */
     private const LIST_PANELS = [
         'analytics/performance.blade.php',
-        'articles/index.blade.php',
         'articles/titles.blade.php',
-        'drafts/index.blade.php',
         'images/eyecatches.blade.php',
         'materials/index.blade.php',
         'materials/programs/index.blade.php',
-        'push-operations/index.blade.php',
     ];
 
     /**
@@ -63,6 +60,10 @@ class ListPanelTest extends TestCase
         'ai/prices/history.blade.php',
         'blogs/index.blade.php',
         'blogs/histories.blade.php',
+        // 投稿一覧・固定ページ一覧・編集案一覧・WordPress反映履歴一覧（D-153-15）
+        'articles/index.blade.php',
+        'drafts/index.blade.php',
+        'push-operations/index.blade.php',
     ];
 
     /**
@@ -112,7 +113,7 @@ class ListPanelTest extends TestCase
     }
 
     /**
-     * 画面では、「一覧」のパネルの題名の行の下に、表示件数の行が出る
+     * 投稿一覧・固定ページ一覧・編集案一覧・WordPress反映履歴一覧は、共通の一覧パネルで出し、変更履歴のテーブルのある一覧は、その下に変更履歴パネルを出す（D-153-12・D-153-15）
      */
     public function test_list_panels_are_rendered(): void
     {
@@ -120,15 +121,17 @@ class ListPanelTest extends TestCase
         Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
 
         foreach ([
-            route('drafts.index'),
-            route('push-operations.index'),
-            route('articles.index', ['type' => 'posts']),
-            route('articles.index', ['type' => 'pages']),
-        ] as $url) {
+            'list-drafts'          => [route('drafts.index'), true],
+            'list-push-operations' => [route('push-operations.index'), false],
+            'list-articles-posts'  => [route('articles.index', ['type' => 'posts']), true],
+            'list-articles-pages'  => [route('articles.index', ['type' => 'pages']), true],
+        ] as $dom => [$url, $history]) {
             $html = $this->get($url)->assertOk()->getContent();
-            $this->assertMatchesRegularExpression('#<section class="panel">\s*<h2 class="panel-title-row">\s*<span class="panel-title-text">一覧</span>\s*</h2>\s*<p>表示件数：#u', $html, $url);
-            // 右端のアイコンは出さない（アイコンのルールは保留。D-142-01）
-            $this->assertDoesNotMatchRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">#u', $html, $url);
+            $this->assertStringContainsString('<section class="panel list-panel" id="' . $dom . '-panel">', $html, $url);
+            $this->assertStringNotContainsString('<p>表示件数：', $html, $url);
+            $history
+                ? $this->assertStringContainsString('<section class="panel list-panel" id="' . $dom . '-histories-panel">', $html, $url)
+                : $this->assertStringNotContainsString('-histories-panel', $html, $url);
         }
     }
 

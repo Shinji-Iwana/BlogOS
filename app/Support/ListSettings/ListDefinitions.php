@@ -32,6 +32,10 @@ final class ListDefinitions
         'blogs'                  => Definitions\BlogList::class,
         'blog-histories'         => Definitions\BlogHistoryList::class,
         'blog-setting-histories' => Definitions\BlogSettingHistoryList::class,
+        'articles-posts'         => Definitions\PostList::class,
+        'articles-pages'         => Definitions\PageList::class,
+        'drafts'                 => Definitions\DraftList::class,
+        'push-operations'        => Definitions\PushOperationList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

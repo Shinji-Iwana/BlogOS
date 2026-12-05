@@ -341,12 +341,29 @@ final class ListTable
     {
         $key = (string) $this->request->query($this->param('sort'), '');
         $dir = (string) $this->request->query($this->param('dir'), 'asc');
-        $shown = array_column($this->settings(), 'key');
-        if ($key === '' || ! in_array($key, $shown, true) || ! $this->items[$key]->sortable() || ! in_array($dir, ['asc', 'desc'], true)) {
-            return null;
+        if (! $this->sortableKey($key) || ! in_array($dir, ['asc', 'desc'], true)) {
+            // 見出しで並べ替えていないときは、定義の決まった並び（見出しに ↑・↓ を出す。例：変更履歴の更新日時の降順。D-153-14）
+            return $this->defaultSort();
         }
 
         return [$key, $dir];
+    }
+
+    /**
+     * 定義の決まった並び（[項目のキー, asc|desc]。表示項目にあり、並べ替えられる項目のときだけ。なければ null）
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function defaultSort(): ?array
+    {
+        $sort = $this->definition->defaultSort();
+
+        return $sort !== null && $this->sortableKey($sort[0]) && in_array($sort[1], ['asc', 'desc'], true) ? $sort : null;
+    }
+
+    protected function sortableKey(string $key): bool
+    {
+        return $key !== '' && in_array($key, array_column($this->settings(), 'key'), true) && $this->items[$key]->sortable();
     }
 
     /**
@@ -357,12 +374,19 @@ final class ListTable
         $query = $this->request->query();
         unset($query[$this->param('page')], $query[$this->param('sort')], $query[$this->param('dir')]);
         $sort = $this->sort();
-        if ($sort === null || $sort[0] !== $item->key) {
+        $default = $this->defaultSort();
+        $next = match (true) {
+            $sort === null || $sort[0] !== $item->key => 'asc',
+            $sort[1] === 'asc'                        => 'desc',
+            default                                   => null,
+        };
+        // 解除すると決まった並び（今と同じ）に戻るときは、昇順にする。決まった並びと同じになるときは、引数を付けない
+        if ($next === null && $default === $sort) {
+            $next = 'asc';
+        }
+        if ($next !== null && $default !== [$item->key, $next]) {
             $query[$this->param('sort')] = $item->key;
-            $query[$this->param('dir')] = 'asc';
-        } elseif ($sort[1] === 'asc') {
-            $query[$this->param('sort')] = $item->key;
-            $query[$this->param('dir')] = 'desc';
+            $query[$this->param('dir')] = $next;
         }
 
         return $this->request->url() . ($query !== [] ? '?' . http_build_query($query) : '');
@@ -601,8 +625,8 @@ final class ListTable
         if ($value === null || $value === '') {
             return '';
         }
-        // ID は、詳細を開くリンク
-        if ($item->fixed && ($url = $this->definition->recordUrl($item->source->table, $value)) !== null) {
+        // ID（主キー）は、詳細を開くリンク（ほかの外せない項目（変更履歴の更新日時など）はリンクにしない）
+        if ($item->fixed && $item->column === $this->catalog->primaryKey($this->definition->table()) && ($url = $this->definition->recordUrl($item->source->table, $value)) !== null) {
             return new HtmlString('<a href="' . e($url) . '">' . e($value) . '</a>');
         }
         // 1対1のテーブルの名前の項目は、つながる先の詳細を開くリンク

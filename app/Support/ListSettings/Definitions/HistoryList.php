@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * 行：一覧（元の一覧）の検索条件に合う行の、変更履歴のテーブル（DatabaseTables::history）の行。元の一覧の条件をそのまま使う（この一覧の条件パネルはない）。
  * 「検索条件」の表は、元の一覧と同じものを出す。並べ替えていないときは、更新日時（changed_at）の新しい順。
- * 外せない項目は、ID（履歴の詳細を開くリンク）と更新日時。設定は元の一覧ごと（キーは「元の一覧のキー.histories」）。
+ * 外せない項目は、ID（履歴の詳細を開くリンク）と更新日時（リンクにしない）。設定は元の一覧ごと（キーは「元の一覧のキー.histories」）。
  * 最初の設定（⑦）：ID・更新日時・元の行の名前・項目・変更前・変更後（計算した項目）・変更元・利用者
  */
 final class HistoryList extends ListDefinition
@@ -56,9 +56,12 @@ final class HistoryList extends ListDefinition
         return $this->parent->key() . self::SUFFIX;
     }
 
+    /**
+     * 「画面の名前 + パネルの名前」（例：カテゴリ変更履歴。表示項目のポップアップの題名は、これに「表示項目」を付ける。D-153-14）
+     */
     public function title(): string
     {
-        return (DatabaseTables::label($this->table()) ?? $this->table()) . '一覧';
+        return preg_replace('/一覧$/u', '', $this->parent->title()) . '変更履歴';
     }
 
     public function table(): string
@@ -104,6 +107,14 @@ final class HistoryList extends ListDefinition
     public function scope(Builder $query, string $alias): void
     {
         $query->whereIn("{$alias}.{$this->target()[1]}", $this->parentList()->idQuery());
+    }
+
+    /**
+     * 最初は、更新日時の降順（見出しに ↓ を出す）
+     */
+    public function defaultSort(): ?array
+    {
+        return ['base.' . self::CHANGED_AT, 'desc'];
     }
 
     public function defaultOrder(Builder $query, string $alias): void

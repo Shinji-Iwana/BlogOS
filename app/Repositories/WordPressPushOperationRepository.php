@@ -2,8 +2,6 @@
 
 namespace App\Repositories;
 
-use Illuminate\Pagination\LengthAwarePaginator;
-use App\Support\ListPage;
 use App\Enums\PushOperationType;
 use App\Enums\PushResourceType;
 use App\Enums\PushState;
@@ -95,17 +93,6 @@ class WordPressPushOperationRepository
     public function findForBlog(int $blogId, int $id): ?WordPressPushOperation
     {
         return WordPressPushOperation::with(['draft', 'post', 'page', 'category', 'tag', 'media', 'approver'])->where('blog_id', $blogId)->find($id);
-    }
-
-    /**
-     * @return LengthAwarePaginator（1ページ50件。D-98-01）
-     */
-    public function listForBlog(int $blogId): LengthAwarePaginator
-    {
-        return WordPressPushOperation::with(['draft', 'post', 'page', 'category', 'tag', 'media', 'approver'])
-            ->where('blog_id', $blogId)
-            ->orderByDesc('id')
-            ->paginate(ListPage::PER_PAGE)->withQueryString();
     }
 
     /**

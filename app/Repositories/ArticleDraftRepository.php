@@ -2,8 +2,6 @@
 
 namespace App\Repositories;
 
-use Illuminate\Pagination\LengthAwarePaginator;
-use App\Support\ListPage;
 use App\Enums\ChangeSource;
 use App\Enums\DraftState;
 use App\Models\ArticleDraft;
@@ -34,19 +32,6 @@ class ArticleDraftRepository
     public function findForBlog(int $blogId, int $id): ?ArticleDraft
     {
         return ArticleDraft::with(['post', 'page'])->where('blog_id', $blogId)->find($id);
-    }
-
-    /**
-     * @return LengthAwarePaginator（1ページ50件。D-98-01）
-     */
-    public function listForBlog(int $blogId, bool $includeClosed = false): LengthAwarePaginator
-    {
-        return ArticleDraft::with(['post', 'page', 'creator'])
-            ->where('blog_id', $blogId)
-            ->when(! $includeClosed, fn ($query) => $query->active())
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
-            ->paginate(ListPage::PER_PAGE)->withQueryString();
     }
 
     /**

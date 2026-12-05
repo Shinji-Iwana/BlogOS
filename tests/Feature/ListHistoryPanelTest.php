@@ -73,9 +73,20 @@ class ListHistoryPanelTest extends TestCase
         $this->assertStringNotContainsString('data-modal-mode="create"', $panel[0]);
         $this->assertSame(2, preg_match_all('#class="btn-secondary panel-icon-button#', $panel[0]));
         $this->assertStringContainsString('data-modal-open="list-categories-histories-settings"', $panel[0]);
-        // 設定のポップアップは「カテゴリの変更履歴一覧表示項目」で、検索可の列を出さない
+        // 設定のポップアップの題名は「画面の名前 + パネルの名前 + 表示項目」（カテゴリ変更履歴表示項目。D-153-14）で、検索可の列を出さない
         preg_match('#<div id="list-categories-histories-settings".*?</form>#s', $html, $modal);
-        $this->assertStringContainsString('カテゴリの変更履歴一覧表示項目', $modal[0]);
+        $this->assertStringContainsString('カテゴリ変更履歴表示項目', $modal[0]);
+        $this->assertStringNotContainsString('カテゴリの変更履歴一覧表示項目', $modal[0]);
+
+        // 更新日時はリンクにしない（ID だけが履歴の詳細へのリンク）。最初は更新日時の降順で、見出しに ↓ を出す（D-153-14）
+        $this->assertSame(['base.changed_at', 'desc'], $history->sort());
+        $this->assertMatchesRegularExpression('#<th class="list-sortable"><a href="[^"]*h_sort=base\.changed_at&amp;h_dir=asc[^"]*"[^>]*>更新日時<span class="list-sort-icon" aria-label="降順">↓</span></a></th>#u', $panel[0]);
+        $this->assertMatchesRegularExpression('#<td data-label="更新日時">[^<]*</td>#u', $panel[0]);
+        // 昇順にしてから、もう一度押すと、最初の並び（降順。引数なし）に戻る
+        $asc = $this->get(route('categories.index', ['h_sort' => 'base.changed_at', 'h_dir' => 'asc']))->viewData('list')->history();
+        $this->assertSame(['base.changed_at', 'asc'], $asc->sort());
+        $this->assertStringNotContainsString('h_sort', $asc->sortUrl($asc->item('base.changed_at')));
+        $this->assertSame([$this->ids['h-js'], $this->ids['h-php'], $this->ids['h-basic']], collect($asc->rows()->items())->pluck('__id')->all());
         $this->assertStringNotContainsString('<th>検索可</th>', $modal[0]);
 
         // 条件なし：選択中のブログの3件を、更新日時の新しい順に
@@ -96,14 +107,16 @@ class ListHistoryPanelTest extends TestCase
         // 一覧パネル → BlogOS の DB のカテゴリの一覧（JavaScript だけ。検索条件の表に、引き継いだ条件）
         $response = $this->get(html_entity_decode($listLink[1]))->assertOk();
         $this->assertSame([$this->ids['js']], collect($response->viewData('list')->rows()->items())->pluck('__id')->all());
-        $this->assertSame('カテゴリ一覧の検索条件に合う行', $response->viewData('list')->conditions()['対象']);
+        // どの画面から開いたか（「対象」）は出さず、引き継いだ条件だけを出す（D-153-14）
+        $this->assertArrayNotHasKey('対象', $response->viewData('list')->conditions());
         $this->assertSame('「a」を含む', $response->viewData('list')->conditions()['名前'] ?? null);
 
         // 変更履歴パネル → BlogOS の DB のカテゴリの変更履歴の一覧（JavaScript の履歴だけ）
         $response = $this->get(html_entity_decode($historyLink[1]))->assertOk();
         $this->assertStringContainsString('/database/blogos-db/category_histories?', html_entity_decode($historyLink[1]));
         $this->assertSame([$this->ids['h-js']], collect($response->viewData('list')->rows()->items())->pluck('__id')->all());
-        $this->assertSame('カテゴリ一覧の検索条件に合う行の変更履歴', $response->viewData('list')->conditions()['対象']);
+        $this->assertArrayNotHasKey('対象', $response->viewData('list')->conditions());
+        $this->assertSame('「a」を含む', $response->viewData('list')->conditions()['名前'] ?? null);
         // 開いた先で条件パネルの「検索」をしても、引き継いだ条件は残る
         $this->assertArrayHasKey('src', $response->viewData('list')->keptQuery());
         $this->assertArrayHasKey('src_q[f][base.name]', $response->viewData('list')->keptQuery());
