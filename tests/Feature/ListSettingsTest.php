@@ -60,7 +60,13 @@ class ListSettingsTest extends TestCase
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('<div id="list-categories-settings" class="blog-switch-modal site-modal list-settings-modal" data-modal-mode="edit" data-list-settings>', $html);
-        $this->assertStringContainsString('<span class="modal-title-text">表示項目</span>', $html);
+        // 題名は「○○一覧表示項目」。説明の文は置かない（D-153-09）
+        $this->assertStringContainsString('<span class="modal-title-text">カテゴリ一覧表示項目</span>', $html);
+        $this->assertStringNotContainsString('この画面の「一覧」の表', $html);
+        $this->assertStringNotContainsString('list-settings-note', $html);
+        // 左右の表の見出しも、スクロールしたときに行が透けて重ならない（背景は不透明）
+        $this->assertMatchesRegularExpression('/\.ls-list th \{[^}]*position: sticky;[^}]*background: #fff;/', file_get_contents(public_path('css/blogos.css')));
+        $this->assertMatchesRegularExpression('/table\.data\.ls-list > thead > tr > th \{[^}]*var\(--im-bg-panel-solid\)/', file_get_contents(public_path('themes/ironman/css/components/form.css')));
         $this->assertStringContainsString('action="' . route('list-settings.update', ['key' => 'categories']) . '"', $html);
         $this->assertStringContainsString('<input type="hidden" name="_method" value="PUT">', $html);
         $this->assertStringContainsString('js/list-settings.js', $html);
@@ -200,7 +206,7 @@ class ListSettingsTest extends TestCase
 
         // 表の中でスクロールしても、上に残る見出しに行が透けて重ならない（見出しの背景は不透明）
         $this->assertMatchesRegularExpression('/\.list-table-scroll \.list-table thead th \{[^}]*position: sticky;[^}]*background: #fff;/', file_get_contents(public_path('css/blogos.css')));
-        $this->assertMatchesRegularExpression('/\.list-table-scroll \.list-table thead th \{[^}]*var\(--im-bg-panel-solid\)/', file_get_contents(public_path('themes/ironman/css/components/form.css')));
+        $this->assertMatchesRegularExpression('/\.list-table-scroll \.list-table thead th[^{]*\{[^}]*var\(--im-bg-panel-solid\)/', file_get_contents(public_path('themes/ironman/css/components/form.css')));
     }
 
     /**

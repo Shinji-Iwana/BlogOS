@@ -1637,10 +1637,6 @@ table.data.type-matrix-detail > thead > tr > th {
     width: 1100px;
 }
 
-.list-settings-note {
-    margin: 0 0 10px;
-}
-
 .ls-layout {
     display: grid;
     grid-template-columns: minmax(0, 4fr) auto minmax(0, 7fr) auto;
@@ -1690,6 +1686,8 @@ table.data.type-matrix-detail > thead > tr > th {
     top: 0;
     z-index: 1;
     white-space: nowrap;
+    /* 下の行が透けて重ならないよう、不透明な背景にする（テーマは各テーマの CSS で上書き） */
+    background: #fff;
 }
 
 .ls-list td {

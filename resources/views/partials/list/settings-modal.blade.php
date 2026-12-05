@@ -11,8 +11,8 @@
 @php $listDom = $list->domId(); @endphp
 <div id="{{ $listDom }}-settings" class="blog-switch-modal site-modal list-settings-modal" data-modal-mode="edit" data-list-settings>
     <div class="blog-switch-dialog list-settings-dialog">
-        @include('partials.modal-title', ['title' => '表示項目'])
-        <p class="text-muted list-settings-note">{{ $list->definition->title() }}（この画面の「一覧」の表）に出す項目と、その並び・見出し・検索に使う項目を決めます。</p>
+        {{-- 題名は「○○一覧表示項目」（どの一覧の設定かを題名で分かるようにする。説明の文は置かない） --}}
+        @include('partials.modal-title', ['title' => $list->definition->title() . '表示項目'])
         <form method="POST" action="{{ route('list-settings.update', ['key' => $list->definition->key()]) }}">
             @csrf
             @method('PUT')

@@ -352,8 +352,9 @@ a.panel-icon-link:focus-visible {
     color: var(--im-cyan);
 }
 
-/* 表の中でスクロールするときの、上に残る見出し：
+/* 表の中でスクロールするときの、上に残る見出し（一覧の表・表示項目のポップアップの左右の表）：
    見出しの色（table.css の半透明の青）は、そのままでは下の行が透けて重なるため、不透明な紺の上に重ねる */
-.list-table-scroll .list-table thead th {
+.list-table-scroll .list-table thead th,
+table.data.ls-list > thead > tr > th {
     background: linear-gradient(rgba(102, 217, 255, 0.08), rgba(102, 217, 255, 0.08)), var(--im-bg-panel-solid);
 }
