@@ -463,8 +463,8 @@ class ActivityLogService
                 ? ['記事の教材の見直しの結果' . $this->title($m->post ?? $m->page), route('materials.reviews.index')]
                 : ["記事の教材の見直しの結果を「{$this->label($m->status)}」にした" . $this->title($m->post ?? $m->page), route('materials.reviews.index')],
             'affiliate_programs' => $e === 'created'
-                ? ['アフィリエイトのプログラムを登録' . $this->quote($m->name), route('materials.programs.index')]
-                : ['アフィリエイトのリンクを確認' . $this->quote($m->name) . ($m->check_result ? "：{$this->label($m->check_result)}" : ''), route('materials.programs.index')],
+                ? ['アフィリエイトのプログラムを登録' . $this->quote($m->name), route('materials.programs.show', ['id' => $m->id])]
+                : ['アフィリエイトのリンクを確認' . $this->quote($m->name) . ($m->check_result ? "：{$this->label($m->check_result)}" : ''), route('materials.programs.show', ['id' => $m->id])],
             'images' => ["画像を作成：{$this->label($m->kind)}" . $this->quote($m->title), route('images.show', ['id' => $m->id])],
             'google_fetch_runs' => $e === 'start'
                 ? ["Googleとの同期を開始：{$this->label($m->service)}", route('google.fetch-runs.index')]

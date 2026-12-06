@@ -96,7 +96,7 @@ class AffiliateProgramTest extends TestCase
         // 否認にしたら、候補から外し、今使っている教材として差し替えを促す
         $dmm = AffiliateProgram::where('program_key', 'moshimo:1000')->sole();
         $this->put(route('materials.programs.update', ['id' => $dmm->id]), $this->selected(['name' => $dmm->name, 'material_kind' => 'school', 'status' => 'rejected']))
-            ->assertRedirect(route('materials.programs.index'));
+            ->assertRedirect(route('materials.programs.show', ['id' => $dmm->id]));
         $this->assertSame(AffiliateProgramStatus::Rejected, $dmm->fresh()->status);
         $this->assertNotNull($dmm->fresh()->status_changed_on);
 
@@ -180,5 +180,57 @@ class AffiliateProgramTest extends TestCase
         // 入力の誤りは、ポップアップを開いたままにして、誤りと入力した値を出す
         $html = $this->get(route('scheduled-tasks.runs'))->getContent();
         $this->assertMatchesRegularExpression('/id="affiliate-program-modal"\s+class="[^"]*"\s+data-modal-mode="\w+"\s+data-modal-autoopen.*?登録済みです.*?value="重複"/s', $html);
+    }
+
+    /**
+     * 一覧は表示するだけ。ID から詳細を開き、詳細の編集のアイコンで、アフィリエイト提携先のポップアップを編集のモードで開いて更新する（D-160-01）
+     */
+    public function test_list_shows_only_and_detail_edits_the_program(): void
+    {
+        $this->post(route('materials.programs.register'), $this->selected())->assertRedirect();
+        $dmm = AffiliateProgram::where('program_key', 'moshimo:1000')->sole();
+        $dmm->update(['status' => AffiliateProgramStatus::Ended]);
+        Material::create([
+            'blog_id' => $this->blog->id, 'kind' => MaterialKind::School, 'status' => MaterialStatus::Active, 'name' => 'DMM WEBCAMP 学習コース',
+            'affiliate_url' => 'https:' . self::SCHOOL, 'topics' => ['AWS'], 'summary' => '未経験から学べるスクール',
+        ]);
+
+        // 一覧：共通の一覧パネル（新規・DB・設定のアイコン）。行ごとの入力欄と「保存」はない。提携中でなく記事にリンクが残る行は赤
+        $html = $this->get(route('materials.programs.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('<section class="panel list-panel" id="list-affiliate-programs-panel">', $html);
+        $this->assertMatchesRegularExpression('/id="list-affiliate-programs-panel">.*?data-modal-open="affiliate-program-modal" data-modal-mode="create" title="新規".*?title="DB（アフィリエイトのプログラム一覧）"/s', $html);
+        $this->assertStringNotContainsString('form="program-' . $dmm->id . '"', $html);
+        $this->assertStringContainsString('href="' . route('materials.programs.show', ['id' => $dmm->id]) . '"', $html);
+        $this->assertMatchesRegularExpression('/<tr class="row-error">\s*<td[^>]*>\s*<a href="' . preg_quote(route('materials.programs.show', ['id' => $dmm->id]), '/') . '">/', $html);
+
+        // 詳細：「詳細」パネルに編集・DB のアイコン。教材と記事の中身。編集のポップアップ（ASP・識別子は変えられない）
+        $html = $this->get(route('materials.programs.show', ['id' => $dmm->id]))->assertOk()->getContent();
+        $this->assertStringContainsString('<h1>アフィリエイト提携先：DMM WEBCAMP（もしも）</h1>', $html);
+        $this->assertStringContainsString('<a href="' . route('materials.programs.index') . '">アフィリエイト提携先一覧</a>', $html);
+        $this->assertMatchesRegularExpression('/data-modal-open="affiliate-program-edit-modal" title="編集".*?title="DB（アフィリエイトのプログラム詳細）"/s', $html);
+        $this->assertStringContainsString('提携中でない（提携終了）プログラムのリンクが、1件の記事に残っています。', $html);
+        $this->assertStringContainsString('DMM WEBCAMP 学習コース', $html);
+        $this->assertStringContainsString('CLFとSAAの違い', $html);
+        $this->assertMatchesRegularExpression('/id="affiliate-program-edit-modal"\s+class="[^"]*"\s+data-modal-mode="edit"/', $html);
+        $this->assertMatchesRegularExpression('/id="affiliate-program-edit-modal".*?value="moshimo:1000" disabled.*?name="align_kind".*?name="name" value="DMM WEBCAMP（もしも）"/s', $html);
+        // メニューの新規のポップアップも、そのまま残る
+        $this->assertMatchesRegularExpression('/id="affiliate-program-modal"\s+class="[^"]*"\s+data-modal-mode="create"/', $html);
+
+        // 更新すると、詳細に戻る。入力の誤りは、編集のポップアップを開いたままにして出す
+        $this->from(route('materials.programs.show', ['id' => $dmm->id]))
+            ->put(route('materials.programs.update', ['id' => $dmm->id]), $this->selected(['_form' => 'affiliate-program-edit', 'name' => 'DMM WEBCAMP', 'material_kind' => 'school', 'status' => 'ended', 'memo' => '2026年に提携終了']))
+            ->assertRedirect(route('materials.programs.show', ['id' => $dmm->id]));
+        $this->assertSame('2026年に提携終了', $dmm->fresh()->memo);
+        $this->from(route('materials.programs.show', ['id' => $dmm->id]))
+            ->put(route('materials.programs.update', ['id' => $dmm->id]), $this->selected(['_form' => 'affiliate-program-edit', 'name' => '', 'status' => 'ended']))
+            ->assertRedirect(route('materials.programs.show', ['id' => $dmm->id]));
+        $html = $this->get(route('materials.programs.show', ['id' => $dmm->id]))->getContent();
+        $this->assertMatchesRegularExpression('/id="affiliate-program-edit-modal"\s+class="[^"]*"\s+data-modal-mode="edit"\s+data-modal-autoopen/', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="affiliate-program-modal"\s+class="[^"]*"\s+data-modal-mode="create"\s+data-modal-autoopen/', $html);
+
+        // ほかのブログのプログラムは開けない
+        $other = Blog::create(['home' => 'https://other.example.test', 'display_name' => 'Other']);
+        $foreign = AffiliateProgram::create(['blog_id' => $other->id, 'program_key' => 'udemy', 'asp' => 'udemy', 'name' => 'Udemy', 'status' => AffiliateProgramStatus::Active]);
+        $this->get(route('materials.programs.show', ['id' => $foreign->id]))->assertNotFound();
     }
 }

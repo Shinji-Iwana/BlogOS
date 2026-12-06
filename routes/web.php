@@ -281,6 +281,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/materials/suggestions/{id}', [MaterialSuggestionController::class, 'show'])->whereNumber('id')->name('materials.suggestions.show');
     Route::get('/materials/reviews', [MaterialReviewController::class, 'index'])->name('materials.reviews.index');
     Route::get('/materials/programs', [AffiliateProgramController::class, 'index'])->name('materials.programs.index');
+    // アフィリエイト提携先の詳細（D-160-01。更新は詳細の編集のアイコンのポップアップから）
+    Route::get('/materials/programs/{id}', [AffiliateProgramController::class, 'show'])->whereNumber('id')->name('materials.programs.show');
     Route::get('/materials/{id}/edit', [MaterialController::class, 'edit'])->whereNumber('id')->name('materials.edit');
 
     Route::middleware(EnsureSelectedBlog::class)->group(function () {

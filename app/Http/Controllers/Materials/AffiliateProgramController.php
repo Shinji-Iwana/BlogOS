@@ -13,11 +13,13 @@ use App\Services\Materials\AffiliateLinkChecker;
 use App\Services\Materials\AffiliateProgramService;
 use App\Services\Materials\MaterialLinkService;
 use App\Support\AffiliateLink;
+use App\Support\ListSettings\Definitions\AffiliateProgramList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * アフィリエイトのプログラム（提携先の広告）の一覧・状態の更新（D-33-08）。
+ * アフィリエイトのプログラム（提携先の広告）の一覧・詳細・状態の更新（D-33-08・D-160-01）。
  */
 class AffiliateProgramController extends Controller
 {
@@ -30,17 +32,36 @@ class AffiliateProgramController extends Controller
     ) {
     }
 
-    public function index()
+    /**
+     * 一覧（表示するだけ。D-160-01）。表は表示項目の設定で決める（一覧の定義は App\Support\ListSettings\Definitions\AffiliateProgramList）。
+     * 一覧の上の「提携終了の疑いがあるプログラム」「提携中でないプログラムのリンクがある記事」・未登録のプログラムの知らせは、以前のまま
+     */
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
-        $programs = $this->programs->programs($blog->id);
-        $materials = $this->materials->allForBlog($blog->id);
 
         return view('materials.programs.index', [
-            'blog'      => $blog,
-            'programs'  => $programs,
-            'usage'     => $this->programs->usage($blog),
-            'materials' => $programs->map(fn (AffiliateProgram $program) => $this->programs->materialsOf($program, $materials)),
+            'blog'     => $blog,
+            'programs' => $this->programs->programs($blog->id),
+            'usage'    => $this->programs->usage($blog),
+            'list'     => new ListTable(app(AffiliateProgramList::class), $request),
+        ]);
+    }
+
+    /**
+     * 詳細（D-160-01）。「詳細」パネルの編集のアイコンで、アフィリエイト提携先のポップアップを編集のモードで開く。
+     * 下に、このプログラムの教材と、本文にこのプログラムのリンクがある記事（以前の一覧の「教材」「記事」の数の中身）
+     */
+    public function show(int $id)
+    {
+        $blog = $this->selectedBlog();
+        $program = AffiliateProgram::where('blog_id', $blog->id)->find($id);
+        abort_if($program === null, 404);
+
+        return view('materials.programs.show', [
+            'program'   => $program,
+            'materials' => $this->programs->materialsOf($program, $this->materials->allForBlog($blog->id)),
+            'articles'  => collect($this->programs->usage($blog)[$program->program_key] ?? []),
         ]);
     }
 
@@ -106,7 +127,8 @@ class AffiliateProgramController extends Controller
             }
         }
 
-        return redirect()->route('materials.programs.index')
+        // 更新は詳細の編集のポップアップから（D-160-01）。詳細に戻る
+        return redirect()->route('materials.programs.show', ['id' => $program->id])
             ->with('status', "プログラム「{$program->name}」を更新しました（{$status->label()}）。" . ($aligned > 0 ? "教材 {$aligned}件の種類を「{$program->material_kind->label()}」にしました。" : ''));
     }
 

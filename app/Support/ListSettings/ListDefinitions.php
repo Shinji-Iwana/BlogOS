@@ -39,6 +39,7 @@ final class ListDefinitions
         'category-articles'      => Definitions\CategoryArticleList::class,
         'category-suggestions'   => Definitions\CategorySuggestionList::class,
         'topic-suggestions'      => Definitions\TopicSuggestionList::class,
+        'affiliate-programs'     => Definitions\AffiliateProgramList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

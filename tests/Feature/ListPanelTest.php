@@ -36,7 +36,6 @@ class ListPanelTest extends TestCase
         'articles/titles.blade.php',
         'images/eyecatches.blade.php',
         'materials/index.blade.php',
-        'materials/programs/index.blade.php',
     ];
 
     /**
@@ -66,6 +65,8 @@ class ListPanelTest extends TestCase
         // カテゴリ詳細の関連記事・子カテゴリ案一覧（D-154-02・D-154-03）
         'categories/show.blade.php',
         'categories/suggestions/index.blade.php',
+        // アフィリエイト提携先一覧（表示するだけ。D-160-01）
+        'materials/programs/index.blade.php',
     ];
 
     /**

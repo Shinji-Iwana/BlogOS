@@ -1,5 +1,11 @@
 {{--
     アフィリエイトのプログラム（提携先の広告）の一覧と状態（D-33-08）
+
+    一覧は表示するだけ（D-160-01。以前は、行ごとに名前・教材の種類・状態・メモを書き換えて「保存」した）。カテゴリ一覧と同じ形。
+    条件パネル・一覧パネルの表は、表示項目の設定で決める（一覧の定義は App\Support\ListSettings\Definitions\AffiliateProgramList。D-153。docs/BLOGOS_UI.md 3-9）。
+    ID から、詳細（/materials/programs/{id}）を開く。更新は、詳細の「詳細」パネルの編集のアイコン（アフィリエイト提携先のポップアップの編集のモード）から。
+    一覧のパネルの題名の行の右端は、新規（＋。メニューの「設定 → アフィリエイト提携先を登録」と同じポップアップ）→ DB（BlogOS の DB の affiliate_programs の一覧）→ 設定（歯車）。
+    提携中でないプログラムで、記事にリンクが残っている行は赤（一覧の上の「提携中でないプログラムのリンクがある記事」と同じ条件）。
 --}}
 
 @extends('layouts.app')
@@ -7,7 +13,6 @@
 @section('content')
 
     <h1>アフィリエイト提携先一覧</h1>
-    @php $programPage = \App\Support\ListPage::of($programs)->fragment('programs'); @endphp
 
     <p>
         <a href="{{ route('materials.index') }}">教材一覧</a>
@@ -18,7 +23,8 @@
     <p class="text-muted">
         ASP（もしもアフィリエイトなど）で提携している広告と、その状態です。状態が「申請中・否認・提携終了」のプログラムのリンクは、記事で紹介に使いません（AIの教材の候補から外します）。
         「未確認」は、記事のリンクから自動で登録したもので、今の記事を止めないよう使える扱いにしています。ASP の管理画面で状態を確かめて、直してください。
-        まだ記事で使っていないプログラムは、メニューの「設定 → <a href="#" data-modal-open="affiliate-program-modal">アフィリエイト提携先を登録</a>」で登録できます。
+        まだ記事で使っていないプログラムは、一覧の新規（＋）のアイコン、またはメニューの「設定 → <a href="#" data-modal-open="affiliate-program-modal">アフィリエイト提携先を登録</a>」で登録できます。
+        名前・教材の種類・状態・メモを直すときは、ID から詳細を開いて、編集のアイコンを押してください。
     </p>
 
     <form method="POST" action="{{ route('materials.programs.register') }}" style="margin-bottom:8px;">
@@ -41,7 +47,7 @@
         <p class="text-muted">ASP の管理画面（もしもならプロモーション検索・提携中のプロモーション）で確かめ、終わっていたら状態を「提携終了」にしてください。</p>
         <ul>
             @foreach ($suspects as $program)
-                <li>{{ $program->name }}：{{ $program->check_detail }}（{{ \App\Support\DisplayTime::format($program->checked_at) }}）</li>
+                <li><a href="{{ route('materials.programs.show', ['id' => $program->id]) }}">{{ $program->name }}</a>：{{ $program->check_detail }}（{{ \App\Support\DisplayTime::format($program->checked_at) }}）</li>
             @endforeach
         </ul>
         </section>
@@ -58,7 +64,7 @@
         <p class="text-muted">リンクが無効になっている、または報酬が発生しない可能性があります。記事の改修で、別の教材に差し替えるか、紹介をやめてください（記事の教材の見直しでも、差し替えの対象として扱います）。</p>
         @foreach ($problems as $program)
             <details>
-                <summary>{{ $program->name }}（{{ $program->status->label() }}）：{{ count($usage[$program->program_key]) }}件の記事</summary>
+                <summary><a href="{{ route('materials.programs.show', ['id' => $program->id]) }}">{{ $program->name }}</a>（{{ $program->status->label() }}）：{{ count($usage[$program->program_key]) }}件の記事</summary>
                 <ul>
                     @foreach ($usage[$program->program_key] as $article)
                         <li><a href="{{ route('articles.show', ['type' => $article instanceof \App\Models\Post ? 'posts' : 'pages', 'id' => $article->id]) }}">{{ $article->title_raw }}</a></li>
@@ -73,67 +79,15 @@
         <p class="text-warn">記事のリンクに、未登録のプログラムがあります：{{ implode('、', $unregistered) }}。上のボタンで登録してください。</p>
     @endif
 
-    @if ($programs->isNotEmpty())
-        <a id="programs"></a>
-        {{-- 一覧のパネル（表示件数の行・表・ページ送りをパネルの中に置く。D-142-01。BLOGOS_UI 3-8） --}}
-        <section class="panel">
-        @include('partials.panel-title', ['title' => '一覧'])
-        @include('partials.history-count', ['paginator' => $programPage, 'order' => '名前の順'])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead>
-                    <tr><th>名前</th><th>ASP・識別子</th><th>教材の種類</th><th>状態</th><th>メモ</th><th>教材</th><th>記事</th><th>リンクの確認</th><th></th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($programPage as $program)
-                        @php $formId = "program-{$program->id}"; @endphp
-                        <tr>
-                            <td><input type="text" name="name" value="{{ $program->name }}" form="{{ $formId }}" style="width:200px;"></td>
-                            <td>{{ $program->asp }}<br><span class="text-muted">{{ $program->program_key }}</span></td>
-                            <td>
-                                <select name="material_kind" form="{{ $formId }}">
-                                    <option value="">（決めない）</option>
-                                    @foreach (\App\Enums\MaterialKind::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected($program->material_kind === $option)>{{ $option->label() }}</option>
-                                    @endforeach
-                                </select>
-                                <br><label class="text-muted"><input type="checkbox" name="align_kind" value="1" form="{{ $formId }}"> 教材の種類もそろえる</label>
-                            </td>
-                            <td>
-                                <select name="status" form="{{ $formId }}">
-                                    @foreach (\App\Enums\AffiliateProgramStatus::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected($program->status === $option)>{{ $option->label() }}</option>
-                                    @endforeach
-                                </select>
-                                @if (! $program->isUsable())<br><span class="text-error">紹介に使わない</span>@endif
-                                @if ($program->status_changed_on)<br><span class="text-muted">{{ $program->status_changed_on->format('Y-m-d') }}</span>@endif
-                            </td>
-                            <td><textarea name="memo" rows="2" form="{{ $formId }}" style="width:200px;">{{ $program->memo }}</textarea></td>
-                            <td>{{ $materials[$program->program_key]->count() }}件</td>
-                            <td>{{ count($usage[$program->program_key] ?? []) }}件</td>
-                            <td style="max-width:220px;">
-                                @if ($program->check_result)
-                                    <span @class(['text-error' => $program->check_result !== \App\Enums\AffiliateLinkCheckResult::Ok])>{{ $program->check_result->label() }}</span>
-                                    <br><span class="text-muted">{{ \App\Support\DisplayTime::format($program->checked_at) }}</span>
-                                @else
-                                    <span class="text-muted">未確認</span>
-                                @endif
-                            </td>
-                            <td>
-                                <form method="POST" action="{{ route('materials.programs.update', ['id' => $program->id]) }}" id="{{ $formId }}">
-                                    @csrf
-                                    @method('PUT')
-                                    @include('partials.selected-blog-field')
-                                    <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])保存</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $programPage->links() }}
-        </section>
-    @endif
+    {{-- 条件パネル：検索可にした項目だけ（D-153-06） --}}
+    @include('partials.list.filter-panel', ['list' => $list])
+
+    {{-- 一覧のパネル（表示するだけ。ID から詳細を開き、更新は詳細の編集のアイコンから。D-160-01）。題名の行の右端は、新規（＋。アフィリエイト提携先のポップアップを新規のモードで開く）→ DB → 設定（歯車） --}}
+    @include('partials.list.list-panel', [
+        'list'        => $list,
+        'createModal' => 'affiliate-program-modal',
+        'dbUrl'       => route('database.blogos-db.index', ['table' => 'affiliate_programs']),
+        'dbTitle'     => 'アフィリエイトのプログラム一覧',
+    ])
 
 @endsection
