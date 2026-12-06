@@ -297,6 +297,57 @@ class TopicPlanningTest extends TestCase
     }
 
     /**
+     * 記事案詳細（D-158-01）：記事案一覧の ID から開く。「詳細」パネルに項目名と値の表（DB のアイコンだけ）、表の下の右端に
+     * 「この案で新規記事を作る」と、確認待ちのときだけ「採用」「見送り」。採用・見送りの後は、この画面に戻る。子カテゴリの案・ほかのブログの案は開けない
+     */
+    public function test_article_suggestion_detail(): void
+    {
+        $longUrl = 'https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Statements/let#temporal_dead_zone_tdz';
+        $suggestion = TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->basic->id, 'type' => 'article', 'title' => '変数とは？', 'main_keyword' => 'JavaScript 変数',
+            'sub_keywords' => ['let', 'const'], 'article_type' => 'acquisition', 'article_subtype' => 'know', 'priority' => 'high', 'reason' => '変数の記事がない', 'sources' => [$longUrl], 'status' => SuggestionStatus::Pending]);
+        $category = TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array', 'status' => SuggestionStatus::Pending]);
+
+        // 一覧の ID は、記事案詳細を開く
+        $this->assertStringContainsString('<a href="' . route('topics.show', ['id' => $suggestion->id]) . '">' . $suggestion->id . '</a>', $this->get(route('topics.index'))->getContent());
+
+        $html = $this->get(route('topics.show', ['id' => $suggestion->id]))->assertOk()->getContent();
+        $this->assertStringContainsString('<h1>記事案：変数とは？</h1>', $html);
+        $this->assertStringContainsString('<p><a href="' . route('topics.index') . '">記事案一覧</a></p>', $html);
+        $this->assertStringContainsString('title="DB（記事の題材の提案詳細）"', $html);
+        $this->assertSeeInOrderHtml($html, ['<th>ID</th>', '<th>カテゴリ</th>', 'JavaScript', '<th>記事の案</th>', '変数とは？', '<th>メインキーワード</th>', 'JavaScript 変数', '<th>サブキーワード</th>', 'let / const',
+            '<th>記事種類</th>', '集客記事', '<th>優先度</th>', '高', '<th>根拠</th>', '>' . $longUrl . '</a>', '<th>状態</th>', '確認待ち', '</table>',
+            '<div class="panel-actions">', 'この案で新規記事を作る</a>', 'value="accept"', '採用</button>', 'value="reject"', '見送り</button>', '</div>', '</section>']);
+        $this->assertStringNotContainsString('<th>比べる教材</th>', $html);
+
+        // 採用すると、この画面に戻り、「採用」「見送り」は出さない（「この案で新規記事を作る」は残す）
+        $this->from(route('topics.show', ['id' => $suggestion->id]))
+            ->post(route('topics.review', ['id' => $suggestion->id]), ['selected_blog_id' => $this->blog->id, 'action' => 'accept'])
+            ->assertRedirect(route('topics.show', ['id' => $suggestion->id]));
+        $html = $this->get(route('topics.show', ['id' => $suggestion->id]))->getContent();
+        $this->assertStringContainsString('この案で新規記事を作る</a>', $html);
+        $this->assertStringNotContainsString('value="accept"', $html);
+
+        // 子カテゴリの案・ない案は開けない
+        $this->get(route('topics.show', ['id' => $category->id]))->assertNotFound();
+        $this->get(route('topics.show', ['id' => 999999]))->assertNotFound();
+    }
+
+    /**
+     * $html の中に、$parts が順に出るか
+     *
+     * @param list<string> $parts
+     */
+    private function assertSeeInOrderHtml(string $html, array $parts): void
+    {
+        $position = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $position);
+            $this->assertNotFalse($found, "見つからない（順に）：{$part}");
+            $position = $found + strlen($part);
+        }
+    }
+
+    /**
      * 子カテゴリの企画（D-149-01）：子カテゴリの案だけを作る。AI が最初に書く記事の案（first_articles）を返しても、記事の案は作らない（D-157-01）
      */
     public function test_category_planning_creates_only_category_suggestions(): void

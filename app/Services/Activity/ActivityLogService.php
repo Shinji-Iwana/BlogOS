@@ -447,12 +447,12 @@ class ActivityLogService
                 $this->title($management->post ?? $management->page),
                 $management->post_id ? route('articles.show', ['type' => 'posts', 'id' => $management->post_id]) : ($management->page_id ? route('articles.show', ['type' => 'pages', 'id' => $management->page_id]) : null),
             ]),
-            // 子カテゴリの案は、子カテゴリ案詳細を開く（記事の企画の画面には出さない。D-155-03）
+            // 子カテゴリの案は子カテゴリ案詳細（D-155-03）、記事の案は記事案詳細（D-158-01）を開く
             'topic_suggestions' => $m->type === 'category'
                 ? [($e === 'created' ? '子カテゴリの案を作成' : "子カテゴリの案を「{$this->label($m->status)}」にした") . $this->quote($m->title), route('categories.suggestions.show', ['id' => $m->id])]
                 : ($e === 'created'
-                    ? ['記事の企画の案を作成' . $this->quote($m->title), route('topics.index')]
-                    : ["記事の企画の案を「{$this->label($m->status)}」にした" . $this->quote($m->title), route('topics.index')]),
+                    ? ['記事の企画の案を作成' . $this->quote($m->title), route('topics.show', ['id' => $m->id])]
+                    : ["記事の企画の案を「{$this->label($m->status)}」にした" . $this->quote($m->title), route('topics.show', ['id' => $m->id])]),
             'materials' => $e === 'created'
                 ? ['教材を登録' . $this->quote($m->name), route('materials.edit', ['id' => $m->id])]
                 : ['教材をAIで調べた' . $this->quote($m->name), route('materials.edit', ['id' => $m->id])],

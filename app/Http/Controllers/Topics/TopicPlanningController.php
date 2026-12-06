@@ -80,6 +80,27 @@ class TopicPlanningController extends Controller
         ]);
     }
 
+    /**
+     * 記事案詳細（選択中のブログの記事の案。なければ 404。D-158-01）
+     */
+    public function show(int $id)
+    {
+        $blog = $this->selectedBlog();
+        $suggestion = TopicSuggestion::with(['category:id,name,parent_id', 'generation:id', 'reviewer:id,name', 'articleDraft:id,title_raw'])
+            ->where('blog_id', $blog->id)->where('type', 'article')->find($id);
+        abort_if($suggestion === null, 404);
+
+        return view('topics.show', [
+            'suggestion' => $suggestion,
+            'types'      => QualityProfiles::articleTypes($blog->quality_profile),
+            // 収益記事の案：比べる教材と、収益記事へのリンクを置く集客記事（AI が書いた順。D-83-04）
+            'materials'  => \App\Models\Material::whereIn('id', (array) $suggestion->material_ids)->get(['id', 'name'])
+                ->sortBy(fn ($material) => array_search($material->id, (array) $suggestion->material_ids))->values(),
+            'linkPosts'  => \App\Models\Post::whereIn('id', (array) $suggestion->link_post_ids)->get(['id', 'title_raw'])
+                ->sortBy(fn ($post) => array_search($post->id, (array) $suggestion->link_post_ids))->values(),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $blog = $this->selectedBlog();

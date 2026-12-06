@@ -140,6 +140,7 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/drafts', [DraftController::class, 'index'])->name('drafts.index');
     Route::get('/drafts/link-switch', [LinkSwitchController::class, 'index'])->name('drafts.link-switch');
     Route::get('/topics', [TopicPlanningController::class, 'index'])->name('topics.index');
+    Route::get('/topics/{id}', [TopicPlanningController::class, 'show'])->whereNumber('id')->name('topics.show');
     Route::get('/drafts/{id}/edit', [DraftController::class, 'edit'])->whereNumber('id')->name('drafts.edit');
     // 編集案のプレビュー（変更前と編集案の比較。D-28）
     Route::get('/drafts/{id}/preview', [DraftPreviewController::class, 'show'])->whereNumber('id')->name('drafts.preview');
