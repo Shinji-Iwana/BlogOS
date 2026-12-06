@@ -246,7 +246,7 @@ class CategoryListTest extends TestCase
     public function test_new_category_from_list_panel(): void
     {
         $this->get(route('categories.index'))->assertOk()
-            ->assertSeeInOrder(['<section class="panel list-panel"', '<span class="panel-title-text">一覧</span>', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', 'title="DB（カテゴリ一覧）"', 'title="表示項目"', '>名前</a></th>'], false)
+            ->assertSeeInOrder(['<section class="panel list-panel"', '<span class="panel-title-text">一覧</span>', 'data-modal-open="category-create-modal" data-modal-mode="create" title="新規"', 'data-modal-open="category-planning-modal" data-modal-mode="ai" title="企画"', 'title="DB（カテゴリ一覧）"', 'title="表示項目"', '>名前</a></th>'], false)
             ->assertSee('<div id="category-create-modal" class="blog-switch-modal site-modal" data-modal-mode="create"', false);
 
         // 承認がないと作らない（ポップアップを開いたまま）
@@ -263,6 +263,37 @@ class CategoryListTest extends TestCase
         $response->assertRedirect(route('categories.show', ['id' => $dom->id]));
         $this->assertSame(Category::where('wordpress_id', 10)->value('id'), $dom->parent_id);
         $this->assertSame('DOM の操作', collect($this->wp->lists['categories'])->firstWhere('slug', 'js-dom')['description'] ?? null);
+    }
+
+    /**
+     * 一覧パネルの AI のアイコン「企画」（D-155-02）：子カテゴリ案一覧と同じ「子カテゴリの企画」のポップアップを開き、記事の企画（単位は足りない子カテゴリ）へ送る。
+     * 入力の誤りで戻ったときは、ポップアップを開いたままにして、中に誤りを出す（上の flash は出さない）
+     */
+    public function test_category_planning_popup_from_list_panel(): void
+    {
+        config(['services.openai.key' => null]);
+        $js = Category::where('slug', 'js')->sole();
+
+        $html = $this->get(route('categories.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('<div id="category-planning-modal" class="blog-switch-modal site-modal" data-modal-mode="ai"', $html);
+        $this->assertStringContainsString('<form method="POST" action="' . route('topics.store') . '">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="unit" value="categories">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="_form" value="category-planning">', $html);
+        // 親カテゴリだけ（子カテゴリの数を付ける）
+        $this->assertStringContainsString('<option value="' . $js->id . '" >JavaScript（子カテゴリ 1個）</option>', $html);
+        $this->assertStringNotContainsString('>基礎（子カテゴリ', $html);
+        $this->assertDoesNotMatchRegularExpression('#id="category-planning-modal"[^>]*data-modal-autoopen#', $html);
+
+        $this->from(route('categories.index'))->post(route('topics.store'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'category-planning', 'unit' => 'categories', 'category_id' => $js->id, 'execution_method' => 'manual',
+        ])->assertRedirect();
+        $this->assertStringContainsString('親カテゴリの、足りない子カテゴリ', \App\Models\AiGeneration::sole()->input);
+
+        $this->from(route('categories.index'))->post(route('topics.store'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'category-planning', 'unit' => 'categories', 'category_id' => $js->id, 'execution_method' => 'unknown',
+        ])->assertRedirect(route('categories.index'));
+        $html = $this->get(route('categories.index'))->getContent();
+        $this->assertMatchesRegularExpression('#id="category-planning-modal"[^>]*data-modal-autoopen#', $html);
     }
 
     /**

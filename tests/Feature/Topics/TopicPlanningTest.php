@@ -149,6 +149,35 @@ class TopicPlanningTest extends TestCase
     }
 
     /**
+     * 記事の企画は、記事の案だけを扱う（D-155-03）：単位の選択はなく（いつも記事の案）、カテゴリは子カテゴリを親の名前ごとにまとめて選ぶ。
+     * 確認待ちの表は記事の案だけ（子カテゴリの案と、それに付いている最初の記事の案は出さない）。根拠の URL は切らずに全部出す（D-155-01）
+     */
+    public function test_planning_screen_handles_only_article_suggestions(): void
+    {
+        $longUrl = 'https://developer.mozilla.org/ja/docs/Web/API/EventTarget/addEventListener#options_parameter_and_passive_listeners';
+        TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->basic->id, 'type' => 'article', 'title' => '変数とは？', 'priority' => 'high', 'status' => SuggestionStatus::Pending, 'sources' => [$longUrl]]);
+        $category = TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
+        TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'type' => 'article', 'parent_suggestion_id' => $category->id, 'title' => '配列とは？', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
+
+        $html = $this->get(route('topics.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('<input type="hidden" name="unit" value="articles">', $html);
+        $this->assertStringNotContainsString('name="unit" value="categories"', $html);
+        $this->assertStringNotContainsString('親カテゴリの、足りない子カテゴリ', $html);
+        $this->assertStringNotContainsString('足りない子カテゴリの案では、使いません。', $html);
+        $this->assertStringContainsString('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧</a>', $html);
+        // 子カテゴリは、親カテゴリの名前ごとにまとめる（親カテゴリそのものは選べない）
+        $this->assertMatchesRegularExpression('#<optgroup label="JavaScript">(?:(?!</optgroup>).)*<option value="' . $this->basic->id . '" >基礎（1記事）</option>#us', $html);
+        preg_match('#<select name="category_id">(.*?)</select>#s', $html, $select);
+        $this->assertStringNotContainsString('<option value="' . $this->js->id . '"', $select[1]);
+        $this->assertStringContainsString('<h2>確認待ちの記事の案（1件）</h2>', $html);
+        $this->assertStringContainsString('<th>記事の案</th>', $html);
+        $this->assertStringContainsString('変数とは？', $html);
+        $this->assertStringContainsString('>' . $longUrl . '</a>', $html);
+        $this->assertStringNotContainsString('Array（配列操作）', $html);
+        $this->assertStringNotContainsString('配列とは？', $html);
+    }
+
+    /**
      * 記事種類の指定（D-83-04）：集客記事の細分類・収益記事を指定して企画する
      */
     public function test_planning_with_article_kind_including_revenue(): void

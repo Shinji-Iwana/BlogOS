@@ -48,7 +48,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * アクティビティログ（D-77）：BlogOS に残っている作業の記録の日時を、新しい順に並べる。
@@ -451,9 +450,12 @@ class ActivityLogService
                 $this->title($management->post ?? $management->page),
                 $management->post_id ? route('articles.show', ['type' => 'posts', 'id' => $management->post_id]) : ($management->page_id ? route('articles.show', ['type' => 'pages', 'id' => $management->page_id]) : null),
             ]),
-            'topic_suggestions' => $e === 'created'
-                ? ['記事の企画の案を作成' . $this->quote($m->title), route('topics.index')]
-                : ["記事の企画の案を「{$this->label($m->status)}」にした" . $this->quote($m->title), route('topics.index')],
+            // 子カテゴリの案は、子カテゴリ案詳細を開く（記事の企画の画面には出さない。D-155-03）
+            'topic_suggestions' => $m->type === 'category'
+                ? [($e === 'created' ? '子カテゴリの案を作成' : "子カテゴリの案を「{$this->label($m->status)}」にした") . $this->quote($m->title), route('categories.suggestions.show', ['id' => $m->id])]
+                : ($e === 'created'
+                    ? ['記事の企画の案を作成' . $this->quote($m->title), route('topics.index')]
+                    : ["記事の企画の案を「{$this->label($m->status)}」にした" . $this->quote($m->title), route('topics.index')]),
             'category_launches' => ['カテゴリの立ち上げを開始' . $this->quote($m->parentCategory?->name), route('launches.show', ['id' => $m->id])],
             'materials' => $e === 'created'
                 ? ['教材を登録' . $this->quote($m->name), route('materials.edit', ['id' => $m->id])]
@@ -490,7 +492,7 @@ class ActivityLogService
                 route('notices.index'),
             ],
             'login_histories' => [(self::LOGIN_EVENTS[$this->value($m->event)] ?? $this->value($m->event)) . "（{$m->email} / {$m->ip_address}）", route('login.histories.index')],
-            'voice_turns' => ['音声の会話：「' . Str::limit((string) $m->transcript, 60) . '」' . ($m->error ? '（失敗）' : ''), null],
+            'voice_turns' => ['音声の会話：「' . $m->transcript . '」' . ($m->error ? '（失敗）' : ''), null],
             default => $this->recordLine($row, $m),
         };
     }
@@ -553,12 +555,12 @@ class ActivityLogService
 
     protected function quote(?string $text): string
     {
-        return $text === null || $text === '' ? '' : '『' . Str::limit($text, 60) . '』';
+        return $text === null || $text === '' ? '' : '『' . $text . '』';
     }
 
     protected function note(?string $text): string
     {
-        return $text === null || $text === '' ? '' : '：' . Str::limit($text, 80);
+        return $text === null || $text === '' ? '' : '：' . $text;
     }
 
     /**

@@ -43,7 +43,7 @@
             @if ($article->meta_description_raw !== null)
                 {{ $article->meta_description_raw }}（{{ mb_strlen($article->meta_description_raw) }}文字）
             @elseif ($article->meta_description_rendered !== null)
-                <strong class="text-error">未設定</strong>（AIOSEOが本文の冒頭から自動で作る説明：{{ \Illuminate\Support\Str::limit($article->meta_description_rendered, 160) }}）
+                <strong class="text-error">未設定</strong>（AIOSEOが本文の冒頭から自動で作る説明：{{ $article->meta_description_rendered }}）
             @else
                 取得していません（AIOSEOが無効か、まだ同期していません）
             @endif
@@ -683,8 +683,8 @@
                 @forelse ($historiesPage as $history)
                     <tr>
                         <td>{{ $history->field }}</td>
-                        <td>{{ \Illuminate\Support\Str::limit((string) \App\Support\DisplayTime::value($history->field, $history->old_value), 200) }}</td>
-                        <td>{{ \Illuminate\Support\Str::limit((string) \App\Support\DisplayTime::value($history->field, $history->new_value), 200) }}</td>
+                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->old_value) }}</td>
+                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->new_value) }}</td>
                         <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                     </tr>
                 @empty

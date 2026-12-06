@@ -136,8 +136,8 @@ final class HistoryList extends ListDefinition
                     if ($value === null || $value === '') {
                         return [$row->id => null];
                     }
-                    // 秘密の値は隠し、日時は日本時間にする（DatabaseTables::display）。長い値は100文字まで（全文は履歴の詳細で）
-                    return [$row->id => UrlLink::html(DatabaseTables::display($sourceTable, (string) $row->field, $value), 100)];
+                    // 秘密の値は隠し、日時は日本時間にする（DatabaseTables::display）。長い値も全文を出す（D-155-01）
+                    return [$row->id => UrlLink::html(DatabaseTables::display($sourceTable, (string) $row->field, $value))];
                 })->all();
         };
 

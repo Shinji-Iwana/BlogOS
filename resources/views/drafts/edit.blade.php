@@ -184,7 +184,7 @@
                                     @if ($image->kind === \App\Enums\ImageKind::Screenshot && ! $image->hasFile())
                                         <br><span class="text-warn">撮影の依頼：{{ $image->description }}</span>
                                     @elseif ($image->description)
-                                        <br><span class="text-muted">{{ \Illuminate\Support\Str::limit($image->description, 120) }}</span>
+                                        <br><span class="text-muted">{{ $image->description }}</span>
                                     @endif
                                 </td>
                                 <td>
@@ -291,7 +291,7 @@
                 </label><br>
                 <span class="text-muted"><span id="meta-description-count">{{ mb_strlen((string) old('meta_description', $draft->meta_description)) }}</span>文字。空にすると、AIOSEOが本文の冒頭から自動で作る説明になります。
                 @if ($article?->meta_description_raw === null && $article?->meta_description_rendered)
-                    （現在は未設定で、自動の説明：{{ \Illuminate\Support\Str::limit($article->meta_description_rendered, 120) }}）
+                    （現在は未設定で、自動の説明：{{ $article->meta_description_rendered }}）
                 @endif
                 </span>
             </p>
@@ -342,8 +342,8 @@
                         <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
                         <td>{{ $history->source->value }}{{ $history->wordpress_push_operation_id ? '（反映 #' . $history->wordpress_push_operation_id . '）' : '' }}</td>
                         <td>{{ $history->field }}</td>
-                        <td>{{ \Illuminate\Support\Str::limit((string) \App\Support\DisplayTime::value($history->field, $history->old_value), 150) }}</td>
-                        <td>{{ \Illuminate\Support\Str::limit((string) \App\Support\DisplayTime::value($history->field, $history->new_value), 150) }}</td>
+                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->old_value) }}</td>
+                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->new_value) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5">ありません。</td></tr>

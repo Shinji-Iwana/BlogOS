@@ -809,7 +809,7 @@ class WordPressDatabaseTables
         }
 
         $text = collect(self::TEXT_COLUMNS)->map(fn ($column) => $row->{$column} ?? null)->first(fn ($value) => $value !== null && $value !== '');
-        $text = $text !== null ? Str::limit((string) $text, 60) : ($this->label($schema, $table) ?? $table);
+        $text = $text !== null ? (string) $text : ($this->label($schema, $table) ?? $table);
 
         return ['text' => "{$text} #{$id}", 'url' => route('database.wordpress-db.show', ['schema' => $schema, 'table' => $table, 'id' => $id])];
     }

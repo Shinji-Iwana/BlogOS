@@ -36,8 +36,8 @@
                 @endphp
                 <tr @if ($left !== $right) class="row-attention" @endif>
                     <td>{{ $field }}</td>
-                    <td>{{ is_array($left) ? implode(', ', $left) : \Illuminate\Support\Str::limit((string) $left, 200) }}</td>
-                    <td>{{ is_array($right) ? implode(', ', $right) : \Illuminate\Support\Str::limit((string) $right, 200) }}</td>
+                    <td>{{ is_array($left) ? implode(', ', $left) : (string) $left }}</td>
+                    <td>{{ is_array($right) ? implode(', ', $right) : (string) $right }}</td>
                 </tr>
             @endforeach
         </tbody>

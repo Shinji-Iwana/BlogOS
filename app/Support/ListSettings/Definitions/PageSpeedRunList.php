@@ -88,7 +88,7 @@ final class PageSpeedRunList extends ListDefinition
                 'name' => '対象（名前と URL）',
                 'type' => 'text',
                 'load' => $this->perModel(PageSpeedRun::class, fn (PageSpeedRun $run) => new HtmlString(e($run->targetLabel())
-                    . ($run->url ? '<br>' . UrlLink::html($run->url, 80) : '')), ['post:id,title_raw', 'page:id,title_raw']),
+                    . ($run->url ? '<br>' . UrlLink::html($run->url) : '')), ['post:id,title_raw', 'page:id,title_raw']),
             ],
             // 問題：エラーと、合格しなかった項目（折りたたみ）
             'problems' => [

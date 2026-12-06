@@ -762,7 +762,7 @@ final class ListTable
             return (string) Slug::display((string) $value);
         }
 
-        return $item->type === 'long' ? Str::limit((string) $value, 100) : (string) $value;
+        return (string) $value;
     }
 
     // ------------------------------------------------------------------

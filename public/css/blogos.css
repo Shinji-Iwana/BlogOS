@@ -1009,13 +1009,12 @@ html.is-embedded .screen-drawer {
     display: none;
 }
 
+/* 題名は切らずに全部出す（長いときは折り返す。D-155-01） */
 .screen-drawer-title {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
     font-weight: bold;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .screen-drawer-full {

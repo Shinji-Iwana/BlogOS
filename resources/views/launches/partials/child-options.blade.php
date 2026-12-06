@@ -1,6 +1,7 @@
 {{-- 立ち上げに加えられる子カテゴリの選択（$options） --}}
 @if ($options['categories']->isEmpty() && $options['suggestions']->isEmpty())
-    <p>加えられる子カテゴリはありません。<a href="{{ route('topics.index') }}">記事の企画</a>で、足りない子カテゴリの案を出して採用してください。</p>
+    {{-- 足りない子カテゴリの案は、子カテゴリ案一覧の「企画」で出す（D-155-03） --}}
+    <p>加えられる子カテゴリはありません。<a href="{{ route('categories.suggestions.index') }}">子カテゴリ案一覧</a>で、足りない子カテゴリの案を出して登録してください。</p>
 @else
     @if ($options['categories']->isNotEmpty())
         <p style="margin-bottom:0;">既存の子カテゴリ：</p>

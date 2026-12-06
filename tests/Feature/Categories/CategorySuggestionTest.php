@@ -29,7 +29,7 @@ class CategorySuggestionTest extends TestCase
 
         $low = $make(['category_id' => $js->id, 'title' => 'イベント', 'slug' => 'js-event', 'priority' => 'low']);
         $high = $make(['category_id' => $js->id, 'title' => '配列', 'slug' => 'js-array', 'priority' => 'high', 'scope' => '配列の操作を扱う', 'roadmap_step' => '基礎の後',
-            'reason' => '配列の記事がない', 'duplicate_note' => '同じ名前・スラッグのカテゴリが既にあります。', 'sources' => ['https://developer.mozilla.org/ja/']]);
+            'reason' => '配列の記事がない', 'duplicate_note' => '同じ名前・スラッグのカテゴリが既にあります。', 'sources' => ['https://developer.mozilla.org/ja/', 'https://support.microsoft.com/en-us/excel/get-started/insert-or-delete-a-worksheet-in-excel-and-keep-the-tabs']]);
         $awsSuggestion = $make(['category_id' => $aws->id, 'title' => 'Lambda', 'slug' => 'aws-lambda', 'priority' => 'medium']);
         // 出さないもの：採用・見送りにした案、記事の案（子カテゴリの案の最初の記事の案を含む）、ほかのブログの案
         $make(['category_id' => $js->id, 'title' => '採用した案', 'slug' => 'js-accepted', 'status' => SuggestionStatus::Accepted]);
@@ -43,7 +43,9 @@ class CategorySuggestionTest extends TestCase
         $this->assertSame([(string) $awsSuggestion->id, (string) $high->id, (string) $low->id], $ids[1]);
         $this->assertStringContainsString('<h1>子カテゴリ案一覧</h1>', $html);
         // 条件パネル（状態は確認待ちを選んだ状態）→ 一覧パネル（「検索条件」は状態：確認待ち）
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">条件</span>.*?<span class="list-filter-label">親カテゴリ</span>.*?<span class="list-filter-label">名前</span>.*?<span class="list-filter-label">優先度</span>.*?<span class="list-filter-label">状態</span>.*?<option value="pending" selected>#su', $html);
+        // （正規表現の .*? の連なりは、大きな画面でバックトラックの上限を超えることがあるため、順の確認で見る）
+        $this->assertSeeInOrderHtml($html, ['<span class="panel-title-text">条件</span>', '<span class="list-filter-label">親カテゴリ</span>', '<span class="list-filter-label">名前</span>',
+            '<span class="list-filter-label">優先度</span>', '<span class="list-filter-label">状態</span>', 'name="f[base.status][]" value="pending" checked>']);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?<tr><th>状態</th><td>確認待ち</td></tr>\s*</table>\s*<p class="list-count">全3件</p>#su', $html);
         // 一覧には「登録」「見送り」を出さない（詳細の画面に置く）。変更履歴のテーブルがないため、変更履歴パネルは出ない
         $this->assertStringNotContainsString('data-category-prefill', $html);
@@ -64,11 +66,16 @@ class CategorySuggestionTest extends TestCase
         $this->assertStringContainsString('<h1>子カテゴリ案：配列</h1>', $html);
         $this->assertStringContainsString('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧へ</a>', $html);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">詳細</span>\s*<span class="panel-title-icons">\s*<a href="' . preg_quote(route('database.blogos-db.show', ['table' => 'topic_suggestions', 'id' => $high->id]), '#') . '"[^>]*title="DB（記事の題材の提案詳細）"#u', $html);
-        $this->assertStringNotContainsString('data-modal-mode="edit"', $html);
+        // 題名の行の右端のアイコンは DB だけ（編集・削除のボタンはない。画面全体には、共通の部品の編集のモードのポップアップがあるため、アイコンの部分だけで見る）
+        $start = strpos($html, '<span class="panel-title-text">詳細</span>');
+        $titleRow = substr($html, $start, strpos($html, '</h2>', $start) - $start);
+        $this->assertStringContainsString('title="DB（記事の題材の提案詳細）"', $titleRow);
+        $this->assertStringNotContainsString('<button', $titleRow);
         $this->assertStringNotContainsString('term-delete-modal', $html);
         $this->assertMatchesRegularExpression('#<tr>\s*<th>ID</th>\s*<td\s*>' . $high->id . '</td>\s*</tr>\s*<tr>\s*<th>親カテゴリ</th>\s*<td\s*><a href="' . preg_quote(route('categories.show', ['id' => $js->id]), '#') . '">JavaScript</a></td>#u', $html);
+        // 根拠の URL は切らずに全部出す（D-155-01）
         $this->assertSeeInOrderHtml($html, ['<th>名前</th>', '配列', '<th>スラッグ</th>', 'js-array', '<th>範囲</th>', '配列の操作を扱う', '<th>ロードマップの中の位置</th>', '基礎の後',
-            '<th>優先度</th>', '高', '<th>理由</th>', '配列の記事がない', '<th>重複の可能性</th>', '同じ名前・スラッグのカテゴリが既にあります。', '<th>根拠</th>', 'https://developer.mozilla.org/ja/',
+            '<th>優先度</th>', '高', '<th>理由</th>', '配列の記事がない', '<th>重複の可能性</th>', '同じ名前・スラッグのカテゴリが既にあります。', '<th>根拠</th>', 'https://developer.mozilla.org/ja/', '>https://support.microsoft.com/en-us/excel/get-started/insert-or-delete-a-worksheet-in-excel-and-keep-the-tabs</a>',
             '<th>状態</th>', '確認待ち', '<th>作成日時</th>', '<th>更新日時</th>', '</table>', '<div class="panel-actions">', '>登録</button>', 'action="' . route('topics.review', ['id' => $high->id]) . '"', '見送り</button>', '</div>', '</section>']);
         $this->assertStringContainsString('data-category-prefill', $html);
         $this->assertStringContainsString('<div id="category-create-modal"', $html);

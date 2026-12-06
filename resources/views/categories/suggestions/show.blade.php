@@ -34,7 +34,7 @@
             '優先度'               => \App\Models\TopicSuggestion::PRIORITIES[$suggestion->priority] ?? (string) $suggestion->priority,
             '理由'                 => (string) $suggestion->reason,
             '重複の可能性'         => (string) $suggestion->duplicate_note,
-            '根拠'                 => new \Illuminate\Support\HtmlString(collect((array) $suggestion->sources)->map(fn ($url) => (string) \App\Support\UrlLink::html((string) $url, 80))->implode('<br>')),
+            '根拠'                 => new \Illuminate\Support\HtmlString(collect((array) $suggestion->sources)->map(fn ($url) => (string) \App\Support\UrlLink::html((string) $url))->implode('<br>')),
             '状態'                 => $suggestion->status?->label() ?? '',
             'AI の生成'            => $suggestion->ai_generation_id
                 ? new \Illuminate\Support\HtmlString('<a href="' . e(route('ai.generations.show', ['id' => $suggestion->ai_generation_id])) . '">#' . e($suggestion->ai_generation_id) . '</a>')

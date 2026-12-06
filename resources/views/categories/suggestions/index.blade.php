@@ -36,18 +36,7 @@
         'aiTitle' => '企画',
     ])
 
-    {{-- 「企画」のポップアップ（AI のモード）。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
-    @include('partials.ai-modal', [
-        'id'         => 'category-planning-modal',
-        'title'      => '子カテゴリの企画',
-        'action'     => route('topics.store'),
-        'formName'   => 'category-planning',
-        'fields'     => 'categories.suggestions.partials.planning-fields',
-        'fieldsData' => ['planningParents' => $planningParents],
-        'api'        => $api,
-        'method'     => $method,
-        'webSearch'  => true,
-        'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。',
-    ])
+    {{-- 「企画」のポップアップ（AI のモード）。カテゴリ一覧と共通の部品（D-155-02） --}}
+    @include('categories.suggestions.partials.planning-modal')
 
 @endsection

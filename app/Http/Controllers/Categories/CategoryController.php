@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Categories;
 
 use App\Enums\PushResourceType;
 use App\Enums\SuggestionStatus;
+use App\Http\Controllers\Concerns\BuildsCategoryPlanningModal;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
@@ -22,10 +23,12 @@ use Illuminate\Http\Request;
  * カテゴリの一覧・詳細・新規の登録・更新・削除（D-53・D-143-01・D-144-02）。URL は /categories の下にまとめる。
  *   一覧 GET /categories、詳細 GET /categories/{id}、新規の登録 POST /categories、更新 PUT /categories/{id}、削除 DELETE /categories/{id}
  * 一覧のパネルの新規のアイコンから、カテゴリのポップアップを新規のモードで開き、WordPress にカテゴリを作る（D-141-02）。
+ * 一覧のパネルの AI のアイコン「企画」から、子カテゴリ案一覧と同じ「子カテゴリの企画」のポップアップを開く（D-155-02）。
  * 詳細の「詳細」パネルの編集・削除のポップアップから、WordPress のカテゴリを更新・削除する（WORDPRESS_API 21-3・22章。以前はタグ・メディアと同じ TermController。D-144-02）。
  */
 class CategoryController extends Controller
 {
+    use BuildsCategoryPlanningModal;
     use UsesSelectedBlog;
 
     public function __construct(
@@ -48,6 +51,8 @@ class CategoryController extends Controller
             'list'    => new ListTable(app(CategoryList::class), $request),
             // 新規のポップアップの親カテゴリの選択肢（一覧と同じ親子の順。D-141-01）
             'parents' => $this->tree->parentOptions($blog),
+            // 一覧パネルの AI のアイコン「企画」のポップアップ（子カテゴリ案一覧と共通。D-155-02）
+            ...$this->categoryPlanningModal($blog),
         ]);
     }
 

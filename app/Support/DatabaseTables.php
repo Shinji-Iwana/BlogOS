@@ -583,7 +583,7 @@ class DatabaseTables
     {
         $text = collect(self::TEXT_COLUMNS)->map(fn ($column) => $row->{$column} ?? null)->first(fn ($value) => $value !== null && $value !== '');
 
-        return $text !== null ? \Illuminate\Support\Str::limit((string) $text, 60) : (self::label($table) ?? $table);
+        return $text !== null ? (string) $text : (self::label($table) ?? $table);
     }
 
     /**

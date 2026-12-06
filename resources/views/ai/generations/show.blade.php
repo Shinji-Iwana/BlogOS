@@ -80,7 +80,10 @@
         @if ($generation->image && $generation->purpose->isImageMode())
             <p>画像の案を作りました：<a href="{{ route('images.show', ['id' => $generation->image->id]) }}"><strong>画像「{{ $generation->image->title }}」</strong></a>の画面で確認してください（図解は、画面で PNG にします）。</p>
         @endif
-        @if ($generation->purpose === \App\Enums\AiMode::TopicPlanning)
+        {{-- 足りない子カテゴリの案は、子カテゴリ案一覧で確かめる（記事の企画の画面には出さない。D-155-03） --}}
+        @if ($generation->purpose === \App\Enums\AiMode::TopicPlanning && ($generation->parameters['企画の単位の値'] ?? 'articles') === 'categories')
+            <p>子カテゴリの案を作りました：<a href="{{ route('categories.suggestions.index') }}"><strong>子カテゴリ案一覧</strong></a>の画面で確認してください。</p>
+        @elseif ($generation->purpose === \App\Enums\AiMode::TopicPlanning)
             <p>記事の企画の案を作りました：<a href="{{ route('topics.index') }}"><strong>記事の企画</strong></a>の画面で確認してください。</p>
         @endif
         @if ($generation->purpose === \App\Enums\AiMode::MaterialReview)

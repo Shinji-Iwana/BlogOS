@@ -50,7 +50,7 @@
             @csrf
             @include('partials.selected-blog-field')
             <input type="hidden" name="parent_id" value="{{ $parent->id }}">
-            <p>② 立ち上げる子カテゴリ（<a href="{{ route('topics.index', ['category_id' => $parent->id]) }}">足りない子カテゴリを企画する</a>）</p>
+            <p>② 立ち上げる子カテゴリ（<a href="{{ route('categories.suggestions.index') }}">足りない子カテゴリを企画する</a>）</p>
             @include('launches.partials.child-options', ['options' => $options])
             <p><button type="submit">@include('partials.button-icon', ['to' => 'blogos'])立ち上げを始める</button></p>
         </form>

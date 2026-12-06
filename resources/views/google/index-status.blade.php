@@ -63,7 +63,7 @@
                             <td style="max-width:420px;"><a href="{{ route('articles.show', ['type' => $status->post_id ? 'posts' : 'pages', 'id' => $article->id]) }}">{{ $article->title_raw }}</a></td>
                             <td>
                                 {{ $status->category?->label() ?? '調べられなかった' }}
-                                @if ($status->error)<br><span class="text-error">{{ \Illuminate\Support\Str::limit($status->error, 120) }}</span>@endif
+                                @if ($status->error)<br><span class="text-error">{{ $status->error }}</span>@endif
                             </td>
                             <td>{{ $status->last_crawl_at ? \App\Support\DisplayTime::format($status->last_crawl_at) : '-' }}</td>
                             <td>{{ $status->inspected_at ? \App\Support\DisplayTime::format($status->inspected_at) : '-' }}</td>
