@@ -47,9 +47,9 @@ class TopicPlanningController extends Controller
             ->where('posts.status', 'publish')->whereNull('posts.wordpress_deleted_at')
             ->groupBy('post_categories.category_id')->selectRaw('post_categories.category_id, count(*) as c')->pluck('c', 'category_id');
 
-        // 確認待ちの記事の案（子カテゴリの案と、それに付いている最初の記事の案は、子カテゴリ案一覧で扱う。D-155-03）
+        // 確認待ちの記事の案（子カテゴリの案は、子カテゴリ案一覧で扱う。D-155-03）
         $pending = TopicSuggestion::with('category:id,name')->where('blog_id', $blog->id)->where('type', 'article')
-            ->whereNull('parent_suggestion_id')->where('status', SuggestionStatus::Pending)->orderBy('category_id')
+            ->where('status', SuggestionStatus::Pending)->orderBy('category_id')
             ->orderByRaw("field(priority, 'high', 'medium', 'low')")->get();
 
         return view('topics.index', [
@@ -126,10 +126,6 @@ class TopicPlanningController extends Controller
 
         $status = $validated['action'] === 'accept' ? SuggestionStatus::Accepted : SuggestionStatus::Rejected;
         $suggestion->update(['status' => $status, 'reviewed_by' => $request->user()?->id, 'reviewed_at' => now()]);
-        // 子カテゴリの案を見送ったら、その最初の記事の案も見送る
-        if ($suggestion->type === 'category' && $status === SuggestionStatus::Rejected) {
-            $suggestion->articles()->where('status', SuggestionStatus::Pending)->update(['status' => SuggestionStatus::Rejected->value, 'reviewed_by' => $request->user()?->id, 'reviewed_at' => now()]);
-        }
 
         return back()->with('status', "「{$suggestion->title}」を" . ($status === SuggestionStatus::Accepted ? '採用' : '見送り') . 'にしました。');
     }

@@ -150,38 +150,37 @@ class TopicPlanningTest extends TestCase
 
     /**
      * 記事の企画は、記事の案だけを扱う（D-155-03）：単位の選択はなく（いつも記事の案）、カテゴリは子カテゴリを親の名前ごとにまとめて選ぶ。
-     * 確認待ちの表は記事の案だけ（子カテゴリの案と、それに付いている最初の記事の案は出さない）。根拠の URL は切らずに全部出す（D-155-01）
+     * 確認待ちの表は記事の案だけ（子カテゴリの案は出さない）。根拠の URL は切らずに全部出す（D-155-01）。上のリンクにカテゴリの立ち上げはない（D-157-02）
      */
     public function test_planning_screen_handles_only_article_suggestions(): void
     {
         $longUrl = 'https://developer.mozilla.org/ja/docs/Web/API/EventTarget/addEventListener#options_parameter_and_passive_listeners';
         TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->basic->id, 'type' => 'article', 'title' => '変数とは？', 'priority' => 'high', 'status' => SuggestionStatus::Pending, 'sources' => [$longUrl]]);
-        $category = TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
-        TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'type' => 'article', 'parent_suggestion_id' => $category->id, 'title' => '配列とは？', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
+        TopicSuggestion::create(['blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
 
         $html = $this->get(route('topics.index'))->assertOk()->getContent();
         $this->assertStringContainsString('<input type="hidden" name="unit" value="articles">', $html);
         $this->assertStringNotContainsString('name="unit" value="categories"', $html);
         $this->assertStringNotContainsString('親カテゴリの、足りない子カテゴリ', $html);
         $this->assertStringNotContainsString('足りない子カテゴリの案では、使いません。', $html);
-        $this->assertStringContainsString('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧</a>', $html);
+        $this->assertStringContainsString('<p><a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧</a> / <a href="' . route('drafts.index') . '">編集案一覧</a></p>', $html);
+        $this->assertStringNotContainsString('カテゴリの立ち上げ', $html);
         // 子カテゴリは、親カテゴリの名前ごとにまとめる（親カテゴリそのものは選べない）
         $this->assertMatchesRegularExpression('#<optgroup label="JavaScript">(?:(?!</optgroup>).)*<option value="' . $this->basic->id . '" >基礎（1記事）</option>#us', $html);
         preg_match('#<select name="category_id">(.*?)</select>#s', $html, $select);
         $this->assertStringNotContainsString('<option value="' . $this->js->id . '"', $select[1]);
         $this->assertStringContainsString('<h2>確認待ちの記事の案（1件）</h2>', $html);
-        // 確認待ちの表（パネル）は、記事の案だけ（子カテゴリの案に付いている最初の記事の案は、上の一覧パネルにだけ出る。D-156-01）
+        // 確認待ちの表（パネル）は、記事の案だけ
         $start = strpos($html, '<h2>確認待ちの記事の案');
         $pending = substr($html, $start, strpos($html, '</section>', $start) - $start);
         $this->assertStringContainsString('<th>記事の案</th>', $pending);
         $this->assertStringContainsString('変数とは？', $pending);
         $this->assertStringContainsString('>' . $longUrl . '</a>', $pending);
         $this->assertStringNotContainsString('Array（配列操作）', $html);
-        $this->assertStringNotContainsString('配列とは？', $pending);
     }
 
     /**
-     * 記事の案の一覧（D-156-01〜03）：確認待ちの表の上に、条件パネル＋一覧パネル（記事の案。子カテゴリの案に付いている最初の記事の案も出す。最初は確認待ちだけ）。
+     * 記事の案の一覧（D-156-01〜03）：確認待ちの表の上に、条件パネル＋一覧パネル（記事の案。最初は確認待ちだけ）。
      * 一覧パネルのアイコンは 企画 → DB → 表示項目。DB は、種類が記事の案の DB確認の一覧を開く（子カテゴリ案一覧は、子カテゴリの案）。
      * 「企画」は、子カテゴリの企画と同じ形の AI のポップアップ（画面に「AIで企画する」の欄は置かない）
      */
@@ -191,8 +190,8 @@ class TopicPlanningTest extends TestCase
         $make = fn (array $values) => TopicSuggestion::create($values + ['blog_id' => $this->blog->id, 'category_id' => $this->basic->id, 'type' => 'article', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
         $make(['title' => '変数とは？']);
         $make(['title' => '定数とは？', 'status' => SuggestionStatus::Accepted]);
-        $category = $make(['category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array']);
-        $make(['category_id' => $this->js->id, 'parent_suggestion_id' => $category->id, 'title' => '配列とは？']);
+        $make(['category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array']);
+        $make(['category_id' => $this->js->id, 'title' => '配列とは？']);
 
         $response = $this->get(route('topics.index'))->assertOk();
         $html = $response->getContent();
@@ -297,7 +296,10 @@ class TopicPlanningTest extends TestCase
         $this->assertStringContainsString('- 指定：なし', AiGeneration::sole()->input);
     }
 
-    public function test_category_planning_creates_category_and_first_article_suggestions(): void
+    /**
+     * 子カテゴリの企画（D-149-01）：子カテゴリの案だけを作る。AI が最初に書く記事の案（first_articles）を返しても、記事の案は作らない（D-157-01）
+     */
+    public function test_category_planning_creates_only_category_suggestions(): void
     {
         $this->post(route('topics.store'), ['selected_blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'unit' => 'categories', 'execution_method' => 'manual'])->assertRedirect();
         $generation = AiGeneration::sole();
@@ -316,12 +318,12 @@ class TopicPlanningTest extends TestCase
         $this->post(route('ai.generations.submit', ['id' => $generation->id]), ['selected_blog_id' => $this->blog->id, 'output' => $output, 'model' => 'gpt-6-luna'])->assertSessionHasNoErrors();
 
         $category = TopicSuggestion::where('type', 'category')->where('slug', 'js-array')->sole();
-        $this->assertSame(2, $category->articles()->count());
+        $this->assertSame(0, TopicSuggestion::where('type', 'article')->count());
         $this->assertSame('同じ名前・スラッグのカテゴリが既にあります。', TopicSuggestion::where('slug', 'js-event')->sole()->duplicate_note);
 
-        // 子カテゴリの案を見送ると、その記事の案も見送る
+        // 子カテゴリの案を見送る
         $this->post(route('topics.review', ['id' => $category->id]), ['selected_blog_id' => $this->blog->id, 'action' => 'reject'])->assertRedirect();
-        $this->assertSame(0, $category->articles()->where('status', SuggestionStatus::Pending->value)->count());
+        $this->assertSame(SuggestionStatus::Rejected, $category->fresh()->status);
 
         // 企画し直すと、同じカテゴリ・同じ種類の確認待ちの案は置き換える
         $this->post(route('topics.store'), ['selected_blog_id' => $this->blog->id, 'category_id' => $this->js->id, 'unit' => 'categories', 'execution_method' => 'manual']);

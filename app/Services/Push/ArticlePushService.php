@@ -67,9 +67,6 @@ class ArticlePushService
         if ($draft->target_type === PushResourceType::Post) {
             $values['categories'] = $this->ids($draft->wordpress_category_ids);
             $values['tags'] = $this->ids($draft->wordpress_tag_ids);
-        } elseif ($draft->wordpress_parent_id !== null) {
-            // 固定ページの親のページ（子ロードマップの URL を /親/子.html にするため。D-41）
-            $values['parent'] = (int) $draft->wordpress_parent_id;
         }
 
         $article = $draft->article();

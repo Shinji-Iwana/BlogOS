@@ -31,10 +31,10 @@ class CategorySuggestionTest extends TestCase
         $high = $make(['category_id' => $js->id, 'title' => '配列', 'slug' => 'js-array', 'priority' => 'high', 'scope' => '配列の操作を扱う', 'roadmap_step' => '基礎の後',
             'reason' => '配列の記事がない', 'duplicate_note' => '同じ名前・スラッグのカテゴリが既にあります。', 'sources' => ['https://developer.mozilla.org/ja/', 'https://support.microsoft.com/en-us/excel/get-started/insert-or-delete-a-worksheet-in-excel-and-keep-the-tabs']]);
         $awsSuggestion = $make(['category_id' => $aws->id, 'title' => 'Lambda', 'slug' => 'aws-lambda', 'priority' => 'medium']);
-        // 出さないもの：採用・見送りにした案、記事の案（子カテゴリの案の最初の記事の案を含む）、ほかのブログの案
+        // 出さないもの：採用・見送りにした案、記事の案、ほかのブログの案
         $make(['category_id' => $js->id, 'title' => '採用した案', 'slug' => 'js-accepted', 'status' => SuggestionStatus::Accepted]);
         $make(['category_id' => $js->id, 'title' => '見送った案', 'slug' => 'js-rejected', 'status' => SuggestionStatus::Rejected]);
-        $make(['category_id' => $js->id, 'type' => 'article', 'title' => '最初の記事の案', 'parent_suggestion_id' => $high->id]);
+        $make(['category_id' => $js->id, 'type' => 'article', 'title' => '最初の記事の案']);
         TopicSuggestion::create(['blog_id' => $other->id, 'type' => 'category', 'status' => SuggestionStatus::Pending, 'title' => 'ほかのブログの案', 'slug' => 'other']);
 
         $html = $this->get(route('categories.suggestions.index'))->assertOk()->getContent();

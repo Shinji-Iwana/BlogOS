@@ -2603,6 +2603,28 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 上のリンクの名前から「へ」を外した：子カテゴリ案一覧の「カテゴリ一覧」、子カテゴリ案詳細の「子カテゴリ案一覧」。
 * テスト：tests/Feature/Topics/TopicPlanningTest.php・Categories/CategorySuggestionTest.php。
 
+### 項目157：子カテゴリの案の最初の記事の案と、カテゴリの立ち上げをなくす（2026-12-06）
+
+**D-157-01 子カテゴリの案に付けていた最初の記事の案を見送りにし、案を結ぶ列をなくす**
+* 利用者の判断（2026-12-06）。記事の案は、今後、WordPress に反映済みの子カテゴリ（BlogOS のカテゴリ）に対して出す。その記事の案は category_id にその子カテゴリが入るため、「どの子カテゴリの記事の案か」は category_id で分かり、子カテゴリの案と記事の案を結ぶ parent_suggestion_id は値が入らなくなる。
+* 本番で parent_suggestion_id に値があったのは、以前の AI の出力（D-149-01 で出さなくなった）の、子カテゴリの案の下の最初の記事の案（確認待ち95件。category_id は親カテゴリ）だけだった。子カテゴリがまだない前提の案のため、生かさず、全て見送りにする（子カテゴリを登録した後、記事の企画をし直す）。
+* 合わせて、「登録」（D-152-01。2026-12-01）より前の「採用」で採用にしていた子カテゴリの案（本番は「ピボットテーブル」の1件。カテゴリは作られていない）を、確認待ちに戻す（確認した人・日時も空にする）。今は「登録」でカテゴリを作ったときだけ採用になる。
+* データの直しは、マイグレーション（2026_12_06_000001_remove_category_launches）の最初に行う（利用者が実行する）。
+* 消した処理：子カテゴリの案を見送ると最初の記事の案も見送る処理、AI の出力の first_articles の読み取りと記事の案の作成、確認待ちの表・置き換えの条件の parent_suggestion_id。
+
+**D-157-02 カテゴリの立ち上げ（D-41）をなくす**
+* 利用者の判断（2026-12-06）。子カテゴリは、子カテゴリ案一覧の「企画」→ 子カテゴリ案詳細の「登録」で WordPress に作る（記事が0件のカテゴリはブログに出さないため、記事の準備の前に作ってよい）。カテゴリの立ち上げ（親カテゴリの下に子カテゴリを立ち上げ、記事の企画 → 記事・子ロードマップの編集案 → 公開 → 親ロードマップまでを進める）は使わない。
+* 本番の立ち上げのデータは0件（立ち上げ・子カテゴリ・結び付いた案・編集案・AI の実行のどれも0件）で、失うデータはない。
+* なくしたもの：
+  * 画面：カテゴリの立ち上げ（/launches・/launches/{id}）と送り先（9本）、メニューの「カテゴリの立ち上げ」、記事案一覧の上のリンク。
+  * 処理：CategoryLaunchController・CategoryLaunchService・CategoryLaunchPublishService・CategoryLaunch・CategoryLaunchChild、AI の実行の「立ち上げの子の値」（記事の企画の指示文・結果の保存・編集案との結び付け）、アクティビティログの「カテゴリの立ち上げを開始」、DB確認の説明。
+  * テーブル：category_launches・category_launch_children。
+  * 列：topic_suggestions の launch_child_id・article_generation_id、article_drafts の category_launch_child_id・wordpress_parent_id（固定ページの編集案の親のページ。立ち上げの子ロードマップだけが値を入れていた。利用者の判断で一緒に消す。反映の処理の、この列を見る分岐も消した）。
+* 残したもの：topic_suggestions.article_draft_id（「この案で新規記事を作る」で作った編集案。収益記事のリンクの処理でも使う）。
+* 内部リンクの確認の画面の「カテゴリのロードマップのページがありません。カテゴリの立ち上げで作ってください」は「（カテゴリのロードマップのページがありません）」にした（ロードマップのページの作り方は、まだ決めていない）。
+* 品質基準（resources/quality/blogs/si-note/article-types.md の nav.child）の「ロードマップを作るのは、カテゴリの立ち上げで行う」は、記事の品質の文書のため、ここでは変えていない（要確認）。
+* テスト：tests/Feature/Topics/TopicPlanningTest.php（test_category_planning_creates_only_category_suggestions など）。CategoryLaunchTest・CategoryLaunchPublishTest は消した。マイグレーションは、テスト用の DB で、1つ戻して古い形のデータを入れ、流し直して確かめた。
+
 
 
 | 事項 | 決める時期 |

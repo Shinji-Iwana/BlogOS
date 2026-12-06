@@ -421,7 +421,6 @@ class AiOutputParser
                 'priority'       => in_array($item['priority'] ?? null, ['high', 'medium', 'low'], true) ? $item['priority'] : null,
                 'reason'         => filled($item['reason'] ?? null) ? trim((string) $item['reason']) : null,
                 'sources'        => $this->urls($item['sources'] ?? []),
-                'first_articles' => array_values(array_filter(array_map($article, (array) ($item['first_articles'] ?? [])))),
             ];
         }
 

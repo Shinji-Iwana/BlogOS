@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * カテゴリごと × 記事種類の記事の数（記事の企画の画面。D-83-01）。
  *
  * 公開中の記事を数える。投稿はカテゴリ（post_categories）で、ロードマップの固定ページはカテゴリと同じスラッグで結び付ける
- * （親ロードマップは親カテゴリのスラッグ、子ロードマップは子カテゴリのスラッグ。CategoryLaunchPublishService と同じ）。
+ * （親ロードマップは親カテゴリのスラッグ、子ロードマップは子カテゴリのスラッグ。InternalLinkChecker と同じ）。
  * 2つのカテゴリに属する投稿は、それぞれで数える。親カテゴリの行は、自分と子孫のカテゴリの記事を重ねずに数えた小計。
  */
 class ArticleTypeMatrixService

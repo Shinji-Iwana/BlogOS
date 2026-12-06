@@ -16,7 +16,6 @@ use App\Models\ArticleMaterialReview;
 use App\Models\Author;
 use App\Models\Blog;
 use App\Models\Category;
-use App\Models\CategoryLaunch;
 use App\Models\CustomContent;
 use App\Models\CustomTerm;
 use App\Models\GoogleFetchRun;
@@ -207,7 +206,6 @@ class ActivityLogService
             // 企画
             ['topic', $this->rows('topic_suggestions', 'topic_suggestions', 'created', 'created_at')],
             ['topic', $this->rows('topic_suggestions', 'topic_suggestions', 'reviewed', 'reviewed_at')],
-            ['topic', $this->rows('category_launches', 'category_launches', 'created', 'created_at')],
             // 教材・提携
             ['material', $this->rows('materials', 'materials', 'created', 'created_at')],
             ['material', $this->rows('materials', 'materials', 'researched', 'researched_at')],
@@ -303,7 +301,7 @@ class ActivityLogService
             'draft'      => ['article_draft_histories', 'wordpress_push_operations'],
             'management' => ['article_management_histories'],
             'wordpress'  => [],
-            'topic'      => ['topic_suggestions', 'category_launches'],
+            'topic'      => ['topic_suggestions'],
             'material'   => ['materials', 'material_suggestions', 'article_material_reviews', 'affiliate_programs'],
             'image'      => ['images'],
             'google'     => ['google_fetch_runs', 'google_index_statuses'],
@@ -360,7 +358,6 @@ class ActivityLogService
             'article_management_suggestions' => fn () => ArticleManagementSuggestion::with(['post', 'page'])->whereIn('id', $ids)->get(),
             'wordpress_push_operations'      => fn () => WordPressPushOperation::with(['draft', 'post', 'page', 'category', 'tag', 'media'])->whereIn('id', $ids)->get(),
             'topic_suggestions'              => fn () => TopicSuggestion::whereIn('id', $ids)->get(),
-            'category_launches'              => fn () => CategoryLaunch::with('parentCategory')->whereIn('id', $ids)->get(),
             'materials'                      => fn () => Material::whereIn('id', $ids)->get(),
             'material_suggestions'           => fn () => MaterialSuggestion::with('material')->whereIn('id', $ids)->get(),
             'article_material_reviews'       => fn () => ArticleMaterialReview::with(['post', 'page'])->whereIn('id', $ids)->get(),
@@ -456,7 +453,6 @@ class ActivityLogService
                 : ($e === 'created'
                     ? ['記事の企画の案を作成' . $this->quote($m->title), route('topics.index')]
                     : ["記事の企画の案を「{$this->label($m->status)}」にした" . $this->quote($m->title), route('topics.index')]),
-            'category_launches' => ['カテゴリの立ち上げを開始' . $this->quote($m->parentCategory?->name), route('launches.show', ['id' => $m->id])],
             'materials' => $e === 'created'
                 ? ['教材を登録' . $this->quote($m->name), route('materials.edit', ['id' => $m->id])]
                 : ['教材をAIで調べた' . $this->quote($m->name), route('materials.edit', ['id' => $m->id])],

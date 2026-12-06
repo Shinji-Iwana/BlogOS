@@ -99,15 +99,13 @@ class DatabaseColumns
             'wordpress_category_ids'      => '反映するカテゴリ（WordPress のカテゴリの ID の一覧。投稿だけ）。',
             'wordpress_tag_ids'           => '反映するタグ（WordPress のタグの ID の一覧。投稿だけ）。',
             'wordpress_featured_media_id' => '反映するアイキャッチ画像（WordPress のメディアの ID）。',
-            'wordpress_parent_id'         => '反映する親の固定ページ（WordPress の ID。固定ページだけ）。',
-            'state'                       => '編集案の状態（editing：作業中、review：確認待ち、pushed：反映済み、discarded：破棄）。',
+            'state'                     => '編集案の状態（editing：作業中、review：確認待ち、pushed：反映済み、discarded：破棄）。',
             'origin'                      => '誰が作ったか（human：人、ai：AI）。',
             'ai_generation_id'            => 'この編集案を作った AI の生成（AI の生成の番号。人が作ったなら空）。',
             'human_edited'                => 'AI が作った編集案を、人が直したか（1：直した、0：直していない）。',
             'edit_ratio'                  => '人が直した量（AI が出した本文と今の本文の、行の違いの割合。0〜1。D-22-07）。',
             'finish_notes'                => 'BlogOS の仕上げ（目印の置き換え・広告の挿入など）で、人に伝えること（文の一覧）。',
             'auto_reason'                 => '自動で作った編集案なら、その理由（link_switch：内部リンクの切り替え、legacy_images：古い画像の URL の置き換え（作ってすぐに反映する））。人や AI の生成で作ったなら空。',
-            'category_launch_child_id'    => 'カテゴリ立ち上げで作る、子カテゴリの記事・子ロードマップなら、その子カテゴリ（カテゴリ立ち上げの子カテゴリの番号）。公開のときに、カテゴリ・親のページを付ける。',
             'revision_scope'              => '改修の範囲（minor：軽微な改善、restructure：構成の見直し、full：全面改修）。',
             'created_by'                  => '作った人（BlogOS の利用者の番号。自動の処理なら空）。',
             'pushed_at'                   => 'WordPress に反映した日時。',
@@ -394,7 +392,7 @@ class DatabaseColumns
             'updated_by'                     => '最後に設定を変えた人（BlogOS の利用者の番号）。',
         ],
 
-        // 素材・画像・題材・カテゴリ立ち上げ（D-80-04 の3つ目）
+        // 素材・画像・題材（D-80-04 の3つ目。カテゴリ立ち上げのテーブルはなくした。D-157-02）
         'materials' => [
             'id'                   => 'BlogOS の中での、この素材（教材）の番号。',
             'kind'                 => '種類（book：書籍、udemy：Udemy、school：スクール、question_bank：問題集・オンライン教材）。',
@@ -510,10 +508,7 @@ class DatabaseColumns
             'ai_generation_id'      => 'この案を出した AI の生成（AI の生成の番号）。',
             'type'                  => '種類（article：記事の案、category：子カテゴリの案）。',
             'category_id'           => '記事の案なら、その記事のカテゴリ。子カテゴリの案なら、親のカテゴリ（BlogOS のカテゴリの番号）。',
-            'parent_suggestion_id'  => '子カテゴリの案の最初の記事の案なら、その子カテゴリの案（この表の番号）。',
-            'launch_child_id'       => 'カテゴリ立ち上げで作る子カテゴリの記事の案なら、その子カテゴリ（カテゴリ立ち上げの子カテゴリの番号）。',
             'article_draft_id'      => 'この案から作った編集案（編集案の番号）。',
-            'article_generation_id' => 'この案から記事を作っている AI の生成（AI の生成の番号）。',
             'title'                 => '記事の案ならタイトルの案、子カテゴリの案なら名前。',
             'slug'                  => 'スラッグの案。',
             'main_keyword'          => 'メインのキーワード（記事の案）。',
@@ -532,23 +527,6 @@ class DatabaseColumns
             'status'                => '案の状態（pending：確認待ち、accepted：登録済み、rejected：不採用、superseded：新しい案に置き換え）。',
             'reviewed_by'           => '登録・不採用にした人（BlogOS の利用者の番号）。',
             'reviewed_at'           => '登録・不採用にした日時。',
-        ],
-        'category_launches' => [
-            'id'                      => 'BlogOS の中での、このカテゴリ立ち上げの番号。',
-            'parent_category_id'      => '立ち上げる親カテゴリ（BlogOS のカテゴリの番号）。',
-            'parent_roadmap_draft_id' => '親ロードマップの編集案（編集案の番号）。最初に WordPress の下書きとして作り、あとで中身を作って公開する。',
-            'status'                  => '状態（active：進行中、completed：完了、cancelled：中止）。',
-            'created_by'              => '始めた人（BlogOS の利用者の番号）。',
-        ],
-        'category_launch_children' => [
-            'id'                  => 'BlogOS の中での、この子カテゴリの番号。',
-            'category_launch_id'  => 'どのカテゴリ立ち上げの子カテゴリか（カテゴリ立ち上げの番号）。',
-            'category_id'         => 'WordPress に作った子カテゴリ（BlogOS のカテゴリの番号。作る前は空）。',
-            'topic_suggestion_id' => '元にした子カテゴリの案（記事の題材の提案の番号）。',
-            'name'                => '子カテゴリの名前。',
-            'slug'                => '子カテゴリのスラッグ。',
-            'scope'               => '子カテゴリが扱う範囲。',
-            'roadmap_draft_id'    => '子ロードマップの編集案（編集案の番号）。',
         ],
 
         // Google・PageSpeed Insights（D-80-04 の4つ目）

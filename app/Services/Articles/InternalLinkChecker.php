@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
  * - ロードマップに載っていない記事：カテゴリの子ロードマップのページから、リンクされていない投稿
  * - 内部リンクがない記事：本文に内部リンクが1つもない投稿（参考）
  *
- * ロードマップのページは、カテゴリの立ち上げ（D-41）・テーマのパンくずと同じ決まりで探す：親カテゴリは、スラッグが同じで親のページがない
+ * ロードマップのページは、テーマのパンくずと同じ決まりで探す：親カテゴリは、スラッグが同じで親のページがない
  * 固定ページ、子カテゴリは、親ロードマップの子のページで、スラッグが同じもの。
  */
 class InternalLinkChecker
@@ -202,9 +202,9 @@ class InternalLinkChecker
             $category = $post->categories->first();
             $roadmap = $category !== null ? $this->roadmapPage($category) : null;
             if (empty($inbound['posts'][$post->id])) {
-                // ロードマップがあれば、記事の再評価でロードマップの編集案を作って載せる（D-70-06）。なければカテゴリの立ち上げで作る
+                // ロードマップがあれば、記事の再評価でロードマップの編集案を作って載せる（D-70-06）。なければ、その旨だけを出す（カテゴリの立ち上げはなくした。D-157-02）
                 $articleRows[] = ['kind' => 'orphan', 'article' => $post, 'reason' => '公開中のほかの記事から、リンクされていません'
-                    . ($roadmap === null ? '（カテゴリのロードマップのページがありません。カテゴリの立ち上げで作ってください）' : '（記事の再評価で、ロードマップに載せる編集案を作ります）')];
+                    . ($roadmap === null ? '（カテゴリのロードマップのページがありません）' : '（記事の再評価で、ロードマップに載せる編集案を作ります）')];
             }
             if ($roadmap !== null && empty($inbound['posts'][$post->id][Page::class . ':' . $roadmap->id])) {
                 $articleRows[] = ['kind' => 'not_in_roadmap', 'article' => $post, 'reason' => "ロードマップ「{$roadmap->title_raw}」に載っていません"];

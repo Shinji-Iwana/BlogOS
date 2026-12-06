@@ -8,7 +8,6 @@ use App\Models\ArticleDraft;
 use App\Models\ArticleKeyword;
 use App\Models\Blog;
 use App\Models\Category;
-use App\Models\CategoryLaunchChild;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\TopicSuggestion;
@@ -48,15 +47,10 @@ class TopicPlanningPromptValues
         $scopeIds = $this->descendants($all, $root->id);
         $posts = $this->postsIn($blog, $scopeIds);
 
-        // カテゴリの立ち上げの、WordPress にまだない子カテゴリ（D-41）。カテゴリの値は親カテゴリ
-        $launchChild = ctype_digit((string) ($parameters['立ち上げの子の値'] ?? '')) ? CategoryLaunchChild::find((int) $parameters['立ち上げの子の値']) : null;
-        $target = $launchChild !== null && $launchChild->isNew()
-            ? "- 企画すること：新しい子カテゴリの、最初に書く記事\n- 親カテゴリ：{$category->name}\n- 新しい子カテゴリ：{$launchChild->name}（スラッグ：{$launchChild->slug}）"
-                . ($launchChild->scope ? "\n- 範囲：{$launchChild->scope}" : '') . "\n- このカテゴリの記事の数：0件（まだ WordPress にカテゴリもありません）"
-            : $this->target($unit, $category, $all, $posts);
+        $target = $this->target($unit, $category, $all, $posts);
 
         // 記事種類の指定（集客記事の細分類・収益記事。記事の案のときだけ。D-83-04）
-        $kind = $unit === 'articles' && $launchChild === null ? $this->kind($blog, (string) ($parameters['記事種類の指定の値'] ?? '')) : null;
+        $kind = $unit === 'articles' ? $this->kind($blog, (string) ($parameters['記事種類の指定の値'] ?? '')) : null;
         $this->types = QualityProfiles::articleTypes($blog->quality_profile);
 
         return [

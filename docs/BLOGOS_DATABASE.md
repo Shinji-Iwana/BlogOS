@@ -1,8 +1,8 @@
 # BlogOS DB設計書
 
-**バージョン:** 2.1.0
-**最終更新日:** 2026-11-27
-**主な変更:** 2026-11-27 BlogOS からゴミ箱へ移動する機能をなくし、記事の削除は完全削除だけにした（D-124-01）。2026-09-23 設計監査の決定事項（`BLOGOS_DECISIONS.md` の D-01〜D-12）を反映
+**バージョン:** 2.2.0
+**最終更新日:** 2026-12-06
+**主な変更:** 2026-12-06 カテゴリの立ち上げ（D-41）をなくし、category_launches・category_launch_children と、topic_suggestions の parent_suggestion_id・launch_child_id・article_generation_id、article_drafts の category_launch_child_id・wordpress_parent_id を消した（D-157）。2026-11-27 BlogOS からゴミ箱へ移動する機能をなくし、記事の削除は完全削除だけにした（D-124-01）。2026-09-23 設計監査の決定事項（`BLOGOS_DECISIONS.md` の D-01〜D-12）を反映
 
 ## 1. 本書の目的
 
@@ -740,7 +740,8 @@ WordPress 本体・プラグイン・テーマのバージョン（D-38）。ブ
 
 ## 9-9-7. topic_suggestions
 
-記事の企画の案（D-40）。`blog_id`、`ai_generation_id`、`type`（`article`：記事の案 / `category`：子カテゴリの案）、`category_id`（記事の案はそのカテゴリ、子カテゴリの案は親カテゴリ）、`parent_suggestion_id`（子カテゴリの案の最初の記事の案）、`title`（タイトル案・カテゴリの名前）、`slug`、`main_keyword`、`sub_keywords`（JSON）、`search_intent`、`article_type`、`article_subtype`、`roadmap_step`（記事の案はステップ、子カテゴリの案は位置）、`scope`、`priority`（`high` / `medium` / `low`）、`reason`、`sources`（JSON）、`duplicate_note`（既存の記事・カテゴリと重なる可能性）、`status`（`App\Enums\SuggestionStatus`）、`reviewed_by` / `reviewed_at`。
+記事の企画の案（D-40）。`blog_id`、`ai_generation_id`、`type`（`article`：記事の案 / `category`：子カテゴリの案）、`category_id`（記事の案はそのカテゴリ（WordPress にある子カテゴリ、または子カテゴリのないカテゴリ）、子カテゴリの案は親カテゴリ）、`article_draft_id`（「この案で新規記事を作る」で作った編集案）、`title`（タイトル案・カテゴリの名前）、`slug`、`main_keyword`、`sub_keywords`（JSON）、`search_intent`、`article_type`、`article_subtype`、`roadmap_step`（記事の案はステップ、子カテゴリの案は位置）、`scope`、`priority`（`high` / `medium` / `low`）、`reason`、`sources`（JSON）、`duplicate_note`（既存の記事・カテゴリと重なる可能性）、`status`（`App\Enums\SuggestionStatus`）、`reviewed_by` / `reviewed_at`。
+子カテゴリの案の最初の記事の案を結ぶ `parent_suggestion_id` は、なくした（その記事の案は見送りにした。D-157-01）。
 
 ## 9-9-7-2. revenue_article_links
 
@@ -748,6 +749,7 @@ WordPress 本体・プラグイン・テーマのバージョン（D-38）。ブ
 
 ## 9-9-8. category_launches / category_launch_children
 
+**なくした（D-157-02）。** 子カテゴリは、子カテゴリ案一覧の「企画」→ 子カテゴリ案詳細の「登録」で WordPress に作り、記事の案は WordPress にある子カテゴリに対して出すため、カテゴリの立ち上げをなくし、次のテーブル・列を消した。以下は、なくす前の形の記録。
 カテゴリの立ち上げ（D-41）。`category_launches`：`blog_id`、`parent_category_id`、`status`（`active` / `completed` / `cancelled`）、`created_by`。`category_launch_children`：`category_launch_id`、`category_id`（既存の子カテゴリ。WordPress にまだない子カテゴリは null）、`topic_suggestion_id`（採用した子カテゴリの案）、`name`・`slug`・`scope`、`roadmap_draft_id`（子ロードマップの編集案）。あわせて `topic_suggestions` に `launch_child_id`（立ち上げの子カテゴリの記事の案）・`article_draft_id`（この案から作った編集案）・`article_generation_id`（作成中の AI 実行）、`article_drafts` に `category_launch_child_id`（公開のときにカテゴリ・親のページを設定するため）を加えた。(b) で、`article_drafts.wordpress_parent_id`（固定ページの親のページ。WordPress の ID）と `category_launches.parent_roadmap_draft_id`（親ロードマップの編集案）を加えた。
 
 ## 9-10. materials / material_categories

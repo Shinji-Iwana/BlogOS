@@ -87,7 +87,7 @@ class InternalLinkCheckTest extends TestCase
         $targets = $service->targets($this->blog);
         $this->assertSame([$roadmap->id], array_keys($targets));
         $this->assertSame(['記事12'], collect($targets[$roadmap->id]['posts'])->pluck('title_raw')->all());
-        $this->get(route('links.check'))->assertSee('カテゴリのロードマップのページがありません。カテゴリの立ち上げで作ってください');
+        $this->get(route('links.check'))->assertSee('（カテゴリのロードマップのページがありません）')->assertDontSee('カテゴリの立ち上げ');
 
         // ロードマップのページの改修を、記事を載せることだけの指示で実行し、編集案にする（指摘は渡さない・タイトルとメタディスクリプションは変えない）
         $results = $service->run($this->blog, 'gpt-6-luna', 'medium');
