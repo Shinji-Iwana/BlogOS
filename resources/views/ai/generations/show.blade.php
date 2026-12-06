@@ -84,7 +84,7 @@
         @if ($generation->purpose === \App\Enums\AiMode::TopicPlanning && ($generation->parameters['企画の単位の値'] ?? 'articles') === 'categories')
             <p>子カテゴリの案を作りました：<a href="{{ route('categories.suggestions.index') }}"><strong>子カテゴリ案一覧</strong></a>の画面で確認してください。</p>
         @elseif ($generation->purpose === \App\Enums\AiMode::TopicPlanning)
-            <p>記事の企画の案を作りました：<a href="{{ route('topics.index') }}"><strong>記事の企画</strong></a>の画面で確認してください。</p>
+            <p>記事の企画の案を作りました：<a href="{{ route('topics.index') }}"><strong>記事案一覧</strong></a>の画面で確認してください。</p>
         @endif
         @if ($generation->purpose === \App\Enums\AiMode::MaterialReview)
             <p>教材の見直しの結果を作りました：<a href="{{ route('materials.reviews.index') }}"><strong>記事の教材の見直し</strong></a>の画面で確認してください。</p>

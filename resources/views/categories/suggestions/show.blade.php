@@ -17,7 +17,7 @@
 
     <h1>子カテゴリ案：{{ $suggestion->title }}</h1>
 
-    <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案一覧へ</a></p>
+    <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案一覧</a></p>
 
     @php
         $registerFailed = old('_form') === 'category-create' && $errors->any();

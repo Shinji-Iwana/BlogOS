@@ -15,7 +15,7 @@
 
     <h1>子カテゴリ案一覧</h1>
 
-    <p><a href="{{ route('categories.index') }}">カテゴリ一覧へ</a></p>
+    <p><a href="{{ route('categories.index') }}">カテゴリ一覧</a></p>
 
     @php
         $planningFailed = old('_form') === 'category-planning' && $errors->any();

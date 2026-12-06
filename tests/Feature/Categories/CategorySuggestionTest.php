@@ -38,6 +38,7 @@ class CategorySuggestionTest extends TestCase
         TopicSuggestion::create(['blog_id' => $other->id, 'type' => 'category', 'status' => SuggestionStatus::Pending, 'title' => 'ほかのブログの案', 'slug' => 'other']);
 
         $html = $this->get(route('categories.suggestions.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('<p><a href="' . route('categories.index') . '">カテゴリ一覧</a></p>', $html);
         // 並び：親カテゴリはカテゴリ一覧と同じ順（AWS → JavaScript）、その中は優先度の順
         preg_match_all('#<td data-label="ID"[^>]*><a href="[^"]*/categories/suggestions/(\d+)">#', $html, $ids);
         $this->assertSame([(string) $awsSuggestion->id, (string) $high->id, (string) $low->id], $ids[1]);
@@ -64,7 +65,7 @@ class CategorySuggestionTest extends TestCase
         // 詳細：項目名と値の表。DB のアイコンだけ（編集・削除はなし）。表の下の右端に「登録」「見送り」（パネルの中）
         $html = $this->get(route('categories.suggestions.show', ['id' => $high->id]))->assertOk()->getContent();
         $this->assertStringContainsString('<h1>子カテゴリ案：配列</h1>', $html);
-        $this->assertStringContainsString('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧へ</a>', $html);
+        $this->assertStringContainsString('<a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧</a>', $html);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">詳細</span>\s*<span class="panel-title-icons">\s*<a href="' . preg_quote(route('database.blogos-db.show', ['table' => 'topic_suggestions', 'id' => $high->id]), '#') . '"[^>]*title="DB（記事の題材の提案詳細）"#u', $html);
         // 題名の行の右端のアイコンは DB だけ（編集・削除のボタンはない。画面全体には、共通の部品の編集のモードのポップアップがあるため、アイコンの部分だけで見る）
         $start = strpos($html, '<span class="panel-title-text">詳細</span>');

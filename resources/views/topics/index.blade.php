@@ -17,7 +17,7 @@
 
 @section('content')
 
-    <h1>記事の企画</h1>
+    <h1>記事案一覧</h1>
 
     <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案一覧</a> / <a href="{{ route('launches.index') }}">カテゴリの立ち上げ</a> / <a href="{{ route('drafts.index') }}">編集案一覧</a></p>
 
@@ -52,7 +52,7 @@
         'api'        => $api,
         'method'     => $method,
         'webSearch'  => true,
-        'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。結果は「確認待ちの記事の案」に届きます。',
+        'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。',
         'autoOpen'   => $selected !== 0,
     ])
 

@@ -25,7 +25,7 @@ final class TopicSuggestionList extends ListDefinition
 
     public function title(): string
     {
-        return '記事の案一覧';
+        return '記事案一覧';
     }
 
     public function table(): string

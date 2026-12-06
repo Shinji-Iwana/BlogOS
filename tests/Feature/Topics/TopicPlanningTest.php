@@ -222,7 +222,11 @@ class TopicPlanningTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="unit" value="articles">', $modal);
         $this->assertStringContainsString('<span class="modal-label">記事種類の指定', $modal);
         $this->assertStringContainsString('<legend>実行方式</legend>', $modal);
-        $this->assertStringContainsString('結果は「確認待ちの記事の案」に届きます。', $modal);
+        $this->assertStringContainsString('<p class="text-muted ai-modal-note">Web検索ありの API 実行で、1回あたり約 $0.05 です。</p>', $modal);
+        $this->assertStringContainsString('<p class="text-muted">選んだカテゴリの、まだ記事にしていない内容の案を出します。</p>', $modal);
+        // 画面の名前は「記事案一覧」。表示項目のポップアップの題名は「記事案一覧表示項目」
+        $this->assertStringContainsString('<h1>記事案一覧</h1>', $html);
+        $this->assertStringContainsString('記事案一覧表示項目', $html);
 
         // 「このカテゴリを企画する」から開いたときは、そのカテゴリを選んでポップアップを開く
         $html = $this->get(route('topics.index', ['category_id' => $this->basic->id]))->getContent();
