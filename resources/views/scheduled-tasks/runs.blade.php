@@ -12,7 +12,7 @@
         use App\Support\ScheduledTasks;
     @endphp
 
-    <h1>定期実行履歴 @include('partials.tip', ['tip' => "定期実行と、メニューの「設定 → 即時実行」で実行した記録です。定期実行ごとにしぼり込めます。\n実行の記録は、1年で削除します。"])</h1>
+    <h1>定期実行履歴一覧 @include('partials.tip', ['tip' => "定期実行と、メニューの「設定 → 即時実行」で実行した記録です。定期実行ごとにしぼり込めます。\n実行の記録は、1年で削除します。"])</h1>
 
 
     @include('partials.history-last', ['label' => '最後の実行', 'at' => $latest?->started_at, 'result' => $latest ? (ScheduledTasks::get($latest->task_key) ? ScheduledTasks::menuLabel($latest->task_key) : $latest->label()) . ' / ' . $latest->statusLabel() : null])
@@ -21,7 +21,7 @@
          以前の「定期実行」の絞り込みは、条件パネルの「内容」（選ぶ欄。メニューと同じ順）にした --}}
     @include('partials.flash')
     @include('partials.list.filter-panel', ['list' => $list])
-    @include('partials.list.list-panel', ['list' => $list, 'title' => '実行の記録'])
+    @include('partials.list.list-panel', ['list' => $list])
 
     <section class="panel">
     <h2>件数の意味</h2>

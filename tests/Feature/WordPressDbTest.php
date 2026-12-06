@@ -119,8 +119,8 @@ class WordPressDbTest extends TestCase
             ->assertSee('>post_title</a></th>', false)
             ->assertDontSee('>post_content</a></th>', false)
             ->assertSeeInOrder(['>' . ($postId + 1) . '</a>', '>' . $postId . '</a>'], false)
-            // 上のリンクは「XServer情報へ」だけ。DB は、その下の黄色の注意に出す（D-129-01・D-129-03）
-            ->assertSee('<p><a href="' . route('server.index') . '">XServer情報へ</a></p>', false)
+            // 上のリンクは「XServer情報」だけ（末尾の「へ」は外した。D-159-04）。DB は、その下の黄色の注意に出す（D-129-01・D-129-03）
+            ->assertSee('<p><a href="' . route('server.index') . '">XServer情報</a></p>', false)
             ->assertSee('<p class="text-warn">DB：' . $s . '（WordPress の DB。読むだけで、書き換えません）</p>', false)
             ->assertDontSee('XServer情報に戻る');
         // 以前の文字の絞り込みの列は、検索可（「含む」）
@@ -135,8 +135,8 @@ class WordPressDbTest extends TestCase
             ->assertSee('data-tip="タイトル。"', false)
             ->assertSee('****（記事を読むためのパスワードを保存）')->assertDontSee('yomu-pass')
             ->assertSee('（<a href="' . route('database.wordpress-db.show', ['schema' => $s, 'table' => 'wp_users', 'id' => $userId]) . '">管理人 #' . $userId . '</a>）', false)
-            // 上のリンク：「（日本語名）一覧へ」と、BlogOS に取り込んだデータ「BlogOS（名前 #ID）」を「 / 」でつなぐ。DB は黄色の注意（D-129-01〜D-129-04）
-            ->assertSee('<p><a href="' . route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']) . '">投稿・固定ページ・メディアなど一覧へ</a> / BlogOS（<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $blogosPost->id]) . '">はじめての記事 #' . $blogosPost->id . '</a>）</p>', false)
+            // 上のリンク：「（日本語名）一覧」（末尾の「へ」は外した。D-159-07）と、BlogOS に取り込んだデータ「BlogOS（名前 #ID）」を「 / 」でつなぐ。DB は黄色の注意（D-129-01〜D-129-04）
+            ->assertSee('<p><a href="' . route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts']) . '">投稿・固定ページ・メディアなど一覧</a> / BlogOS（<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $blogosPost->id]) . '">はじめての記事 #' . $blogosPost->id . '</a>）</p>', false)
             ->assertDontSee('BlogOS に取り込んだデータ')
             // 投稿の状態は、値の横に「（日本語の名前）」（リンクなし。D-129-05）
             ->assertSeeInOrder(['post_status', '<td>', 'publish', '（公開済み）', 'post_type', '<td>', 'post', '（投稿）'], false)

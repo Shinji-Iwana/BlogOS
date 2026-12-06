@@ -205,7 +205,7 @@ class NoticeService
 
         // アフィリエイトのリンクの確認（D-33-09）
         if (($count = $data['affiliateSuspects'] ?? 0) > 0) {
-            $add('affiliate', 'error', "アフィリエイトのリンク：提携終了の疑いがあるプログラムが{$count}件あります。", route('materials.programs.index'), 'アフィリエイトのプログラムを確認する', (string) $count);
+            $add('affiliate', 'error', "アフィリエイトのリンク：提携終了の疑いがあるプログラムが{$count}件あります。", route('materials.programs.index'), 'アフィリエイト提携先一覧', (string) $count);
         }
 
         return $items;

@@ -5,7 +5,7 @@
     記事の案で使う列を全て出す（子カテゴリの案だけで使う列（範囲）は出さない。比べる教材・リンクを置く集客記事は、収益記事の案のときだけ）。
     題名の行の右端には DB（円柱）のアイコンだけを置く（BlogOS の DB の記事の題材の提案の詳細を開く。編集・削除のアイコンは出さない）。
     パネルの中の表の下の右端に：
-    ・「採用」「見送り」（確認待ちの案のときだけ）：記事案一覧の確認待ちの表と同じ送り先（topics.review。BlogOS の中の案の状態だけを変え、WordPress は変えない）。送った後は、この画面に戻る。
+    ・「採用」「見送り」（確認待ちの案のときだけ）：送り先は topics.review（BlogOS の中の案の状態だけを変え、WordPress は変えない）。送った後は、この画面に戻る。
     ・「この案で新規記事を作る」（確認待ち・採用の案のとき）：AI で新規記事の案を作る画面を、案の値を入れて開く（開くだけのため、アイコンは付けない。D-121-01）。
 --}}
 
@@ -41,7 +41,10 @@
         ];
         // 収益記事の案：比べる教材と、収益記事へのリンクを置く集客記事（D-83-04）
         if ($revenue) {
-            $rows['比べる教材'] = new \Illuminate\Support\HtmlString($materials->map(fn ($material) => $link(route('materials.edit', ['id' => $material->id]), $material->name))->implode(' / '));
+            // 教材がないときは、先に教材を登録・調査するよう赤で出す（なくした確認待ちのパネルと同じ。D-159-01）
+            $rows['比べる教材'] = new \Illuminate\Support\HtmlString($materials->isEmpty()
+                ? '<span class="text-error">なし（先に教材を登録・調査してください）</span>'
+                : $materials->map(fn ($material) => $link(route('materials.edit', ['id' => $material->id]), $material->name))->implode(' / '));
             $rows['リンクを置く集客記事'] = new \Illuminate\Support\HtmlString($linkPosts->map(fn ($post) => $link(route('articles.show', ['type' => 'posts', 'id' => $post->id]), (string) $post->title_raw))->implode(' / '));
         }
         $rows += [

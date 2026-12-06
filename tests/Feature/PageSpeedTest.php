@@ -149,7 +149,7 @@ class PageSpeedTest extends TestCase
             'failed_audits' => [['id' => 'image-alt', 'categories' => ['seo'], 'title' => '画像要素に [alt] 属性が指定されていません', 'score' => 0, 'display_value' => null]]]);
 
         $this->get(route('pagespeed.runs.index'))->assertOk()
-            ->assertSee('<h1>PageSpeed Insightsとの同期履歴', false)
+            ->assertSee('<h1>PageSpeed Insightsとの同期履歴一覧 ', false)
             ->assertSee('記事1')
             ->assertSee('携帯')
             ->assertSee('3.2秒')

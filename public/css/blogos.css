@@ -1017,9 +1017,9 @@ html.is-embedded .screen-drawer {
     overflow-wrap: anywhere;
 }
 
+/* 全画面で開く（D-159-02）：再読み込みと同じ形のアイコンのリンク（形は .panel-icon-button・.panel-icon-link） */
 .screen-drawer-full {
-    font-size: 13px;
-    white-space: nowrap;
+    padding: 0 8px;
 }
 
 .screen-drawer-close {

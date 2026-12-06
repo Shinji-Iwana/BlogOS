@@ -64,7 +64,9 @@ class ArticleScreensTest extends TestCase
     {
         $post = Post::where('wordpress_id', 100)->sole();
 
-        $this->get(route('articles.index', ['type' => 'posts']))->assertOk()->assertSee('Title 100');
+        // 上のリンクは、もう一方の一覧の名前（末尾の「へ」は外した。D-159-07）
+        $this->get(route('articles.index', ['type' => 'posts']))->assertOk()->assertSee('Title 100')
+            ->assertSee('<a href="' . route('articles.index', ['type' => 'pages']) . '">固定ページ一覧</a>', false);
         $this->get(route('articles.index', ['type' => 'pages']))->assertOk()->assertSee('Title 50');
         $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))
             ->assertOk()
@@ -78,7 +80,19 @@ class ArticleScreensTest extends TestCase
             // Googleの指標：直近28日とその前の28日を列に分け、検索のクリック・表示回数は1行ずつ
             ->assertSeeInOrder(['<h2>Googleの指標</h2>', '直近28日', 'その前の28日', '>検索のクリック</th>', '>検索の表示回数</th>'], false)
             ->assertDontSee('括弧内はその前の28日')
-            ->assertSee('親ロードマップ'); // si-note の記事種類の定義を選択肢にする
+            ->assertSee('親ロードマップ') // si-note の記事種類の定義を選択肢にする
+            // 上のリンクは「投稿一覧」。DB の値と変更履歴は、「詳細」パネルの DB のアイコンから開く（D-159-03）
+            ->assertSee('<a href="' . route('articles.index', ['type' => 'posts']) . '">投稿一覧</a>', false)
+            ->assertDontSee('DBの値と変更履歴')
+            ->assertDontSee('一覧に戻る')
+            ->assertSeeInOrder(['<span class="panel-title-text">詳細</span>', 'title="削除"', 'href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]) . '"', 'title="DB（投稿詳細）"'], false);
+
+        // 固定ページ：上のリンクは「固定ページ一覧」、DB のアイコンは固定ページの詳細（D-159-03）
+        $page = \App\Models\Page::where('title_raw', 'Title 50')->first();
+        $this->get(route('articles.show', ['type' => 'pages', 'id' => $page->id]))->assertOk()
+            ->assertSee('<a href="' . route('articles.index', ['type' => 'pages']) . '">固定ページ一覧</a>', false)
+            ->assertDontSee('DBの値と変更履歴')
+            ->assertSee('href="' . route('database.blogos-db.show', ['table' => 'pages', 'id' => $page->id]) . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（固定ページ詳細）"', false);
 
         // リンク先の記事では、この記事へのリンクに、リンク元の記事とリンクの文字を列に分けて出す
         $target = Post::where('wordpress_id', 101)->sole();
@@ -311,11 +325,12 @@ class ArticleScreensTest extends TestCase
         $this->assertNotNull($post->fresh()->wordpress_deleted_at);
         $this->assertSame(DraftState::Discarded, $draft->fresh()->state);
 
-        // 削除した記事には、ごみ箱のアイコンを出さない（「詳細」パネルは残す）
+        // 削除した記事には、ごみ箱のアイコンを出さない（「詳細」パネルと、DB のアイコンは残す。D-159-03）
         $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()
             ->assertDontSee('data-modal-open="article-delete-modal"', false)
-            ->assertDontSee('panel-icon-button', false)
-            ->assertSee('<span class="panel-title-text">詳細</span>', false);
+            ->assertDontSee('panel-icon-delete', false)
+            ->assertSee('<span class="panel-title-text">詳細</span>', false)
+            ->assertSee('<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]) . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（投稿詳細）"', false);
     }
 
     public function test_updates_are_rejected_when_selected_blog_changed(): void

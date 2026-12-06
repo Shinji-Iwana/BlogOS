@@ -338,8 +338,8 @@ class VoiceTest extends TestCase
             ->assertSee('id="screen-drawer"', false)
             ->assertSee('data-drawer-links', false)
             ->assertSee('data-home-url="' . route('home') . '"', false)
-            // 「全画面で開く」と「×」の間に、パネルの中だけを読み込み直すボタン（ツールチップつき。D-112-01）
-            ->assertSeeInOrder(['id="screen-drawer-full"', 'id="screen-drawer-reload" title="再読み込み" aria-label="再読み込み"', 'id="screen-drawer-close" title="閉じる"'], false);
+            // 右上は、パネルの中だけを読み込み直すボタン（D-112-01）→ 全画面で開くアイコン（D-159-02）→「×」の順（ツールチップつき）
+            ->assertSeeInOrder(['id="screen-drawer-reload" title="再読み込み" aria-label="再読み込み"', 'id="screen-drawer-full" title="全画面で開く" aria-label="全画面で開く"', 'id="screen-drawer-close" title="閉じる"'], false);
 
         // 読み込み直しは、今パネルで開いている画面を開き直す（送信した後の画面でも、送り直さない）
         $js = file_get_contents(public_path('js/blogos.js'));

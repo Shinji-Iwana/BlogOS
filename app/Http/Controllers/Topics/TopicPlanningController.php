@@ -47,25 +47,17 @@ class TopicPlanningController extends Controller
             ->where('posts.status', 'publish')->whereNull('posts.wordpress_deleted_at')
             ->groupBy('post_categories.category_id')->selectRaw('post_categories.category_id, count(*) as c')->pluck('c', 'category_id');
 
-        // 確認待ちの記事の案（子カテゴリの案は、子カテゴリ案一覧で扱う。D-155-03）
-        $pending = TopicSuggestion::with('category:id,name')->where('blog_id', $blog->id)->where('type', 'article')
-            ->where('status', SuggestionStatus::Pending)->orderBy('category_id')
-            ->orderByRaw("field(priority, 'high', 'medium', 'low')")->get();
-
         return view('topics.index', [
             'blog'       => $blog,
             'categories' => $categories,
             'counts'     => $counts,
-            'pending'    => $pending,
             // 記事の案の一覧（条件パネル＋一覧パネル。D-156-01）
             'list'       => new ListTable(app(TopicSuggestionList::class), $request),
-            'accepted'   => TopicSuggestion::with('category:id,name')->where('blog_id', $blog->id)->where('type', 'article')
-                ->where('status', SuggestionStatus::Accepted)->latest('reviewed_at')->limit(30)->get(),
+            // 「確認待ちの記事の案」「採用した記事の案」のパネルは、なくした（採用・見送りは記事案詳細で。D-159-01）
             // 記事の少ないカテゴリ（子のカテゴリ、または子のないカテゴリで、記事が2件以下）
             'thin'       => $categories->filter(fn ($category) => ($category->parent_id !== null || ! $categories->contains('parent_id', $category->id)) && ($counts[$category->id] ?? 0) <= 2),
             'queries'    => $this->unmatchedQueries($blog->id),
             'kinds'      => TopicPlanningPromptValues::kinds($blog),
-            'types'      => QualityProfiles::articleTypes($blog->quality_profile),
             'api'        => [
                 'configured' => $this->apiPolicy->isConfigured(),
                 'models'     => $this->apiPolicy->models(),

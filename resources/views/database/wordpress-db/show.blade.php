@@ -12,7 +12,7 @@
 
     {{-- 上のリンク：一覧は「（テーブルの日本語名）一覧へ」（日本語名がなければテーブル名。D-129-01）。BlogOS に取り込んだ同じデータがあれば、「 / 」でつなぎ（アコーディオンの題名と同じつなぎ方。D-129-02・D-114）、詳細の表のつながる先と同じ「BlogOS（名前 #ID）」の形で出す（D-129-04）。
          どの DB を見ているかは、リンクの下の黄色の注意に出す（D-129-03） --}}
-    <p><a href="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">{{ $label ?? $table }}一覧へ</a>@if ($blogosLink) / BlogOS（<a href="{{ $blogosLink['url'] }}">{{ $blogosLink['text'] }}</a>）@endif</p>
+    <p><a href="{{ route('database.wordpress-db.index', ['schema' => $schema, 'table' => $table]) }}">{{ $label ?? $table }}一覧</a>@if ($blogosLink) / BlogOS（<a href="{{ $blogosLink['url'] }}">{{ $blogosLink['text'] }}</a>）@endif</p>
     <p class="text-warn">DB：{{ $schema }}（WordPress の DB。読むだけで、書き換えません）</p>
 
     @php

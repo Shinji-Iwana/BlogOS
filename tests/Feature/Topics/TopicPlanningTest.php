@@ -138,7 +138,9 @@ class TopicPlanningTest extends TestCase
         $this->assertNull($suggestions[0]->duplicate_note);
         $this->assertStringContainsString('メインキーワードが同じ記事があります', (string) $suggestions[1]->duplicate_note);
 
-        $this->get(route('topics.index'))->assertOk()->assertSee('変数とは？値を入れる箱')->assertSee('重複の可能性');
+        $this->get(route('topics.index'))->assertOk()->assertSee('変数とは？値を入れる箱');
+        // 重複の可能性は、記事案詳細に出す（確認待ちのパネルはなくした。D-159-01）
+        $this->get(route('topics.show', ['id' => $suggestions[0]->id]))->assertOk()->assertSee('<th>重複の可能性</th>', false);
 
         // 採用すると、新規記事の画面に値を入れて開ける
         $this->post(route('topics.review', ['id' => $suggestions[0]->id]), ['selected_blog_id' => $this->blog->id, 'action' => 'accept'])->assertRedirect();
@@ -150,7 +152,7 @@ class TopicPlanningTest extends TestCase
 
     /**
      * 記事の企画は、記事の案だけを扱う（D-155-03）：単位の選択はなく（いつも記事の案）、カテゴリは子カテゴリを親の名前ごとにまとめて選ぶ。
-     * 確認待ちの表は記事の案だけ（子カテゴリの案は出さない）。根拠の URL は切らずに全部出す（D-155-01）。上のリンクにカテゴリの立ち上げはない（D-157-02）
+     * 記事の案だけを出す（子カテゴリの案は出さない）。確認待ち・採用のパネルはなくした（D-159-01）。根拠の URL は記事案詳細で切らずに全部出す（D-155-01）。上のリンクにカテゴリの立ち上げはない（D-157-02）
      */
     public function test_planning_screen_handles_only_article_suggestions(): void
     {
@@ -169,14 +171,14 @@ class TopicPlanningTest extends TestCase
         $this->assertMatchesRegularExpression('#<optgroup label="JavaScript">(?:(?!</optgroup>).)*<option value="' . $this->basic->id . '" >基礎（1記事）</option>#us', $html);
         preg_match('#<select name="category_id">(.*?)</select>#s', $html, $select);
         $this->assertStringNotContainsString('<option value="' . $this->js->id . '"', $select[1]);
-        $this->assertStringContainsString('<h2>確認待ちの記事の案（1件）</h2>', $html);
-        // 確認待ちの表（パネル）は、記事の案だけ
-        $start = strpos($html, '<h2>確認待ちの記事の案');
-        $pending = substr($html, $start, strpos($html, '</section>', $start) - $start);
-        $this->assertStringContainsString('<th>記事の案</th>', $pending);
-        $this->assertStringContainsString('変数とは？', $pending);
-        $this->assertStringContainsString('>' . $longUrl . '</a>', $pending);
+        // 「確認待ちの記事の案」「採用した記事の案」のパネルは、なくした（D-159-01）。記事の案は一覧パネルに出す
+        $this->assertStringNotContainsString('確認待ちの記事の案', $html);
+        $this->assertStringNotContainsString('採用した記事の案', $html);
+        $this->assertStringContainsString('変数とは？', $html);
         $this->assertStringNotContainsString('Array（配列操作）', $html);
+        // 根拠の URL は、記事案詳細で切らずに全部出す（D-155-01）
+        $suggestion = TopicSuggestion::where('title', '変数とは？')->first();
+        $this->assertStringContainsString('>' . $longUrl . '</a>', $this->get(route('topics.show', ['id' => $suggestion->id]))->assertOk()->getContent());
     }
 
     /**
@@ -196,8 +198,8 @@ class TopicPlanningTest extends TestCase
         $response = $this->get(route('topics.index'))->assertOk();
         $html = $response->getContent();
         $this->assertStringNotContainsString('<legend>AIで企画する</legend>', $html);
-        // 一覧パネルは、確認待ちの表の上
-        $this->assertLessThan(strpos($html, '<h2>確認待ちの記事の案'), strpos($html, '<section class="panel list-panel" id="list-topic-suggestions-panel">'));
+        // 一覧パネルは、カテゴリごとの記事種類のパネルの上（確認待ち・採用のパネルはなくした。D-159-01）
+        $this->assertStringContainsString('<section class="panel list-panel" id="list-topic-suggestions-panel">', $html);
         $panel = substr($html, strpos($html, 'id="list-topic-suggestions-panel"'));
         $panel = substr($panel, 0, strpos($panel, '</section>'));
         $this->assertStringContainsString('変数とは？', $panel);
@@ -286,9 +288,9 @@ class TopicPlanningTest extends TestCase
         $this->assertSame([$book->id, $udemy->id], $suggestion->material_ids);
         $this->assertSame([$post->id], $suggestion->link_post_ids);
 
-        // 確認待ちの案に、比べる教材とリンクを置く集客記事を出す
-        $this->get(route('topics.index'))->assertOk()
-            ->assertSeeInOrder(['JavaScript入門書のおすすめ', '比べる教材：', 'いちばんやさしいJavaScriptの教本', 'JavaScript完全入門', 'リンクを置く集客記事：', 'JavaScriptとは？【JavaScript入門】']);
+        // 記事案詳細に、比べる教材とリンクを置く集客記事を出す（確認待ちのパネルはなくした。D-159-01）
+        $this->get(route('topics.show', ['id' => $suggestion->id]))->assertOk()
+            ->assertSeeInOrder(['JavaScript入門書のおすすめ', '<th>比べる教材</th>', 'いちばんやさしいJavaScriptの教本', 'JavaScript完全入門', '<th>リンクを置く集客記事</th>', 'JavaScriptとは？【JavaScript入門】'], false);
 
         // 子カテゴリの案（親カテゴリの企画）では、記事種類の指定を使わない
         AiGeneration::query()->delete();

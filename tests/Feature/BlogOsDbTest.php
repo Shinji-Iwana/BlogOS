@@ -91,9 +91,9 @@ class BlogOsDbTest extends TestCase
         $this->get(route('database.blogos-db.index', ['table' => 'users']))->assertOk()
             ->assertDontSee('全ての行');
 
-        // どのテーブルの一覧も XServer情報の DB の一覧から開くため「XServer情報へ」を出す（D-131-02）。取り込んだ WordPress のデータのテーブル（投稿など）も同じ（D-97-03・D-131-01）
-        $this->get(route('database.blogos-db.index', ['table' => 'sync_runs']))->assertSee('<p><a href="' . route('server.index') . '">XServer情報へ</a></p>', false)->assertDontSee('XServer情報に戻る');
-        $this->get(route('database.blogos-db.index', ['table' => 'posts', 'column' => 'id', 'value' => 1]))->assertOk()->assertSee('XServer情報へ');
+        // どのテーブルの一覧も XServer情報の DB の一覧から開くため「XServer情報」を出す（D-131-02。末尾の「へ」は外した。D-159-04）。取り込んだ WordPress のデータのテーブル（投稿など）も同じ（D-97-03・D-131-01）
+        $this->get(route('database.blogos-db.index', ['table' => 'sync_runs']))->assertSee('<p><a href="' . route('server.index') . '">XServer情報</a></p>', false)->assertDontSee('XServer情報に戻る');
+        $this->get(route('database.blogos-db.index', ['table' => 'posts', 'column' => 'id', 'value' => 1]))->assertOk()->assertSee('">XServer情報</a>', false);
 
         // 存在しないテーブル・行は 404
         $this->get(route('database.blogos-db.index', ['table' => 'no_such_table']))->assertNotFound();
@@ -266,10 +266,10 @@ class BlogOsDbTest extends TestCase
             $this->assertStringNotContainsString('href="' . url('/wordpress/records') . '/', $html);
         }
         $this->assertStringContainsString('<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]) . '">' . $post->id . '</a>', $pages[0]);
-        // URL は /database/blogos-db/…（D-132-01）。詳細の上のリンクは「（テーブルの日本語名）一覧へ」（D-132-03）
+        // URL は /database/blogos-db/…（D-132-01）。詳細の上のリンクは「（テーブルの日本語名）一覧」（D-132-03・D-159-04）
         $this->assertSame(url('/database/blogos-db/posts/' . $post->id), route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]));
         $this->assertSame(url('/database/blogos-db/posts'), route('database.blogos-db.index', ['table' => 'posts']));
-        $this->assertStringContainsString('<p><a href="' . route('database.blogos-db.index', ['table' => 'posts']) . '">投稿一覧へ</a></p>', $pages[1]);
+        $this->assertStringContainsString('<p><a href="' . route('database.blogos-db.index', ['table' => 'posts']) . '">投稿一覧</a></p>', $pages[1]);
         $this->assertStringNotContainsString('一覧に戻る', $pages[1]);
         $this->assertStringContainsString('（<a href="' . route('database.blogos-db.show', ['table' => 'statuses', 'id' => $status->id]) . '">公開済み #' . $status->id . '</a>）', $pages[1]);
         $this->assertStringContainsString('<a href="' . route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]) . '">はじめての記事 #' . $post->id . '</a>', $pages[3]);

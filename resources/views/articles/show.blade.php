@@ -9,8 +9,8 @@
     <h1>{{ $article->title_raw ?: '（タイトルなし）' }}</h1>
 
     <p>
-        <a href="{{ route('articles.index', ['type' => $type]) }}">一覧に戻る</a>
-        / <a href="{{ route('database.blogos-db.show', ['table' => $type, 'id' => $article->id]) }}">DBの値と変更履歴</a>
+        {{-- 上のリンクは、一覧の名前（D-159-03）。DB の値と変更履歴は、「詳細」パネルの DB のアイコンから開く（D-159-03） --}}
+        <a href="{{ route('articles.index', ['type' => $type]) }}">{{ $isPost ? '投稿一覧' : '固定ページ一覧' }}</a>
         @if ($article->link)
             / <a href="{{ $article->link }}" target="_blank" rel="noopener noreferrer">WordPressで見る</a>
         @endif
@@ -25,7 +25,12 @@
     {{-- 記事の詳細（項目名と値の表）。題名の行の右端のごみ箱のアイコンで、共通の削除のポップアップを開く（D-126-01。BLOGOS_UI 2-5）。
          作業中の編集案があっても削除でき、編集案は自動で破棄になる（D-125-02）。WordPress側で削除済みなら、アイコンは出さない --}}
     <section class="panel">
-    @include('partials.panel-title', ['title' => '詳細', 'deleteModal' => $article->wordpress_deleted_at ? null : 'article-delete-modal'])
+    @include('partials.panel-title', [
+        'title'       => '詳細',
+        'deleteModal' => $article->wordpress_deleted_at ? null : 'article-delete-modal',
+        'dbUrl'       => route('database.blogos-db.show', ['table' => $type, 'id' => $article->id]),
+        'dbTitle'     => $isPost ? '投稿詳細' : '固定ページ詳細',
+    ])
     <table class="data">
         <tr><th>種類</th><td>{{ $isPost ? '投稿' : '固定ページ' }}（WordPress ID：{{ $article->wordpress_id }}）</td></tr>
         {{-- ステータスは日本語で出す（WordPress の値は、マウスを乗せると出る。D-82-05） --}}

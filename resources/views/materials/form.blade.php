@@ -16,9 +16,9 @@
     <h1>{{ $isNew ? '教材を登録する' : "教材：{$material->name}" }}</h1>
 
     <p>
-        <a href="{{ route('materials.index') }}">教材一覧に戻る</a>
+        <a href="{{ route('materials.index') }}">教材一覧</a>
         @unless ($isNew)
-            / <a href="{{ route('materials.suggestions.index') }}">教材の案の確認</a>
+            / <a href="{{ route('materials.suggestions.index') }}">教材案一覧</a>
         @endunless
     </p>
 
@@ -35,7 +35,7 @@
         <fieldset style="max-width:900px;">
             <legend>AIで調べる（記事に合う教材を選ぶための情報・新しい版の確認）</legend>
             <p class="text-muted">
-                結果は案として保存し、「教材の案の確認」で、写す項目を選んでから教材に写します（教材はすぐには変わりません）。
+                結果は案として保存し、「教材案一覧」で、写す項目を選んでから教材に写します（教材はすぐには変わりません）。
                 最後に調べた日：{{ $material->researched_at ? \App\Support\DisplayTime::format($material->researched_at) : '未調査' }}。
                 @if ($material->kind === \App\Enums\MaterialKind::Book)
                     書籍は、楽天ブックスAPIの情報も渡します{{ $rakuten ? '' : '（楽天ウェブサービスのアプリIDが設定されていないため、今は使いません）' }}。
@@ -157,7 +157,7 @@
 
         <section class="panel">
         <h2>記事に合う教材を選ぶための情報</h2>
-        <p class="text-muted">AIで調べた結果を「教材の案の確認」から写せます。リストは1行に1つです。</p>
+        <p class="text-muted">AIで調べた結果を「教材案一覧」から写せます。リストは1行に1つです。</p>
         <table class="data" style="max-width:900px;">
             <tr>
                 <th style="vertical-align:top;">カテゴリ</th>

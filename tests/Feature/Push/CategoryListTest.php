@@ -109,8 +109,8 @@ class CategoryListTest extends TestCase
         $child = Category::where('wordpress_id', 11)->sole();
         $html = $this->get(route('categories.show', ['id' => $child->id]))->assertOk()->getContent();
 
-        // 上のリンクは「カテゴリ一覧へ」だけ（「DBの値と変更履歴」はなくし、「詳細」パネルの DB のアイコンにした。D-143-02・D-143-03）
-        $this->assertStringContainsString('<p><a href="' . route('categories.index') . '">カテゴリ一覧へ</a></p>', $html);
+        // 上のリンクは「カテゴリ一覧」だけ（「DBの値と変更履歴」はなくし、「詳細」パネルの DB のアイコンにした。D-143-02・D-143-03。末尾の「へ」は外した。D-159-07）
+        $this->assertStringContainsString('<p><a href="' . route('categories.index') . '">カテゴリ一覧</a></p>', $html);
         $this->assertStringNotContainsString('DBの値と変更履歴', $html);
         $this->assertStringNotContainsString('カテゴリの一覧に戻る', $html);
         // 「詳細」パネル：右端に鉛筆（編集）、ごみ箱（削除）、DB（BlogOS の DB のカテゴリの詳細。ツールチップ「DB（カテゴリ詳細）」。D-144-01）の順（モード → DB。D-153-01）。表は親カテゴリ（親 -> 子の形）・名前・スラッグ（URL のリンク）・説明

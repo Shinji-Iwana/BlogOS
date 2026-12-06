@@ -9,15 +9,15 @@
     <h1>AIで新しい教材の候補を探す</h1>
 
     <p>
-        <a href="{{ route('materials.index') }}">教材一覧に戻る</a>
-        / <a href="{{ route('materials.suggestions.index') }}">教材の案の確認</a>
+        <a href="{{ route('materials.index') }}">教材一覧</a>
+        / <a href="{{ route('materials.suggestions.index') }}">教材案一覧</a>
     </p>
 
     @include('partials.flash')
 
     <p class="text-muted">
         カテゴリの記事のタイトルをAIに渡し、そのカテゴリの読者に紹介できそうな教材を探します。登録済みの教材は除きます。
-        候補は「教材の案の確認」で内容を確かめ、アフィリエイトのリンク（もしも・Udemy）を作って貼り付けてから登録します。
+        候補は「教材案一覧」で内容を確かめ、アフィリエイトのリンク（もしも・Udemy）を作って貼り付けてから登録します。
         書籍は、楽天ブックスAPIで探した本の一覧もAIに渡します{{ $rakuten ? '' : '（楽天ウェブサービスのアプリIDが設定されていないため、今は使いません）' }}。
     </p>
 

@@ -13,7 +13,7 @@
     <h1>{{ $type === 'posts' ? '投稿' : '固定ページ' }}一覧</h1>
 
     <p>
-        <a href="{{ route('articles.index', ['type' => $type === 'posts' ? 'pages' : 'posts']) }}">{{ $type === 'posts' ? '固定ページ' : '投稿' }}一覧へ</a>
+        <a href="{{ route('articles.index', ['type' => $type === 'posts' ? 'pages' : 'posts']) }}">{{ $type === 'posts' ? '固定ページ' : '投稿' }}一覧</a>
         / <a href="{{ route('drafts.index') }}">編集案一覧</a>
     </p>
 

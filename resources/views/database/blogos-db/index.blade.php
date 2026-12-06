@@ -12,8 +12,8 @@
 
     <h1>@include('partials.db-title-icon', ['to' => \App\Support\ButtonIcon::BLOGOS]){{ $label ? "{$label}（{$table}）" : $table }}</h1>
 
-    {{-- どのテーブルの一覧も、XServer情報の DB の一覧から開くため、上のリンク「XServer情報へ」を出す（WordPress の DB のテーブルの画面と同じ文言。D-131-02） --}}
-    <p><a href="{{ route('server.index') }}">XServer情報へ</a></p>
+    {{-- どのテーブルの一覧も、XServer情報の DB の一覧から開くため、上のリンク「XServer情報」を出す（WordPress の DB のテーブルの画面と同じ文言。D-131-02。末尾の「へ」は外した。D-159-04） --}}
+    <p><a href="{{ route('server.index') }}">XServer情報</a></p>
 
     @include('partials.flash')
 

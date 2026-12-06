@@ -13,7 +13,7 @@
     <h1>@include('partials.db-title-icon', ['to' => \App\Support\ButtonIcon::WORDPRESS]){{ $label ? "{$label}（{$table}）" : $table }}</h1>
 
     {{-- 上のリンクは「○○へ」（D-129-01）。どの DB を見ているかは、リンクの下の黄色の注意に出す（D-129-03） --}}
-    <p><a href="{{ route('server.index') }}">XServer情報へ</a></p>
+    <p><a href="{{ route('server.index') }}">XServer情報</a></p>
     <p class="text-warn">DB：{{ $schema }}（WordPress の DB。読むだけで、書き換えません）</p>
 
     @include('partials.flash')

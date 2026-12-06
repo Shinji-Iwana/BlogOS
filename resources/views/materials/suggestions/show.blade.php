@@ -19,7 +19,7 @@
     <h1>{{ $suggestion->type->label() }}：{{ $suggestion->name }}</h1>
 
     <p>
-        <a href="{{ route('materials.suggestions.index') }}">教材の案の一覧に戻る</a>
+        <a href="{{ route('materials.suggestions.index') }}">教材案一覧</a>
         @if ($material) ・教材：<a href="{{ route('materials.edit', ['id' => $material->id]) }}">{{ $material->name }}</a>@endif
         @if ($suggestion->generation) / <a href="{{ route('ai.generations.show', ['id' => $suggestion->ai_generation_id]) }}">AI実行記録 #{{ $suggestion->ai_generation_id }}</a>@endif
     </p>

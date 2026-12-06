@@ -75,7 +75,7 @@
             <p>管理情報の案を作りました：<a href="{{ route('management-suggestions.index') }}"><strong>管理情報の案の確認</strong></a>の画面で確認して登録してください。</p>
         @endif
         @if (in_array($generation->purpose, [\App\Enums\AiMode::MaterialResearch, \App\Enums\AiMode::MaterialDiscovery], true))
-            <p>教材の案を作りました：<a href="{{ route('materials.suggestions.index') }}"><strong>教材の案の確認</strong></a>の画面で確認して登録してください。</p>
+            <p>教材の案を作りました：<a href="{{ route('materials.suggestions.index') }}"><strong>教材案一覧</strong></a>の画面で確認して登録してください。</p>
         @endif
         @if ($generation->image && $generation->purpose->isImageMode())
             <p>画像の案を作りました：<a href="{{ route('images.show', ['id' => $generation->image->id]) }}"><strong>画像「{{ $generation->image->title }}」</strong></a>の画面で確認してください（図解は、画面で PNG にします）。</p>

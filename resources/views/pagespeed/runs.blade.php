@@ -9,7 +9,7 @@
 
 @section('content')
 
-    <h1>PageSpeed Insightsとの同期履歴 @include('partials.tip', ['tip' => "選択中のブログの記事とトップページを、PageSpeed Insights で測った記録です（定期実行で毎週。メニューの「設定 → 即時実行」からも測れます）。\n点数（0〜100）は、パフォーマンス・ユーザー補助・おすすめの方法・SEO の4つの区分です。試しに開いた値は、測るたびに数点ぶれます。\n実際の利用者の値は、Chrome の利用者の記録（直近28日の75パーセンタイル）で、アクセスが少ない記事にはありません。"])</h1>
+    <h1>PageSpeed Insightsとの同期履歴一覧 @include('partials.tip', ['tip' => "選択中のブログの記事とトップページを、PageSpeed Insights で測った記録です（定期実行で毎週。メニューの「設定 → 即時実行」からも測れます）。\n点数（0〜100）は、パフォーマンス・ユーザー補助・おすすめの方法・SEO の4つの区分です。試しに開いた値は、測るたびに数点ぶれます。\n実際の利用者の値は、Chrome の利用者の記録（直近28日の75パーセンタイル）で、アクセスが少ない記事にはありません。"])</h1>
 
 
     @unless ($configured)
@@ -21,6 +21,6 @@
     {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
     @include('partials.flash')
     @include('partials.list.filter-panel', ['list' => $list])
-    @include('partials.list.list-panel', ['list' => $list, 'title' => '測定の記録'])
+    @include('partials.list.list-panel', ['list' => $list])
 
 @endsection

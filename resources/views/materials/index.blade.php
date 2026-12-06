@@ -13,10 +13,10 @@
         ／<a href="{{ route('materials.create', ['kind' => 'udemy']) }}">Udemy</a>
         ／<a href="{{ route('materials.create', ['kind' => 'school']) }}">スクール</a>
         ／<a href="{{ route('materials.create', ['kind' => 'question_bank']) }}">問題集・オンライン教材</a>
-        / <a href="{{ route('materials.programs.index') }}">アフィリエイトのプログラム（提携の状態）</a>
+        / <a href="{{ route('materials.programs.index') }}">アフィリエイト提携先一覧</a>
         / <a href="{{ route('materials.detected') }}">既存の記事のリンクから登録する</a>
         / <a href="{{ route('materials.discover.create') }}">AIで新しい教材の候補を探す</a>
-        / <a href="{{ route('materials.suggestions.index') }}">教材の案の確認</a>（{{ $pendingSuggestions }}件）
+        / <a href="{{ route('materials.suggestions.index') }}">教材案一覧</a>（{{ $pendingSuggestions }}件）
         / <a href="{{ route('materials.reviews.index') }}">記事の教材の見直し</a>
     </p>
 
@@ -174,7 +174,7 @@
             <h2>チェックした教材を、AIでまとめて調べる</h2>
             @if ($api['configured'])
                 <p class="text-muted">
-                    API実行だけです（1つずつ調べるときは、教材の画面から手動実行も選べます）。結果は「教材の案の確認」で確認して登録します。
+                    API実行だけです（1つずつ調べるときは、教材の画面から手動実行も選べます）。結果は「教材案一覧」で確認して登録します。
                     @include('partials.ai-cost-line')。
                 </p>
                 @include('materials.partials.method', ['method' => 'api', 'webSearch' => true, 'prefix' => 'bulk', 'apiOnly' => true, 'api' => $api + ['defaults' => config('blogos.ai.api.defaults.material_research')]])

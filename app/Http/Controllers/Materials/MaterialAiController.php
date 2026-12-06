@@ -100,7 +100,7 @@ class MaterialAiController extends Controller
             }
         }
 
-        $redirect = redirect()->route('materials.index')->with('status', "{$started}件の教材の調査を始めました（API実行）。終わった結果は「教材の案の確認」で確認できます。");
+        $redirect = redirect()->route('materials.index')->with('status', "{$started}件の教材の調査を始めました（API実行）。終わった結果は「教材案一覧」で確認できます。");
 
         return $errors === [] ? $redirect : $redirect->withErrors(['ai' => implode("\n", $errors)]);
     }

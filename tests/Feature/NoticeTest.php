@@ -82,7 +82,7 @@ class NoticeTest extends TestCase
 
         // ヘッダーの数は、変動も解消もしていない未確認のお知らせの数
         $this->get(route('notices.index'))->assertOk()
-            ->assertSee('<h1>お知らせ履歴', false)
+            ->assertSee('<h1>お知らせ履歴一覧 ', false)
             ->assertSee('最後の照合：')
             ->assertSee('更新が2件あります')
             ->assertSee('<span class="notice-badge" aria-hidden="true">' . Notice::open()->count() . '</span>', false)

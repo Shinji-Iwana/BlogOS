@@ -189,7 +189,7 @@ class DashboardStatusService
 
     protected function affiliate(int $suspects): array
     {
-        $panel = ['key' => 'affiliate', 'code' => 'AFFILIATE', 'label' => '教材・提携', 'url' => route('materials.programs.index'), 'link' => 'アフィリエイトのプログラム'];
+        $panel = ['key' => 'affiliate', 'code' => 'AFFILIATE', 'label' => '教材・提携', 'url' => route('materials.programs.index'), 'link' => 'アフィリエイト提携先'];
 
         return $panel + ($suspects > 0
             ? ['state' => self::ERROR, 'value' => "提携終了の疑い {$suspects}件", 'lines' => []]

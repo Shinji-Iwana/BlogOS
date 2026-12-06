@@ -27,7 +27,7 @@
     $blogTip = match ($taskKey) {
         'materials:check' => '選択中のブログ（' . ($selectedBlog?->display_name ?? 'なし') . '）で有効にすると、前回の調査から' . config('blogos.materials.check.interval_months')
             . 'か月が過ぎた教材を、1日に' . config('blogos.materials.check.daily_limit') . "件まで、AI で調べ直します（API実行・Web検索を使う・料金がかかります。モデルは「教材の調査」の標準）。\n"
-            . '新しい版・後継の講座などは「新しい教材の候補」、情報の変化は「教材の情報の案」になり、「教材の案の確認」で人が確認して登録します。有効・無効は、ブログごとに決めます。',
+            . '新しい版・後継の講座などは「新しい教材の候補」、情報の変化は「教材の情報の案」になり、「教材案一覧」で人が確認して登録します。有効・無効は、ブログごとに決めます。',
         default => '選択中のブログ（' . ($selectedBlog?->display_name ?? 'なし') . '）で有効にするかを決めます。有効・無効は、ブログごとに決めます。',
     };
 @endphp

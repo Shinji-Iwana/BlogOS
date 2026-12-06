@@ -7,7 +7,8 @@
     子カテゴリの案に付いていた最初の記事の案は、見送りにして、案を結ぶ列（parent_suggestion_id）をなくした（D-157-01）。上のリンクから、カテゴリの立ち上げを外した（D-157-02）。
 
     上から：条件パネル＋一覧パネル（記事の案。最初は確認待ちだけ。一覧の定義は TopicSuggestionList。D-156-01）
-    → 確認待ちの記事の案・採用した記事の案（「採用」「見送り」・「この案で新規記事を作る」の置き場所。扱いは、あとで決める）→ カテゴリごとの記事種類 → AIを使わない手がかり。
+    → カテゴリごとの記事種類 → AIを使わない手がかり。
+    「確認待ちの記事の案」「採用した記事の案」のパネルは、なくした（「採用」「見送り」・「この案で新規記事を作る」は、記事案詳細に置く。D-159-01）。
     一覧パネルの題名の行のアイコンは、AI（企画）→ DB → 設定。DB は、種類が記事の案の DB確認の一覧を開く（D-156-03）。
     AI に案を出させるのは、「企画」のアイコンから開く AI のモードのポップアップ（partials/ai-modal。子カテゴリの企画と同じ形で、項目は topics/partials/planning-fields。D-156-02）。
     「このカテゴリを企画する」（category_id）から開いたときは、そのカテゴリを選んでポップアップを開く。
@@ -55,44 +56,6 @@
         'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。',
         'autoOpen'   => $selected !== 0,
     ])
-
-    <section class="panel">
-    <h2>確認待ちの記事の案（{{ $pending->count() }}件）</h2>
-    @if ($pending->isEmpty())
-        <p>ありません。</p>
-    @else
-        @php $pendingPage = \App\Support\ListPage::of($pending, 'pending_page')->fragment('pending'); @endphp
-        <a id="pending"></a>
-        @include('partials.history-count', ['paginator' => $pendingPage, 'order' => '作った順'])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead><tr><th>カテゴリ</th><th>記事の案</th><th>優先度</th><th>理由・重複</th><th></th></tr></thead>
-                <tbody>
-                    @foreach ($pendingPage as $suggestion)
-                        @include('topics.partials.row', ['suggestion' => $suggestion])
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $pendingPage->links() }}
-    @endif
-    </section>
-
-    <section class="panel">
-    <h2>採用した記事の案（最近の30件）</h2>
-    @if ($accepted->isEmpty())
-        <p>ありません。</p>
-    @else
-        <ul>
-            @foreach ($accepted as $suggestion)
-                <li>
-                    {{ $suggestion->category?->name }}：{{ $suggestion->title }}
-                    / <a href="{{ route('ai.generations.create', \App\Support\TopicLinks::newArticle($suggestion)) }}">この案で新規記事を作る</a>
-                </li>
-            @endforeach
-        </ul>
-    @endif
-    </section>
 
     @include('topics.partials.type-matrix', ['matrix' => $matrix])
 

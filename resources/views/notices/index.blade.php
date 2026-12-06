@@ -10,7 +10,7 @@
 
 @section('content')
 
-    <h1>お知らせ履歴 @include('partials.tip', ['tip' => "要対応・注意のお知らせの記録です（トップページを開いたときと、定期実行が終わったときに更新します）。\nチェックを入れて「確認」を押すと、確認済みにします（一覧からは消えません）。\n内容（件数など）が変わったときは、新しいお知らせとして記録し、前のお知らせに「変動」を添えます。問題がなくなったときは「解消」を添えます。\nヘッダーのお知らせの数は、変動も解消もしていない、未確認のお知らせの数です。"])</h1>
+    <h1>お知らせ履歴一覧 @include('partials.tip', ['tip' => "要対応・注意のお知らせの記録です（トップページを開いたときと、定期実行が終わったときに更新します）。\nチェックを入れて「確認」を押すと、確認済みにします（一覧からは消えません）。\n内容（件数など）が変わったときは、新しいお知らせとして記録し、前のお知らせに「変動」を添えます。問題がなくなったときは「解消」を添えます。\nヘッダーのお知らせの数は、変動も解消もしていない、未確認のお知らせの数です。"])</h1>
 
 
     {{-- 最後に、今の状態とお知らせの記録を照合した日時（トップページを開いたとき・定期実行が終わったとき） --}}
@@ -20,7 +20,7 @@
 
     {{-- 条件パネル・一覧パネルは、表示項目の設定で決める（一覧パネルの設定（歯車）のアイコン。D-153。docs/BLOGOS_UI.md 3-9） --}}
     @include('partials.list.filter-panel', ['list' => $list])
-    @include('partials.list.list-panel', ['list' => $list, 'title' => 'お知らせの記録', 'rowActions' => ['heading' => '確認', 'view' => 'notices.partials.confirm-check', 'with' => ['confirmedIds' => $confirmedIds]], 'after' => 'notices.partials.confirm-form'])
+    @include('partials.list.list-panel', ['list' => $list, 'rowActions' => ['heading' => '確認', 'view' => 'notices.partials.confirm-check', 'with' => ['confirmedIds' => $confirmedIds]], 'after' => 'notices.partials.confirm-form'])
 
     <script>
         // ヘッダーのお知らせの数を、数え直した数にする（確認済みにした後に開き直したとき。

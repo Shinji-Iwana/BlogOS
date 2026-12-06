@@ -29,7 +29,7 @@
 
     <h1>カテゴリ：{{ $label }}</h1>
 
-    <p><a href="{{ route('categories.index') }}">カテゴリ一覧へ</a></p>
+    <p><a href="{{ route('categories.index') }}">カテゴリ一覧</a></p>
 
     {{-- 編集のポップアップの誤りは、ポップアップの中に出す（D-128-03） --}}
     @unless ($termEditFailed)
