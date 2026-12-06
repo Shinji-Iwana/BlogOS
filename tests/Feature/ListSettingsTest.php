@@ -220,8 +220,15 @@ class ListSettingsTest extends TestCase
             $list = new ListTable($definition, Request::create('/', 'GET'));
             $missing = array_diff(array_column($definition->defaults(), 'key'), array_keys($list->items()));
             $this->assertSame([], array_values($missing), "{$key} の最初の設定に、ない項目がある");
-            // 題名は「画面名＋パネル名」（D-153-14）。一覧の画面は「○○一覧」、詳細の画面の中の一覧はパネル名で終わる（カテゴリ詳細関連記事。D-154-02）
-            $this->assertStringEndsWith($key === 'category-articles' ? '関連記事' : '一覧', $definition->title(), $key);
+            // 題名は「画面名＋パネル名」（D-153-14）。一覧の画面は「○○一覧」、詳細の画面の中の一覧はパネル名で終わる（カテゴリ詳細関連記事。D-154-02。
+            // アフィリエイト提携先詳細の教材・記事（投稿）・記事（固定ページ）。D-160-03）
+            $this->assertStringEndsWith(match ($key) {
+                'category-articles' => '関連記事',
+                'program-materials' => 'アフィリエイト提携先詳細教材',
+                'program-posts'     => 'アフィリエイト提携先詳細記事（投稿）',
+                'program-pages'     => 'アフィリエイト提携先詳細記事（固定ページ）',
+                default             => '一覧',
+            }, $definition->title(), $key);
             $list->rows();
             foreach ($list->columns() as $index => $column) {
                 $this->assertNotNull($column['item'], $key);

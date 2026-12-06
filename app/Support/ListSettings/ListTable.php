@@ -315,7 +315,8 @@ final class ListTable
             $value = $input[$item->key];
             $filter = match ($item->filter) {
                 'text'           => is_string($value) && trim($value) !== '' ? ['text' => trim($value)] : null,
-                'range'          => $this->rangeFilter($item, $value),
+                // ID（主キー）の集まり（例：詳細の画面の中の一覧の DB のアイコンから開いた。D-160-03）。範囲の形（from・to）でないときだけ
+                'range'          => $this->idSetFilter($item, $value) ?? $this->rangeFilter($item, $value),
                 'choice', 'pick' => is_array($value) && ($values = array_values(array_unique(array_filter($value, fn ($v) => is_string($v) && $v !== '')))) !== [] ? ['values' => $values] : null,
                 default          => null,
             };
@@ -397,6 +398,22 @@ final class ListTable
     /**
      * @return array{from: string, to: string}|null
      */
+    /**
+     * ID（主キー）の集まりの条件（値の並び。例：["12", "34"]。行がないときは [ListTable::NULL]）。
+     * 主キーの項目で、値が範囲の形（from・to）でない並びのときだけ（D-160-03）。それ以外は null
+     *
+     * @return array{values: list<string>}|null
+     */
+    protected function idSetFilter(ListItem $item, mixed $value): ?array
+    {
+        if (! is_array($value) || ! array_is_list($value) || $value === [] || $item->key !== 'base.' . $this->catalog->primaryKey($this->definition->table())) {
+            return null;
+        }
+        $values = array_values(array_unique(array_filter($value, fn ($v) => is_string($v) && ($v === self::NULL || ctype_digit($v)))));
+
+        return $values !== [] ? ['values' => $values] : null;
+    }
+
     protected function rangeFilter(ListItem $item, mixed $value): ?array
     {
         if (! is_array($value)) {
@@ -672,6 +689,13 @@ final class ListTable
             return;
         }
         $expression = DB::raw($item->expression);
+        // ID（主キー）の集まり（idSetFilter。D-160-03）：その ID の行だけ。[ListTable::NULL] だけなら行を出さない
+        if ($item->filter === 'range' && isset($filter['values'])) {
+            $ids = array_values(array_diff($filter['values'], [self::NULL]));
+            $ids !== [] ? $query->whereIn($expression, $ids) : $query->whereRaw('1 = 0');
+
+            return;
+        }
         switch ($item->filter) {
             case 'text':
                 $query->where($expression, 'like', '%' . addcslashes($filter['text'], '%_\\') . '%');
@@ -861,8 +885,10 @@ final class ListTable
             // 見出しは、表示項目にあれば表示ラベル、なければ項目の日本語名（いつも実在する項目の名前。D-153-16）
             $conditions[isset($settings[$key]) ? $this->heading($settings[$key]) : $item->name] = match ($item->filter) {
                 'text'   => "「{$filter['text']}」を含む",
-                // 範囲の両端が同じ値なら、その値だけ
-                'range'  => $filter['from'] === $filter['to'] ? $filter['from'] : $filter['from'] . '〜' . $filter['to'],
+                // ID の集まり（D-160-03）は、ID を全部並べる。範囲の両端が同じ値なら、その値だけ
+                'range'  => isset($filter['values'])
+                    ? (($ids = array_values(array_diff($filter['values'], [self::NULL]))) !== [] ? implode(self::SEPARATOR, $ids) : '（なし）')
+                    : ($filter['from'] === $filter['to'] ? $filter['from'] : $filter['from'] . '〜' . $filter['to']),
                 default  => implode(self::SEPARATOR, $this->optionNames($item, $filter['values'])),
             };
         }

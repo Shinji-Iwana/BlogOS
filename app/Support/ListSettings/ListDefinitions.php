@@ -40,6 +40,10 @@ final class ListDefinitions
         'category-suggestions'   => Definitions\CategorySuggestionList::class,
         'topic-suggestions'      => Definitions\TopicSuggestionList::class,
         'affiliate-programs'     => Definitions\AffiliateProgramList::class,
+        // アフィリエイト提携先詳細の教材・記事（投稿）・記事（固定ページ）のパネル（D-160-03）
+        'program-materials'      => Definitions\ProgramMaterialList::class,
+        'program-posts'          => Definitions\ProgramPostList::class,
+        'program-pages'          => Definitions\ProgramPageList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

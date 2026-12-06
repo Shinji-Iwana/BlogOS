@@ -7,10 +7,12 @@
       入力の誤りは、ポップアップを開いたままにして、ポップアップの中に出す（_form。D-128-03）
     ・DB：BlogOS の DB の affiliate_programs の詳細を開く
 
-    「詳細」パネルの下に、以前の一覧の「教材」「記事」の数の中身を出す。
-    ・教材：リンクのどれかがこのプログラムの教材（ID から教材の編集を開く）
-    ・記事：本文にこのプログラムのリンクがある記事（WordPress で削除されたものを除く。ID から投稿詳細・固定ページ詳細を開く）
-    どちらも、画面のために集めたもの（DB の一覧ではない）のため、表示項目の設定はしない（ListPage でページに分ける）。
+    「詳細」パネルの下に、以前の一覧の「教材」「記事」の数の中身を出す。どれも一覧パネルと同じ部品（partials/list/list-panel。D-160-03）で、
+    「検索条件」（アフィリエイト提携先：名前）・全○件・15行を超える分のスクロール・全○件中 a〜b件を表示とページ送り・設定（歯車）・DB のアイコンを出す（条件パネル・変更履歴パネルはなし）。
+    ・教材：リンクのどれかがこのプログラムの教材（ID から教材の編集を開く。一覧の定義は ProgramMaterialList）
+    ・記事（投稿）・記事（固定ページ）：本文にこのプログラムのリンクがある記事（WordPress で削除されたものを除く。ID から投稿詳細・固定ページ詳細を開く）。
+      一覧は1つのテーブルだけを扱うため、投稿と固定ページで2つのパネルに分ける（一覧の定義は ProgramPostList・ProgramPageList）
+    DB のアイコンは、BlogOS の DB の一覧を、そのパネルの行の ID の集まりを条件にして開く。
 --}}
 
 @extends('layouts.app')
@@ -19,8 +21,6 @@
 
     @php
         $programEditFailed = old('_form') === 'affiliate-program-edit' && $errors->any();
-        $materialPage = \App\Support\ListPage::of($materials, 'materials_page')->fragment('program-materials');
-        $articlePage = \App\Support\ListPage::of($articles, 'articles_page')->fragment('program-articles');
     @endphp
 
     <h1>アフィリエイト提携先：{{ $program->name }}</h1>
@@ -32,8 +32,8 @@
         @include('partials.flash')
     @endunless
 
-    @if (! $program->isUsable() && $articles->isNotEmpty())
-        <p class="text-error">提携中でない（{{ $program->status->label() }}）プログラムのリンクが、{{ $articles->count() }}件の記事に残っています。記事の改修で、別の教材に差し替えるか、紹介をやめてください。</p>
+    @if (! $program->isUsable() && $articleCount > 0)
+        <p class="text-error">提携中でない（{{ $program->status->label() }}）プログラムのリンクが、{{ $articleCount }}件の記事に残っています。記事の改修で、別の教材に差し替えるか、紹介をやめてください。</p>
     @endif
 
     {{-- 詳細（項目名と値の表） --}}
@@ -74,60 +74,25 @@
     </table>
     </section>
 
-    {{-- 教材：リンクのどれかがこのプログラムの教材（以前の一覧の「教材」の数の中身） --}}
-    <a id="program-materials"></a>
-    <section class="panel">
-    @include('partials.panel-title', ['title' => '教材'])
-    @if ($materials->isEmpty())
-        <p class="text-muted">このプログラムのリンクを持つ教材はありません。</p>
-    @else
-        @include('partials.history-count', ['paginator' => $materialPage, 'order' => '登録の順'])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead><tr><th>ID</th><th>名前</th><th>種類</th><th>状態</th></tr></thead>
-                <tbody>
-                    @foreach ($materialPage as $material)
-                        <tr>
-                            <td><a href="{{ route('materials.edit', ['id' => $material->id]) }}">{{ $material->id }}</a></td>
-                            <td>{{ $material->name }}</td>
-                            <td>{{ $material->kind?->label() }}</td>
-                            <td>{{ $material->status?->label() }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $materialPage->links() }}
-    @endif
-    </section>
-
-    {{-- 記事：本文にこのプログラムのリンクがある記事（以前の一覧の「記事」の数の中身） --}}
-    <a id="program-articles"></a>
-    <section class="panel">
-    @include('partials.panel-title', ['title' => '記事'])
-    @if ($articles->isEmpty())
-        <p class="text-muted">本文にこのプログラムのリンクがある記事はありません。</p>
-    @else
-        @include('partials.history-count', ['paginator' => $articlePage, 'order' => '投稿・固定ページの順'])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead><tr><th>ID</th><th>種類</th><th>タイトル</th><th>状態</th></tr></thead>
-                <tbody>
-                    @foreach ($articlePage as $article)
-                        @php $isPost = $article instanceof \App\Models\Post; @endphp
-                        <tr>
-                            <td><a href="{{ route('articles.show', ['type' => $isPost ? 'posts' : 'pages', 'id' => $article->id]) }}">{{ $article->id }}</a></td>
-                            <td>{{ $isPost ? '投稿' : '固定ページ' }}</td>
-                            <td>{{ $article->title_raw }}</td>
-                            <td>{{ \App\Support\PostStatus::label($article->status) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $articlePage->links() }}
-    @endif
-    </section>
+    {{-- 教材・記事（投稿）・記事（固定ページ）：一覧パネルと同じ部品（「検索条件」・全○件・15行を超える分のスクロール・ページ送り・設定・DB のアイコン。D-160-03。BLOGOS_UI 3-8） --}}
+    @include('partials.list.list-panel', [
+        'list'    => $materials,
+        'title'   => '教材',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'materials']),
+        'dbTitle' => '素材一覧',
+    ])
+    @include('partials.list.list-panel', [
+        'list'    => $posts,
+        'title'   => $posts->definition->panelTitle(),
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'posts']),
+        'dbTitle' => '投稿一覧',
+    ])
+    @include('partials.list.list-panel', [
+        'list'    => $pages,
+        'title'   => $pages->definition->panelTitle(),
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'pages']),
+        'dbTitle' => '固定ページ一覧',
+    ])
 
     {{-- アフィリエイト提携先のポップアップ（編集のモード）。メニューの新規のポップアップと共通の部品。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
     @include('materials.programs.modal', ['editProgram' => $program])

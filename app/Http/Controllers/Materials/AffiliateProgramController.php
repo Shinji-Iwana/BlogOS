@@ -13,7 +13,12 @@ use App\Services\Materials\AffiliateLinkChecker;
 use App\Services\Materials\AffiliateProgramService;
 use App\Services\Materials\MaterialLinkService;
 use App\Support\AffiliateLink;
+use App\Models\Page;
+use App\Models\Post;
 use App\Support\ListSettings\Definitions\AffiliateProgramList;
+use App\Support\ListSettings\Definitions\ProgramMaterialList;
+use App\Support\ListSettings\Definitions\ProgramPageList;
+use App\Support\ListSettings\Definitions\ProgramPostList;
 use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,18 +55,24 @@ class AffiliateProgramController extends Controller
 
     /**
      * 詳細（D-160-01）。「詳細」パネルの編集のアイコンで、アフィリエイト提携先のポップアップを編集のモードで開く。
-     * 下に、このプログラムの教材と、本文にこのプログラムのリンクがある記事（以前の一覧の「教材」「記事」の数の中身）
+     * 下に、このプログラムの教材と、本文にこのプログラムのリンクがある記事（以前の一覧の「教材」「記事」の数の中身）。
+     * 3つとも一覧パネルと同じ部品（D-160-03）。行の集まりはリンクを読んで決めるため、ここで ID を集めて一覧の定義に渡す
      */
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
         $blog = $this->selectedBlog();
         $program = AffiliateProgram::where('blog_id', $blog->id)->find($id);
         abort_if($program === null, 404);
 
+        $articles = collect($this->programs->usage($blog)[$program->program_key] ?? []);
+        $idsOf = fn (string $class) => $articles->filter(fn ($article) => $article instanceof $class)->pluck('id')->all();
+
         return view('materials.programs.show', [
-            'program'   => $program,
-            'materials' => $this->programs->materialsOf($program, $this->materials->allForBlog($blog->id)),
-            'articles'  => collect($this->programs->usage($blog)[$program->program_key] ?? []),
+            'program'      => $program,
+            'articleCount' => $articles->count(),
+            'materials'    => new ListTable(app(ProgramMaterialList::class)->forProgram($program, $this->programs->materialsOf($program, $this->materials->allForBlog($blog->id))->pluck('id')->all()), $request),
+            'posts'        => new ListTable(app(ProgramPostList::class)->forProgram($program, $idsOf(Post::class)), $request),
+            'pages'        => new ListTable(app(ProgramPageList::class)->forProgram($program, $idsOf(Page::class)), $request),
         ]);
     }
 
