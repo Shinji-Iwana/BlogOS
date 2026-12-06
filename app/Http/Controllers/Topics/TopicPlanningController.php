@@ -13,6 +13,8 @@ use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AiRunService;
 use App\Services\Topics\TopicPlanningPromptValues;
+use App\Support\ListSettings\Definitions\TopicSuggestionList;
+use App\Support\ListSettings\ListTable;
 use App\Support\QualityProfiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,6 +26,8 @@ use Illuminate\Validation\Rule;
  * AIを使わない手がかり（記事の少ないカテゴリ・記事が合っていない検索語句）も並べる。
  * 画面は記事の案だけを扱う（D-155-03）。足りない子カテゴリの案（単位 categories）は、子カテゴリ案一覧・カテゴリ一覧の「企画」のポップアップが
  * 同じ送り先（store）に送り、確認・登録・見送りは子カテゴリ案一覧・詳細で行う（review は、子カテゴリ案詳細の「見送り」でも使う）。
+ * 記事の案は、条件パネル＋一覧パネル（一覧の定義は TopicSuggestionList）でも出す。AI に案を出させるのは、一覧パネルの「企画」のアイコンから開く
+ * AI のモードのポップアップ（partials/ai-modal。子カテゴリの企画と同じ形。D-156-02）。
  */
 class TopicPlanningController extends Controller
 {
@@ -53,6 +57,8 @@ class TopicPlanningController extends Controller
             'categories' => $categories,
             'counts'     => $counts,
             'pending'    => $pending,
+            // 記事の案の一覧（条件パネル＋一覧パネル。D-156-01）
+            'list'       => new ListTable(app(TopicSuggestionList::class), $request),
             'accepted'   => TopicSuggestion::with('category:id,name')->where('blog_id', $blog->id)->where('type', 'article')
                 ->where('status', SuggestionStatus::Accepted)->latest('reviewed_at')->limit(30)->get(),
             // 記事の少ないカテゴリ（子のカテゴリ、または子のないカテゴリで、記事が2件以下）
@@ -66,6 +72,8 @@ class TopicPlanningController extends Controller
                 'defaults'   => $this->apiPolicy->defaults(AiMode::TopicPlanning),
                 'webSearch'  => $this->apiPolicy->webSearch(),
             ],
+            'method'     => config('blogos.ai.methods.topic_planning', 'api'),
+            // 「このカテゴリを企画する」から開いたときのカテゴリ（「企画」のポップアップを、このカテゴリを選んで開く。D-156-02）
             'selected'   => (int) $request->query('category_id'),
             // カテゴリごとの記事種類（D-83-01）
             'matrix'     => app(\App\Services\Topics\ArticleTypeMatrixService::class)->build($blog),

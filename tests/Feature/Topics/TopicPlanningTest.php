@@ -170,11 +170,74 @@ class TopicPlanningTest extends TestCase
         preg_match('#<select name="category_id">(.*?)</select>#s', $html, $select);
         $this->assertStringNotContainsString('<option value="' . $this->js->id . '"', $select[1]);
         $this->assertStringContainsString('<h2>確認待ちの記事の案（1件）</h2>', $html);
-        $this->assertStringContainsString('<th>記事の案</th>', $html);
-        $this->assertStringContainsString('変数とは？', $html);
-        $this->assertStringContainsString('>' . $longUrl . '</a>', $html);
+        // 確認待ちの表（パネル）は、記事の案だけ（子カテゴリの案に付いている最初の記事の案は、上の一覧パネルにだけ出る。D-156-01）
+        $start = strpos($html, '<h2>確認待ちの記事の案');
+        $pending = substr($html, $start, strpos($html, '</section>', $start) - $start);
+        $this->assertStringContainsString('<th>記事の案</th>', $pending);
+        $this->assertStringContainsString('変数とは？', $pending);
+        $this->assertStringContainsString('>' . $longUrl . '</a>', $pending);
         $this->assertStringNotContainsString('Array（配列操作）', $html);
-        $this->assertStringNotContainsString('配列とは？', $html);
+        $this->assertStringNotContainsString('配列とは？', $pending);
+    }
+
+    /**
+     * 記事の案の一覧（D-156-01〜03）：確認待ちの表の上に、条件パネル＋一覧パネル（記事の案。子カテゴリの案に付いている最初の記事の案も出す。最初は確認待ちだけ）。
+     * 一覧パネルのアイコンは 企画 → DB → 表示項目。DB は、種類が記事の案の DB確認の一覧を開く（子カテゴリ案一覧は、子カテゴリの案）。
+     * 「企画」は、子カテゴリの企画と同じ形の AI のポップアップ（画面に「AIで企画する」の欄は置かない）
+     */
+    public function test_article_suggestion_list_and_planning_popup(): void
+    {
+        config(['services.openai.key' => null]);
+        $make = fn (array $values) => TopicSuggestion::create($values + ['blog_id' => $this->blog->id, 'category_id' => $this->basic->id, 'type' => 'article', 'priority' => 'high', 'status' => SuggestionStatus::Pending]);
+        $make(['title' => '変数とは？']);
+        $make(['title' => '定数とは？', 'status' => SuggestionStatus::Accepted]);
+        $category = $make(['category_id' => $this->js->id, 'type' => 'category', 'title' => 'Array（配列操作）', 'slug' => 'js-array']);
+        $make(['category_id' => $this->js->id, 'parent_suggestion_id' => $category->id, 'title' => '配列とは？']);
+
+        $response = $this->get(route('topics.index'))->assertOk();
+        $html = $response->getContent();
+        $this->assertStringNotContainsString('<legend>AIで企画する</legend>', $html);
+        // 一覧パネルは、確認待ちの表の上
+        $this->assertLessThan(strpos($html, '<h2>確認待ちの記事の案'), strpos($html, '<section class="panel list-panel" id="list-topic-suggestions-panel">'));
+        $panel = substr($html, strpos($html, 'id="list-topic-suggestions-panel"'));
+        $panel = substr($panel, 0, strpos($panel, '</section>'));
+        $this->assertStringContainsString('変数とは？', $panel);
+        $this->assertStringContainsString('配列とは？', $panel);
+        $this->assertStringNotContainsString('定数とは？', $panel);
+        $this->assertStringNotContainsString('Array（配列操作）', $panel);
+        $this->assertStringContainsString('<p class="list-count">全2件</p>', $panel);
+        // アイコン：企画 → DB（種類が記事の案） → 表示項目
+        $db = route('database.blogos-db.index', ['table' => 'topic_suggestions']) . '?' . http_build_query(['searched' => 1, 'f' => ['base.status' => ['pending'], 'base.type' => ['article']]]);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?data-modal-open="topic-planning-modal" data-modal-mode="ai" title="企画".*?<a href="' . preg_quote(e($db), '#') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（記事の題材の提案一覧）".*?data-modal-open="list-topic-suggestions-settings"#su', $panel);
+        $carried = $this->get($db)->assertOk()->viewData('list');
+        $this->assertSame(['pending'], $carried->filters()['base.status']['values']);
+        $this->assertSame(['article'], $carried->filters()['base.type']['values']);
+        // 子カテゴリ案一覧の DB は、種類が子カテゴリの案
+        $this->assertStringContainsString(e(route('database.blogos-db.index', ['table' => 'topic_suggestions']) . '?' . http_build_query(['searched' => 1, 'f' => ['base.status' => ['pending'], 'base.type' => ['category']]])), $this->get(route('categories.suggestions.index'))->getContent());
+
+        // 「企画」のポップアップ：子カテゴリの企画と同じ形（項目だけ違う）。単位は記事の案
+        $this->assertStringContainsString('<div id="topic-planning-modal" class="blog-switch-modal site-modal" data-modal-mode="ai" >', $html);
+        $modal = substr($html, strpos($html, '<div id="topic-planning-modal"'));
+        $this->assertStringContainsString('<input type="hidden" name="_form" value="topic-planning">', $modal);
+        $this->assertStringContainsString('<input type="hidden" name="unit" value="articles">', $modal);
+        $this->assertStringContainsString('<span class="modal-label">記事種類の指定', $modal);
+        $this->assertStringContainsString('<legend>実行方式</legend>', $modal);
+        $this->assertStringContainsString('結果は「確認待ちの記事の案」に届きます。', $modal);
+
+        // 「このカテゴリを企画する」から開いたときは、そのカテゴリを選んでポップアップを開く
+        $html = $this->get(route('topics.index', ['category_id' => $this->basic->id]))->getContent();
+        $this->assertMatchesRegularExpression('#id="topic-planning-modal"[^>]*data-modal-autoopen#', $html);
+        $this->assertStringContainsString('<option value="' . $this->basic->id . '" selected>基礎', $html);
+
+        // 送ると AI の実行を作る。誤りのときは、ポップアップを開いて誤りを出す
+        $this->from(route('topics.index'))->post(route('topics.store'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'topic-planning', 'unit' => 'articles', 'category_id' => $this->basic->id, 'execution_method' => 'manual',
+        ])->assertRedirect();
+        $this->assertSame(1, \App\Models\AiGeneration::count());
+        $this->from(route('topics.index'))->post(route('topics.store'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'topic-planning', 'unit' => 'articles', 'category_id' => $this->basic->id, 'execution_method' => 'unknown',
+        ])->assertRedirect(route('topics.index'));
+        $this->assertMatchesRegularExpression('#id="topic-planning-modal"[^>]*data-modal-autoopen#', $this->get(route('topics.index'))->getContent());
     }
 
     /**

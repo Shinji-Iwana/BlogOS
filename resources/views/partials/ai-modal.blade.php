@@ -10,7 +10,8 @@
       $id（ポップアップの id）、$title（題名）、$tip（任意。題名の右の「?」）、$action（送り先の URL）、$formName（_form の値。誤りで戻ったときに、このポップアップを開くため）、
       $fields（画面ごとの項目の部品の名前）、$fieldsData（任意。その部品に渡す値）、
       $api（configured・models・defaults・webSearch）、$method（標準の実行方式：manual / api）、$webSearch（任意。Web検索を選べるか）、
-      $prefix（任意。モデルと推論の深さの組の名前。同じ画面に複数置くとき）、$note（任意。実行方式の枠の中の一番下の補足の文。例：1回あたりの費用の目安）
+      $prefix（任意。モデルと推論の深さの組の名前。同じ画面に複数置くとき）、$note（任意。実行方式の枠の中の一番下の補足の文。例：1回あたりの費用の目安）、
+      $autoOpen（任意。true なら、画面を開いたときにポップアップを開く。例：記事の企画の「このカテゴリを企画する」から開いたとき。D-156-02）
 --}}
 @php
     $prefix ??= $id;
@@ -19,7 +20,7 @@
     $selectedMethod = $aiFailed ? old('execution_method', $method) : ($api['configured'] ? $method : 'manual');
     $old = fn (string $key, mixed $default) => $aiFailed ? old($key, $default) : $default;
 @endphp
-<div id="{{ $id }}" class="blog-switch-modal site-modal" data-modal-mode="{{ \App\Support\ModalMode::AI }}" @if ($aiFailed) data-modal-autoopen @endif>
+<div id="{{ $id }}" class="blog-switch-modal site-modal" data-modal-mode="{{ \App\Support\ModalMode::AI }}" @if ($aiFailed || ($autoOpen ?? false)) data-modal-autoopen @endif>
     <div class="blog-switch-dialog">
         @include('partials.modal-title', ['title' => $title, 'tip' => $tip ?? null])
 

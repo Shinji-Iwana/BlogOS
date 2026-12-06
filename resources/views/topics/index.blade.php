@@ -5,6 +5,12 @@
     この画面では、単位の選択・子カテゴリの案の行は出さない（送る単位は、いつも「子カテゴリの、まだ記事にしていない内容」）。
     カテゴリの選ぶ欄は、子カテゴリ（親カテゴリの名前ごとにまとめる）と、子カテゴリのないカテゴリだけ。
     確認待ちの表は、記事の案だけ（子カテゴリの案に付いている最初の記事の案は出さない）。
+
+    上から：条件パネル＋一覧パネル（記事の案。子カテゴリの案に付いている最初の記事の案も出す。最初は確認待ちだけ。一覧の定義は TopicSuggestionList。D-156-01）
+    → 確認待ちの記事の案・採用した記事の案（「採用」「見送り」・「この案で新規記事を作る」の置き場所。扱いは、あとで決める）→ カテゴリごとの記事種類 → AIを使わない手がかり。
+    一覧パネルの題名の行のアイコンは、AI（企画）→ DB → 設定。DB は、種類が記事の案の DB確認の一覧を開く（D-156-03）。
+    AI に案を出させるのは、「企画」のアイコンから開く AI のモードのポップアップ（partials/ai-modal。子カテゴリの企画と同じ形で、項目は topics/partials/planning-fields。D-156-02）。
+    「このカテゴリを企画する」（category_id）から開いたときは、そのカテゴリを選んでポップアップを開く。
 --}}
 
 @extends('layouts.app')
@@ -15,54 +21,40 @@
 
     <p><a href="{{ route('categories.suggestions.index') }}">子カテゴリ案一覧</a> / <a href="{{ route('launches.index') }}">カテゴリの立ち上げ</a> / <a href="{{ route('drafts.index') }}">編集案一覧</a></p>
 
-    @include('partials.flash')
+    @php
+        $planningFailed = old('_form') === 'topic-planning' && $errors->any();
+    @endphp
+    {{-- 「企画」のポップアップの誤りは、ポップアップの中に出す（D-128-03 と同じ） --}}
+    @unless ($planningFailed)
+        @include('partials.flash')
+    @endunless
     @include('partials.ai-credit-notice')
 
-    <fieldset style="max-width:900px;">
-        <legend>AIで企画する</legend>
-        <form method="POST" action="{{ route('topics.store') }}">
-            @csrf
-            @include('partials.selected-blog-field')
-            {{-- 単位は、いつも記事の案（足りない子カテゴリの案は、子カテゴリ案一覧・カテゴリ一覧の「企画」から。D-155-03） --}}
-            <input type="hidden" name="unit" value="articles">
-            <p>
-                <label>カテゴリ
-                    {{-- 子カテゴリを、親カテゴリの名前ごとにまとめる。子カテゴリのないカテゴリは、そのまま選べる --}}
-                    <select name="category_id">
-                        @foreach ($categories->whereNull('parent_id') as $parent)
-                            @php $children = $categories->where('parent_id', $parent->id); @endphp
-                            @if ($children->isEmpty())
-                                <option value="{{ $parent->id }}" @selected($selected === $parent->id)>{{ $parent->name }}（{{ $counts[$parent->id] ?? 0 }}記事）</option>
-                            @else
-                                <optgroup label="{{ $parent->name }}">
-                                    @foreach ($children as $child)
-                                        <option value="{{ $child->id }}" @selected($selected === $child->id)>{{ $child->name }}（{{ $counts[$child->id] ?? 0 }}記事）</option>
-                                    @endforeach
-                                </optgroup>
-                            @endif
-                        @endforeach
-                    </select>
-                </label>
-            </p>
-            <p class="text-muted">選んだカテゴリの、まだ記事にしていない内容の案を出します（子カテゴリを選びます。子カテゴリのないカテゴリは、そのまま選べます）。</p>
-            {{-- 記事種類の指定（少ない種類を狙う・収益記事を企画する。D-83-04） --}}
-            <p>
-                <label>記事種類の指定
-                    <select name="article_kind">
-                        <option value="">指定なし（AI が選ぶ）</option>
-                        @foreach ($kinds as $value => $label)
-                            <option value="{{ $value }}" @selected(old('article_kind') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                @include('partials.tip', ['tip' => "指定すると、その記事種類の案だけを出します。下の「カテゴリごとの記事種類」で少ない種類を選ぶと、偏りを減らせます。\n収益記事は、登録済みの教材（提携中のリンクがあり、情報を調べたもの）から比べる教材を選び、収益記事へのリンクを置く集客記事も案に含めます。ブログ全体で、1つのテーマにつき1記事にします。"])
-            </p>
-            <p><label>補足（重点を置きたい内容・対象の読者など）<br><textarea name="notes" rows="2" style="width:100%;">{{ old('notes') }}</textarea></label></p>
-            @include('materials.partials.method', ['method' => config('blogos.ai.methods.topic_planning', 'api'), 'webSearch' => true, 'prefix' => 'topic'])
-            <p class="text-muted">Web検索ありの API 実行で、1回あたり約 $0.05 です。結果は下の「確認待ちの記事の案」に届きます。</p>
-            <p><button type="submit">@include('partials.button-icon', ['to' => 'blogos'])企画する</button></p>
-        </form>
-    </fieldset>
+    {{-- 記事の案の一覧（一覧の共通ルール。条件パネルは検索可にした項目だけ。D-156-01） --}}
+    @include('partials.list.filter-panel', ['list' => $list])
+
+    @include('partials.list.list-panel', [
+        'list'    => $list,
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'topic_suggestions']),
+        'dbTitle' => '記事の題材の提案一覧',
+        'aiModal' => 'topic-planning-modal',
+        'aiTitle' => '企画',
+    ])
+
+    {{-- 「企画」のポップアップ（AI のモード。子カテゴリの企画と同じ形。D-156-02）。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
+    @include('partials.ai-modal', [
+        'id'         => 'topic-planning-modal',
+        'title'      => '記事の企画',
+        'action'     => route('topics.store'),
+        'formName'   => 'topic-planning',
+        'fields'     => 'topics.partials.planning-fields',
+        'fieldsData' => ['categories' => $categories, 'counts' => $counts, 'selected' => $selected, 'kinds' => $kinds],
+        'api'        => $api,
+        'method'     => $method,
+        'webSearch'  => true,
+        'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。結果は「確認待ちの記事の案」に届きます。',
+        'autoOpen'   => $selected !== 0,
+    ])
 
     <section class="panel">
     <h2>確認待ちの記事の案（{{ $pending->count() }}件）</h2>

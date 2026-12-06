@@ -38,6 +38,7 @@ final class ListDefinitions
         'push-operations'        => Definitions\PushOperationList::class,
         'category-articles'      => Definitions\CategoryArticleList::class,
         'category-suggestions'   => Definitions\CategorySuggestionList::class,
+        'topic-suggestions'      => Definitions\TopicSuggestionList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

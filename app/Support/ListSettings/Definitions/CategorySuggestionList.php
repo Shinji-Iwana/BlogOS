@@ -61,6 +61,14 @@ final class CategorySuggestionList extends ListDefinition
     }
 
     /**
+     * DB のアイコンから開く DB確認の一覧（記事の題材の提案）は、種類が子カテゴリの案だけ（D-156-03）
+     */
+    public function carriedFilters(): array
+    {
+        return ['base.type' => ['category']];
+    }
+
+    /**
      * 親カテゴリはカテゴリ一覧と同じ順 → 優先度（高・中・低）→ 作った順（以前の画面と同じ）
      */
     public function defaultOrder(Builder $query, string $alias): void
