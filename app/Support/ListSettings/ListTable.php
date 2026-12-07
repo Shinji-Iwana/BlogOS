@@ -653,6 +653,13 @@ final class ListTable
                 $carried[$targetKey] = $ids !== [] ? $ids : [self::NULL];
             }
         }
+        // 変更履歴パネルの直近7日の更新日時（DB確認の画面でない画面だけ）は、開く先の更新日時の条件にする（D-162-01）
+        if ($history && ($recent = $this->definition->recent()) !== null) {
+            $targetKey = 'base.' . Definitions\HistoryList::CHANGED_AT;
+            if ($target->item($targetKey)?->searchable()) {
+                $carried[$targetKey] = $recent;
+            }
+        }
         // 一覧が決まった値に絞っている列（例：案の種類）は、開く先でも同じ値にする（変更履歴パネルからは付けない。D-156-03）
         if (! $history) {
             foreach ($this->definition->carriedFilters() as $targetKey => $value) {

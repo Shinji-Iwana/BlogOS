@@ -7,6 +7,7 @@ use App\Support\ListSettings\ListDefinition;
 use App\Support\ListSettings\ListTable;
 use App\Support\UrlLink;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\DB;
  * 「検索条件」の表は、元の一覧と同じものを出す。並べ替えていないときは、更新日時（changed_at）の新しい順。
  * 外せない項目は、ID（履歴の詳細を開くリンク）と更新日時（リンクにしない）。設定は元の一覧ごと（キーは「元の一覧のキー.histories」）。
  * 最初の設定（⑦）：ID・更新日時・元の行の名前・項目・変更前・変更後（計算した項目）・変更元・利用者
+ *
+ * DB確認の画面（/database/ の中）でない画面の変更履歴パネルは、更新日時が直近7日（今日を含む7日。日本時間の日付）の行だけを出し、
+ * 「検索条件」の表の最後に「更新日時：a〜b」を出す。DB のアイコンで開く DB確認の一覧にも、この更新日時の条件を引き継ぐ。
+ * 全ての履歴は DB確認の画面で見る（D-162-01）
  */
 final class HistoryList extends ListDefinition
 {
@@ -24,6 +29,12 @@ final class HistoryList extends ListDefinition
 
     /** 更新日時の列（外せない項目） */
     public const CHANGED_AT = 'changed_at';
+
+    /** DB確認の画面でない画面の変更履歴パネルに出す日数（今日を含む。D-162-01） */
+    public const RECENT_DAYS = 7;
+
+    /** 「検索条件」の表の、更新日時の見出し */
+    public const CHANGED_AT_LABEL = '更新日時';
 
     /**
      * @param  ListDefinition  $parent  元の一覧の定義
@@ -107,6 +118,42 @@ final class HistoryList extends ListDefinition
     public function scope(Builder $query, string $alias): void
     {
         $query->whereIn("{$alias}.{$this->target()[1]}", $this->parentList()->idQuery());
+        // DB確認の画面でない画面は、直近7日の更新日時の行だけ（D-162-01）
+        if (($recent = $this->recent()) !== null) {
+            [$from, $to] = self::recentBounds($recent);
+            $query->whereBetween("{$alias}." . self::CHANGED_AT, [$from, $to]);
+        }
+    }
+
+    /**
+     * 更新日時の条件（日本時間の日付。['from' => 今日の6日前, 'to' => 今日]）。DB確認の画面（/database/ の中）の変更履歴パネルは、全ての履歴を出すため null（D-162-01）
+     *
+     * @return array{from: string, to: string}|null
+     */
+    public function recent(): ?array
+    {
+        if ($this->parent instanceof BlogosDbList || $this->parent instanceof WordPressDbList) {
+            return null;
+        }
+        $today = Carbon::now(config('blogos.display_timezone', 'Asia/Tokyo'));
+
+        return ['from' => $today->copy()->subDays(self::RECENT_DAYS - 1)->format('Y-m-d'), 'to' => $today->format('Y-m-d')];
+    }
+
+    /**
+     * 更新日時の条件の両端（日本時間の from の0時〜to の23時59分59秒を、UTC で保存している更新日時の値にする。ListTable::rangeBounds と同じ）
+     *
+     * @param  array{from: string, to: string}  $recent
+     * @return array{0: string, 1: string}
+     */
+    protected static function recentBounds(array $recent): array
+    {
+        $timezone = config('blogos.display_timezone', 'Asia/Tokyo');
+
+        return [
+            Carbon::parse($recent['from'], $timezone)->startOfDay()->utc()->format('Y-m-d H:i:s'),
+            Carbon::parse($recent['to'], $timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
+        ];
     }
 
     /**
@@ -148,11 +195,16 @@ final class HistoryList extends ListDefinition
     }
 
     /**
-     * 「検索条件」：元の一覧と同じ
+     * 「検索条件」：元の一覧と同じ。DB確認の画面でない画面は、最後に「更新日時：a〜b」（D-162-01）
      */
     public function fixedConditions(): array
     {
-        return $this->parentList()->conditions();
+        $conditions = $this->parentList()->conditions();
+        if (($recent = $this->recent()) !== null) {
+            $conditions[self::CHANGED_AT_LABEL] = $recent['from'] . '〜' . $recent['to'];
+        }
+
+        return $conditions;
     }
 
     public function prefix(): string

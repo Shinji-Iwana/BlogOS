@@ -28,6 +28,9 @@ class ListHistoryPanelTest extends TestCase
     {
         parent::setUp();
 
+        // 今は 2026-12-05 12:00（日本時間）。変更履歴パネルの直近7日は 2026-11-29〜2026-12-05（D-162-01）
+        Carbon::setTestNow(Carbon::parse('2026-12-05 03:00:00', 'UTC'));
+
         $this->actingAs(User::factory()->create());
         $this->blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
         $other = Blog::create(['home' => 'https://other.example.test', 'display_name' => 'Other Blog']);
@@ -62,7 +65,8 @@ class ListHistoryPanelTest extends TestCase
         $this->assertSame([$this->ids['h-js']], collect($history->rows()->items())->pluck('__id')->all());
         $this->assertSame(['base.id', 'base.changed_at'], array_map(fn ($item) => $item->key, $history->fixedItems()));
         $this->assertSame(['ID', '更新日時'], array_slice(array_column($history->columns(), 'heading'), 0, 2));
-        $this->assertSame($list->conditions(), $history->conditions());
+        // 「検索条件」は一覧と同じものに、最後に直近7日の更新日時（D-162-01）
+        $this->assertSame($list->conditions() + ['更新日時' => '2026-11-29〜2026-12-05'], $history->conditions());
 
         // 一覧パネルの後ろに、変更履歴パネル（題名・検索条件・アイコンは DB → 設定だけ）
         $this->assertMatchesRegularExpression('#id="list-categories-panel".*id="list-categories-histories-panel"#s', $html);
@@ -118,14 +122,14 @@ class ListHistoryPanelTest extends TestCase
         $response = $this->get(html_entity_decode($historyLink[1]))->assertOk();
         $list = $response->viewData('list');
         $this->assertSame([$this->ids['h-js']], collect($list->rows()->items())->pluck('__id')->all());
-        $this->assertSame(['category_id' => 'JavaScript'], $list->conditions());
+        $this->assertSame(['category_id' => 'JavaScript', 'changed_at' => '2026-11-29〜2026-12-05'], $list->conditions());
         $response->assertSee('<input type="hidden" name="f[category_id.name][]" value="' . $this->ids['js'] . '">', false);
 
         // 親カテゴリ（選択のポップアップ）は、変更履歴のテーブルから見た「カテゴリの親カテゴリ」の項目にする
         $parent = $this->get(route('categories.index', ['f' => ['parent_id.name' => [(string) $this->ids['js']]]]))->viewData('list');
         $carried = $this->get($parent->history()->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories'])))->assertOk()->viewData('list');
         $this->assertSame([$this->ids['h-basic']], collect($carried->rows()->items())->pluck('__id')->all());
-        $this->assertSame(['JavaScript'], array_values($carried->conditions()));
+        $this->assertSame(['2026-11-29〜2026-12-05', 'JavaScript'], array_values($carried->conditions()));
 
         // DB確認の一覧（カテゴリ）にも変更履歴パネルを出し、その DB のアイコンも条件を引き継ぐ
         $dbList = $this->get(html_entity_decode($listLink[1]))->viewData('list');
@@ -135,6 +139,47 @@ class ListHistoryPanelTest extends TestCase
 
         // 条件がなければ、何も引き継がない（検索した印だけ）
         $this->assertSame(route('database.blogos-db.index', ['table' => 'categories']) . '?searched=1', $this->get(route('categories.index'))->viewData('list')->carryUrl(route('database.blogos-db.index', ['table' => 'categories'])));
+    }
+
+    /**
+     * DB確認の画面でない画面の変更履歴パネルは、更新日時が直近7日（日本時間の日付で、今日を含む7日）の行だけ。
+     * 「検索条件」に「更新日時：a〜b」を出し、DB のアイコンで開く DB確認の一覧にも引き継ぐ。DB確認の画面の変更履歴パネルは全ての行（D-162-01）
+     */
+    public function test_history_panel_shows_recent_seven_days_except_database_screens(): void
+    {
+        $add = fn (string $at) => DB::table('category_histories')->insertGetId([
+            'blog_id' => $this->blog->id, 'category_id' => $this->ids['php'], 'change_set_id' => (string) Str::uuid(),
+            'field' => 'slug', 'old_value' => null, 'new_value' => 'php', 'source' => 'wp_sync', 'changed_at' => Carbon::parse($at, 'UTC'),
+        ]);
+        // 日本時間 2026-11-29 0:00 ちょうどは入り、その1秒前は入らない
+        $first = $add('2026-11-28 15:00:00');
+        $old = $add('2026-11-28 14:59:59');
+
+        $response = $this->get(route('categories.index'))->assertOk();
+        $history = $response->viewData('list')->history();
+        $this->assertSame([$this->ids['h-basic'], $this->ids['h-php'], $this->ids['h-js'], $first], collect($history->rows()->items())->pluck('__id')->all());
+        $this->assertSame(['更新日時' => '2026-11-29〜2026-12-05'], $history->conditions());
+        $this->assertSame([], $response->viewData('list')->conditions());
+
+        // 変更履歴パネルの「検索条件」の表に、更新日時の行
+        preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?</section>#s', $response->getContent(), $panel);
+        $this->assertStringContainsString('<p class="list-conditions-title">検索条件</p>', $panel[0]);
+        $this->assertStringContainsString('2026-11-29〜2026-12-05', $panel[0]);
+        $this->assertStringContainsString('全4件', $panel[0]);
+
+        // DB のアイコン → DB確認のカテゴリの変更履歴の一覧も、同じ更新日時の条件（「検索条件」の表に changed_at として出る）
+        $url = $history->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories']));
+        $carried = $this->get($url)->assertOk();
+        $ids = collect($carried->viewData('list')->rows()->items())->pluck('__id')->sort()->values()->all();
+        $this->assertSame(collect([$first, $this->ids['h-js'], $this->ids['h-php'], $this->ids['h-basic']])->sort()->values()->all(), $ids);
+        $this->assertSame(['changed_at' => '2026-11-29〜2026-12-05'], $carried->viewData('list')->conditions());
+
+        // DB確認の画面（BlogOS の DB のカテゴリ）の変更履歴パネルは、全ての行で、更新日時の条件を出さない
+        $db = $this->get(route('database.blogos-db.index', ['table' => 'categories']))->assertOk()->viewData('list')->history();
+        $this->assertNull($db->definition->recent());
+        $this->assertContains($old, collect($db->rows()->items())->pluck('__id')->all());
+        $this->assertArrayNotHasKey('更新日時', $db->conditions());
+        $this->assertStringNotContainsString('changed_at', urldecode($db->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories']))));
     }
 
     /**

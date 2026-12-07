@@ -2731,6 +2731,18 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * WordPress を変える送るボタンは、タグのポップアップの「登録」とタグ詳細の編集の「更新」を足して11個（ButtonIconTest）。
 * テスト：tests/Feature/Push/TagScreensTest.php（新規）、ListPanelTest.php、ListSettingsTest.php、PagesSmokeTest.php、ButtonIconTest.php。
 
+### 項目162：変更履歴パネルは直近7日（2026-12-07）
+
+**D-162-01 DB確認の画面でない画面の変更履歴パネルは、更新日時が直近7日の行だけを出す**
+* 利用者の指示（2026-12-07）。条件パネル・一覧パネル・変更履歴パネルの形の画面（D-153-12）のうち、DB確認の画面（/database/ の中）でない画面の変更履歴パネルは、更新日時が直近7日の行だけを出す。直近の履歴はその画面で、全ての履歴は DB確認の画面で見る、という形にそろえる。
+* 直近7日：今日を含む7日（日本時間の日付。例：今日が 2026-12-07 なら 2026-12-01〜2026-12-07）。日本時間の始めの日の0時〜今日の23時59分59秒を、UTC で保存している更新日時（changed_at）の範囲にする（一覧の日時の範囲の条件と同じ扱い）。
+* 「検索条件」の表：元の一覧の検索条件（今まで通り）の最後に「更新日時：a〜b」を出す（この変更履歴パネルの中だけ。一覧パネルには出さない）。
+* DB のアイコン：開く先の DB確認の変更履歴のテーブルの一覧に、元の一覧の条件に加えて、更新日時（changed_at）の範囲の条件を引き継ぐ（開く先の「検索条件」の表に changed_at として出る。開く先の条件パネルに changed_at の欄がないときは、欄にない項目の条件として残る）。
+* DB確認の画面（BlogOS の DB の一覧の下の変更履歴パネル）は、日数で絞らず、全ての履歴を出す（今まで通り）。
+* 対象は、変更履歴パネルを出す今の画面（ブログ一覧・投稿一覧・固定ページ一覧・編集案一覧・カテゴリ一覧・タグ一覧）。共通の部品（HistoryList・ListTable::carryUrl）で決めるため、画面ごとの書き換えはない。共通の形への移行を保留にしている画面は、今回も対象外。
+* 実装：App\Support\ListSettings\Definitions\HistoryList（RECENT_DAYS・recent()・scope・fixedConditions）、App\Support\ListSettings\ListTable::carryUrl。BLOGOS_UI 3-9。
+* テスト：tests/Feature/ListHistoryPanelTest.php（今の時刻を 2026-12-05 に固定。直近7日の境目・検索条件・DB のアイコンの引き継ぎ・DB確認の画面は全て）、tests/Feature/Push/CategoryListTest.php（一覧パネルに「検索条件」を出さないことを、一覧パネルの中だけで確かめる）。
+
 
 
 | 事項 | 決める時期 |

@@ -365,7 +365,9 @@ class CategoryListTest extends TestCase
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">条件</span>.*?<span class="list-filter-label">親カテゴリ</span>\s*<div class="list-pick" data-list-pick="f\[parent_id.name\]".*?placeholder="（指定なし）".*?<span class="list-filter-label">名前</span>\s*<input type="text" name="f\[base.name\]" value="" placeholder="含む">.*?<button type="submit" class="btn-secondary">検索</button>#su', $html);
         $this->assertStringNotContainsString('name="parent"', $html);
-        $this->assertStringNotContainsString('検索条件', $html);
+        // 一覧パネルには「検索条件」を出さない（変更履歴パネルには、直近7日の更新日時の「検索条件」が出る。D-162-01）
+        $this->assertStringNotContainsString('検索条件', substr($html, 0, strpos($html, 'id="list-categories-histories-panel"')));
+        $this->assertStringContainsString('検索条件', substr($html, strpos($html, 'id="list-categories-histories-panel"')));
         $this->assertStringContainsString('<p class="list-count">全3件</p>', $html);
         $this->assertStringContainsString('<p>全3件を表示</p>', $html);
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">一覧</span>'), strpos($html, '<span class="panel-title-text">条件</span>'));
