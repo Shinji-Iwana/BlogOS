@@ -44,6 +44,9 @@ final class ListDefinitions
         'program-materials'      => Definitions\ProgramMaterialList::class,
         'program-posts'          => Definitions\ProgramPostList::class,
         'program-pages'          => Definitions\ProgramPageList::class,
+        // タグ一覧・タグ詳細の関連記事（D-161-01）
+        'tags'                   => Definitions\TagList::class,
+        'tag-articles'           => Definitions\TagArticleList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

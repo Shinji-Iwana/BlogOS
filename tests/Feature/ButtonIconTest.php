@@ -28,7 +28,9 @@ class ButtonIconTest extends TestCase
         'partials/delete-modal.blade.php'  => 1, // 共通の削除のポップアップの「削除」（記事の完全削除。D-125-01）
         'categories/partials/create-modal.blade.php' => 1, // カテゴリのポップアップ（新規のモード）の「登録」（WordPress にカテゴリを作る。カテゴリ一覧・子カテゴリ案で共通の部品。D-141-02・D-152-01）
         'categories/show.blade.php'        => 1, // カテゴリの詳細の、編集のポップアップの「更新」（D-128-01。タグ・メディアの画面から切り分けた。D-143-01）
-        'terms/edit.blade.php'             => 1, // 編集のポップアップの「更新」（タグ・メディア。完全に削除は、共通の削除のポップアップへ。D-128-01）
+        'terms/edit.blade.php'             => 1, // 編集のポップアップの「更新」（メディア。完全に削除は、共通の削除のポップアップへ。D-128-01。タグは tags/show へ切り分けた。D-161-01）
+        'tags/partials/create-modal.blade.php' => 1, // タグのポップアップ（新規のモード）の「登録」（WordPress にタグを作る。D-161-01）
+        'tags/show.blade.php'              => 1, // タグの詳細の、編集のポップアップの「更新」（D-161-01）
     ];
 
     public function test_icon_kinds_and_tooltips(): void
@@ -123,7 +125,8 @@ class ButtonIconTest extends TestCase
         // カテゴリ一覧の新規のポップアップの「登録」を足して12個（D-141-02）。カテゴリの詳細をタグ・メディアの画面から切り分け、編集の「更新」が2つの画面に分かれて13個（D-143-01）
         // カテゴリの立ち上げの「新しい技術（親カテゴリ）を始める」の「WordPress に作る」をなくして12個（カテゴリ一覧の新規から作る。D-145-03）
         // カテゴリの立ち上げの画面（公開・親ロードマップの3つ）をなくして9個（D-157-02）
-        $this->assertSame(9, array_sum($expected));
+        // タグ一覧の新規のポップアップの「登録」と、タグの詳細の編集の「更新」（タグ・メディアの画面から切り分けた）を足して11個（D-161-01）
+        $this->assertSame(11, array_sum($expected));
     }
 
     public function test_icons_are_rendered_in_pages(): void

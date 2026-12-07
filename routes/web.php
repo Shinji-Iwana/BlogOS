@@ -52,6 +52,7 @@ use App\Http\Controllers\ListSettingController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Topics\TopicPlanningController;
 use App\Http\Controllers\WordPressUpdateController;
+use App\Http\Controllers\Tags\TagController;
 use App\Http\Controllers\Terms\TermController;
 use App\Http\Controllers\Sync\SyncIssueController;
 use App\Http\Controllers\Sync\SyncRunController;
@@ -179,9 +180,13 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('categories.update');
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
-        // タグ・メディアの更新・削除
-        Route::put('/terms/{type}/{id}', [TermController::class, 'update'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.update');
-        Route::delete('/terms/{type}/{id}', [TermController::class, 'destroy'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.destroy');
+        // タグの新規の登録・更新・削除（/tags の下。カテゴリと同じ形。D-161-01。以前の更新・削除は /terms/tags/{id}）
+        Route::post('/tags', [TagController::class, 'store'])->name('tags.store');
+        Route::put('/tags/{id}', [TagController::class, 'update'])->whereNumber('id')->name('tags.update');
+        Route::delete('/tags/{id}', [TagController::class, 'destroy'])->whereNumber('id')->name('tags.destroy');
+        // メディアの更新・削除（タグは D-161-01 で /tags の下へ移した）
+        Route::put('/terms/{type}/{id}', [TermController::class, 'update'])->whereIn('type', ['media'])->whereNumber('id')->name('terms.update');
+        Route::delete('/terms/{type}/{id}', [TermController::class, 'destroy'])->whereIn('type', ['media'])->whereNumber('id')->name('terms.destroy');
     });
 
     // カテゴリ・タグ・メディアの情報の更新と削除（WORDPRESS_API 21-3）
@@ -191,8 +196,11 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/categories/suggestions', [CategorySuggestionController::class, 'index'])->name('categories.suggestions.index');
     Route::get('/categories/suggestions/{id}', [CategorySuggestionController::class, 'show'])->whereNumber('id')->name('categories.suggestions.show');
     Route::get('/categories/{id}', [CategoryController::class, 'show'])->whereNumber('id')->name('categories.show');
-    // タグ・メディアの詳細（カテゴリは categories.show）
-    Route::get('/terms/{type}/{id}/edit', [TermController::class, 'edit'])->whereIn('type', ['tags', 'media'])->whereNumber('id')->name('terms.edit');
+    // タグの一覧と詳細（D-161-01。カテゴリと同じ形。以前の詳細は /terms/tags/{id}/edit）
+    Route::get('/tags', [TagController::class, 'index'])->name('tags.index');
+    Route::get('/tags/{id}', [TagController::class, 'show'])->whereNumber('id')->name('tags.show');
+    // メディアの詳細（カテゴリは categories.show、タグは tags.show）
+    Route::get('/terms/{type}/{id}/edit', [TermController::class, 'edit'])->whereIn('type', ['media'])->whereNumber('id')->name('terms.edit');
 
     // 同期（D-01-03）。「今すぐ同期」はJobとして登録し、状態は api.sync.status で読む
     Route::get('/sync/issues', [SyncIssueController::class, 'index'])->name('sync.issues.index');

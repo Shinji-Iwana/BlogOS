@@ -187,17 +187,7 @@ class TermPushService
             'parent'      => $parent?->wordpress_id !== null ? (int) $parent->wordpress_id : null,
         ], fn ($value) => $value !== null);
 
-        $operation = $this->runner->withBlogLock($blog, function () use ($blog, $fields, $userId) {
-            $operation = $this->operations->create($blog->id, PushResourceType::Category, PushOperationType::Create, [], $fields, null, $userId);
-
-            $client = WordPressApiClient::forBlog($blog);
-            $response = $this->runner->send($operation, fn () => $client->post($this->runner->endpoint(PushResourceType::Category), $fields));
-            if ($response !== null) {
-                $this->runner->receive($operation, $response->json(), $userId);
-            }
-
-            return $operation->fresh();
-        });
+        $operation = $this->createTerm($blog, PushResourceType::Category, $fields, $userId);
 
         $category = $operation->category_id !== null ? Category::find($operation->category_id) : null;
         if ($category === null) {
@@ -205,6 +195,58 @@ class TermPushService
         }
 
         return $category;
+    }
+
+    /**
+     * タグを作る（タグ一覧の新規のポップアップ。D-161-01）。同じスラッグのタグが既にあれば、それを返す。
+     * スラッグが空なら、WordPress が名前から決める。説明は空なら送らない
+     *
+     * @throws PushException 作れなかった場合（反映記録に残す）
+     */
+    public function createTag(\App\Models\Blog $blog, string $name, ?string $slug, ?int $userId, ?string $description = null): Tag
+    {
+        if ($blog->isArchived()) {
+            throw new PushException('アーカイブしたブログには反映できません。');
+        }
+        $slug = $slug !== null && trim($slug) !== '' ? trim($slug) : null;
+        if ($slug !== null && ($existing = Tag::where('blog_id', $blog->id)->existing()->where('slug', $slug)->first()) !== null) {
+            return $existing;
+        }
+
+        $fields = array_filter([
+            'name'        => $name,
+            'slug'        => $slug,
+            'description' => $description !== null && $description !== '' ? $description : null,
+        ], fn ($value) => $value !== null);
+
+        $operation = $this->createTerm($blog, PushResourceType::Tag, $fields, $userId);
+
+        $tag = $operation->tag_id !== null ? Tag::find($operation->tag_id) : null;
+        if ($tag === null) {
+            throw new PushException("タグ「{$name}」を作れませんでした。反映記録 #{$operation->id} を確認してください。" . ($operation->message ? "（{$operation->message}）" : ''));
+        }
+
+        return $tag;
+    }
+
+    /**
+     * カテゴリ・タグを WordPress に作り、反映記録に残す（同期と同じブログ単位のロックの中）
+     *
+     * @param  array<string, mixed>  $fields  WordPress API に送る項目
+     */
+    protected function createTerm(\App\Models\Blog $blog, PushResourceType $type, array $fields, ?int $userId): WordPressPushOperation
+    {
+        return $this->runner->withBlogLock($blog, function () use ($blog, $type, $fields, $userId) {
+            $operation = $this->operations->create($blog->id, $type, PushOperationType::Create, [], $fields, null, $userId);
+
+            $client = WordPressApiClient::forBlog($blog);
+            $response = $this->runner->send($operation, fn () => $client->post($this->runner->endpoint($type), $fields));
+            if ($response !== null) {
+                $this->runner->receive($operation, $response->json(), $userId);
+            }
+
+            return $operation->fresh();
+        });
     }
 
     /**

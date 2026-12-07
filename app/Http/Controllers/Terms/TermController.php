@@ -11,8 +11,9 @@ use App\Support\Slug;
 use Illuminate\Http\Request;
 
 /**
- * タグ・メディアの詳細と、情報の更新・削除（WORDPRESS_API 21-3・22章、D-15-05）。{type} は tags / media。
+ * メディアの詳細と、情報の更新・削除（WORDPRESS_API 21-3・22章、D-15-05）。{type} は media（ルートで決める）。
  * カテゴリの詳細・更新・削除は /categories の下（Categories\CategoryController。D-143-01・D-144-02）。
+ * タグは /tags の下（Tags\TagController。D-161-01。以前は {type} が tags のときにここで扱った）。
  */
 class TermController extends Controller
 {

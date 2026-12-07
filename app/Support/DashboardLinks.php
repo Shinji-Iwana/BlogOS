@@ -23,6 +23,7 @@ class DashboardLinks
             ['label' => 'WordPress反映履歴', 'route' => 'push-operations.index', 'blog' => true],
             ['label' => '記事案', 'route' => 'topics.index', 'blog' => true],
             ['label' => 'カテゴリ', 'route' => 'categories.index', 'blog' => true],
+            ['label' => 'タグ', 'route' => 'tags.index', 'blog' => true],
             ['label' => 'タイトル・メタディスクリプションの改善の候補', 'route' => 'articles.titles', 'blog' => true],
             ['label' => '内部リンクの確認', 'route' => 'links.check', 'blog' => true],
             ['label' => '管理情報の案の確認', 'route' => 'management-suggestions.index', 'blog' => true],

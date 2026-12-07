@@ -69,6 +69,9 @@ class ListPanelTest extends TestCase
         'materials/programs/index.blade.php',
         // アフィリエイト提携先詳細の教材・記事（投稿）・記事（固定ページ）（D-160-03）
         'materials/programs/show.blade.php',
+        // タグ一覧・タグ詳細の関連記事（D-161-01）
+        'tags/index.blade.php',
+        'tags/show.blade.php',
     ];
 
     /**
