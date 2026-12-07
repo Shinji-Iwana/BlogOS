@@ -662,14 +662,102 @@
         window.addEventListener('resize', hide);
     }
 
+    // ==========================================================
+    // 画面を移るときのロード中の表示（D-163-01。見た目は public/css/blogos.css の .page-loading）
+    // ----------------------------------------------------------
+    // ・出す：同じサイトの別の画面へ移るリンクを、そのまま押したとき。フォームを送ったとき（検索・ポップアップの登録・更新など。
+    //   form.submit() で送るものも）。押してすぐに出す。
+    // ・出さない：別のタブで開くリンク（target）・ダウンロード（download）・同じ画面の中の移動（#…）・ほかのサイト・
+    //   Ctrl／⌘／Shift／Alt を押しながら・中ボタン・ほかの処理が止めたもの（画面のパネルで開くリンク・ポップアップを開く・
+    //   送る前の確認で「キャンセル」・data-no-loading を付けたもの）。
+    //   ほかの処理の後に決めるため、document ではなく window で受ける（document の処理が先に動く）。
+    // ・消す：移る先の画面が開いたとき（画面が置き換わる）。ブラウザの「戻る」で戻ったとき（pageshow）。
+    //   画面が移らないまま2分たったとき（念のため。AI の実行など時間のかかる処理の途中では消さないよう長めに）。
+    // ==========================================================
+    const PAGE_LOADING_TIMEOUT = 120000;
+    let pageLoading = null;
+    let pageLoadingTimer = null;
+
+    function pageLoadingElement() {
+        if (pageLoading === null) {
+            pageLoading = document.createElement('div');
+            pageLoading.className = 'page-loading';
+            pageLoading.setAttribute('role', 'status');
+            pageLoading.setAttribute('aria-label', '読み込み中');
+            pageLoading.innerHTML = '<svg class="page-loading-spinner" viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+                + '<circle cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-opacity=".18" stroke-width="3"/>'
+                + '<circle class="ring-outer" cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="58 118"/>'
+                + '<circle class="ring-inner" cx="32" cy="32" r="19" stroke="#66d9ff" stroke-width="3.5" stroke-dasharray="4 3"/>'
+                + '<circle class="core" cx="32" cy="32" r="6" fill="#dcf8ff"/>'
+                + '</svg>';
+            document.body.appendChild(pageLoading);
+        }
+
+        return pageLoading;
+    }
+
+    function showPageLoading() {
+        pageLoadingElement().classList.add('is-active');
+        clearTimeout(pageLoadingTimer);
+        pageLoadingTimer = setTimeout(hidePageLoading, PAGE_LOADING_TIMEOUT);
+    }
+
+    function hidePageLoading() {
+        clearTimeout(pageLoadingTimer);
+        if (pageLoading !== null) {
+            pageLoading.classList.remove('is-active');
+        }
+    }
+
+    function initPageLoading() {
+        window.addEventListener('click', (event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            const link = event.target.closest ? event.target.closest('a[href]') : null;
+            if (!link || link.closest('[data-no-loading]') || !sameSiteUrl(link)) {
+                return;
+            }
+            showPageLoading();
+        });
+
+        window.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (event.defaultPrevented || form.closest('[data-no-loading]')) {
+                return;
+            }
+            // 押したボタンの formtarget も見る（別のタブに送るものは出さない）
+            const target = (event.submitter && event.submitter.getAttribute('formtarget')) || form.getAttribute('target');
+            if (target && target !== '_self') {
+                return;
+            }
+            showPageLoading();
+        });
+
+        // form.submit() は submit を起こさないため、送る前に出す（メニューの即時実行・選ぶ欄を変えたら送るものなど）
+        const submit = HTMLFormElement.prototype.submit;
+        HTMLFormElement.prototype.submit = function () {
+            const target = this.getAttribute('target');
+            if (!this.closest('[data-no-loading]') && (!target || target === '_self')) {
+                showPageLoading();
+            }
+
+            return submit.call(this);
+        };
+
+        window.addEventListener('pageshow', hidePageLoading);
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initMenu);
         document.addEventListener('DOMContentLoaded', initScreens);
         document.addEventListener('DOMContentLoaded', initTips);
+        document.addEventListener('DOMContentLoaded', initPageLoading);
     } else {
         initMenu();
         initScreens();
         initTips();
+        initPageLoading();
     }
 
     if (document.readyState === 'loading') {

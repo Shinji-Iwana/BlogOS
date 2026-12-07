@@ -2008,3 +2008,90 @@ td.cell-empty::after {
         display: inline;
     }
 }
+
+/* ==========================================================
+   画面を移るときのロード中の表示（D-163-01。public/js/blogos.js の initPageLoading が出す・消す）
+   ----------------------------------------------------------
+   リンクを押す・フォームを送ると、画面全体を黒で薄く（暗く）し、真ん中に青のロード中の動き
+   （逆向きに回る2つの輪と、脈打つ中心の点。アークリアクターに合わせた形）を出す。
+   移る先の画面が開くと、画面が置き換わって消える。薄くしている間は、画面の上の操作はできない。
+   ポップアップ（z-index 9999）・ツールチップ（10000）より上に出す。
+   ========================================================== */
+.page-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+    cursor: progress;
+}
+
+.page-loading.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.15s ease;
+}
+
+.page-loading-spinner {
+    width: 76px;
+    height: 76px;
+    filter: drop-shadow(0 0 6px rgba(79, 211, 255, 0.85)) drop-shadow(0 0 16px rgba(79, 211, 255, 0.45));
+}
+
+.page-loading-spinner .ring-outer {
+    transform-origin: 50% 50%;
+    animation: page-loading-spin 1.1s linear infinite;
+}
+
+.page-loading-spinner .ring-inner {
+    transform-origin: 50% 50%;
+    animation: page-loading-spin 2.2s linear infinite reverse;
+}
+
+.page-loading-spinner .core {
+    transform-origin: 50% 50%;
+    animation: page-loading-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes page-loading-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes page-loading-pulse {
+    0%,
+    100% {
+        opacity: 0.55;
+        transform: scale(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+}
+
+@media (max-width: 640px) {
+    .page-loading-spinner {
+        width: 56px;
+        height: 56px;
+    }
+}
+
+/* 動きを減らす設定の利用者には、ゆっくり回し、点は脈打たせない */
+@media (prefers-reduced-motion: reduce) {
+    .page-loading-spinner .ring-outer,
+    .page-loading-spinner .ring-inner {
+        animation-duration: 3s;
+    }
+
+    .page-loading-spinner .core {
+        animation: none;
+    }
+}

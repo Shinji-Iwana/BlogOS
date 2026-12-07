@@ -1,0 +1,42 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+/**
+ * 画面を移るときのロード中の表示（D-163-01。docs/BLOGOS_UI.md 1-1）：リンクを押す・フォームを送ると、画面全体を薄くし、青のロード中の動きを出す。
+ * 動きそのもの（出す・出さない）は、ブラウザで確かめる（確認画面 r89・loading-preview）。ここでは、部品があることと、決まりの要の部分を確かめる
+ */
+class PageLoadingTest extends TestCase
+{
+    public function test_script_and_style(): void
+    {
+        $js = file_get_contents(public_path('js/blogos.js'));
+        // リンク・フォームの送信・form.submit() で出し、戻ったとき（pageshow）に消す。ほかの処理が止めたものは出さない（window で受ける）
+        $this->assertStringContainsString("window.addEventListener('click',", $js);
+        $this->assertStringContainsString("window.addEventListener('submit',", $js);
+        $this->assertStringContainsString('HTMLFormElement.prototype.submit = function', $js);
+        $this->assertStringContainsString("window.addEventListener('pageshow', hidePageLoading);", $js);
+        $this->assertStringContainsString('event.defaultPrevented', $js);
+        $this->assertStringContainsString('[data-no-loading]', $js);
+        $this->assertStringContainsString('const PAGE_LOADING_TIMEOUT = 120000;', $js);
+        $this->assertStringContainsString("document.addEventListener('DOMContentLoaded', initPageLoading);", $js);
+
+        $css = file_get_contents(public_path('css/blogos.css'));
+        // 画面全体を黒で薄くし、ポップアップ（9999）・ツールチップ（10000）より上に出す。動きは青
+        $this->assertMatchesRegularExpression('/\.page-loading \{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 10001;[^}]*background: rgba\(0, 0, 0, 0\.6\);/', $css);
+        $this->assertStringContainsString('.page-loading.is-active {', $css);
+        $this->assertStringContainsString('@keyframes page-loading-spin', $css);
+        $this->assertStringContainsString('#4fd3ff', $js);
+    }
+
+    /**
+     * ダウンロードのリンクは、画面を移らないため download を付ける（ロード中の表示を出さない）
+     */
+    public function test_download_link_has_download_attribute(): void
+    {
+        $view = file_get_contents(resource_path('views/server/index.blade.php'));
+        $this->assertStringContainsString("<a href=\"{{ route('server.backups.download', ['backup' => \$backup->id, 'key' => \$file['key']]) }}\" download>", $view);
+    }
+}

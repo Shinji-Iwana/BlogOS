@@ -113,7 +113,8 @@
                                     <ul>
                                         @foreach ($backup->files as $file)
                                             <li>
-                                                <a href="{{ route('server.backups.download', ['backup' => $backup->id, 'key' => $file['key']]) }}">{{ $file['label'] }}</a>
+                                                {{-- download：画面を移らないため、ロード中の表示を出さない（D-163-01） --}}
+                                                <a href="{{ route('server.backups.download', ['backup' => $backup->id, 'key' => $file['key']]) }}" download>{{ $file['label'] }}</a>
                                                 （{{ $size($file['bytes']) }}）
                                                 @if ($file['downloaded_at'])<span class="text-muted">ダウンロード済み</span>@endif
                                             </li>
