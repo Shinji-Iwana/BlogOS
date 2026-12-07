@@ -362,8 +362,8 @@
         placeDrawer();
         crumbs = [];
         renderCrumbs();
-        // 中の画面が開くまで、ロード中の表示を出す（中の画面が開いたら消す。下の frame の load。D-163-02）
-        showPageLoading();
+        // 中の画面が開くまで、パネルの中の画面の部分にロード中の表示を出す（中の画面が開いたら消す。下の frame の load。D-163-02・D-163-03）
+        showDrawerLoading();
         frame.src = url;
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
@@ -471,8 +471,8 @@
                     // その画面に戻る（最後に見ていた状態。例：2ページ目）。後ろの記録は消す
                     crumbs = crumbs.slice(0, index + 1);
                     renderCrumbs();
-                    // 戻る先の画面が開くまで、ロード中の表示を出す（D-163-02）
-                    showPageLoading();
+                    // 戻る先の画面が開くまで、パネルの中の画面の部分にロード中の表示を出す（D-163-02・D-163-03）
+                    showDrawerLoading();
                     frame.src = crumb.url;
                 });
                 trail.append(link);
@@ -523,6 +523,8 @@
                 if (!isDrawerOpen()) {
                     return;
                 }
+                // 読み込み直した画面が開くまで、パネルの中の画面の部分にロード中の表示を出す（D-163-03）
+                showDrawerLoading();
                 try {
                     frame.contentWindow.location.replace(frame.contentWindow.location.href);
                 } catch (e) {
@@ -677,45 +679,55 @@
     // ・出さない：別のタブで開くリンク（target）・ダウンロード（download）・同じ画面の中の移動（#…）・ほかのサイト・
     //   Ctrl／⌘／Shift／Alt を押しながら・中ボタン・ほかの処理が止めたもの（画面のパネルで開くリンク・ポップアップを開く・
     //   送る前の確認で「キャンセル」・data-no-loading を付けたもの）。
-    // ・画面のパネル（トップページのリンク・パンくずリスト）は、パネルの処理（BlogOS.openScreen・パンくずリストのリンク）が出し、
-    //   パネルの中の画面が開いたら（frame の load）・パネルを閉じたら消す（D-163-02）。
     //   ほかの処理の後に決めるため、document ではなく window で受ける（document の処理が先に動く）。
     // ・消す：移る先の画面が開いたとき（画面が置き換わる）。ブラウザの「戻る」で戻ったとき（pageshow）。
     //   画面が移らないまま2分たったとき（念のため。AI の実行など時間のかかる処理の途中では消さないよう長めに）。
+    // ・画面のパネル（トップページのリンクで開く・パンくずリストで戻る・読み込み直す）は、パネルの処理（BlogOS.openScreen・
+    //   パンくずリストのリンク・読み込み直すアイコン）が、パネルの中の画面の部分（iframe の上）だけに出す（パネルの中の画面で
+    //   リンクを押したときと同じ範囲。showDrawerLoading）。パネルの中の画面が開いたら（frame の load）・パネルを閉じたら消す（D-163-02・D-163-03）。
     // ==========================================================
     const PAGE_LOADING_TIMEOUT = 120000;
-    let pageLoading = null;
+    // 出す先（document.body：画面全体。画面のパネル：パネルの中の画面の部分）=> 表示の要素
+    const pageLoadings = new Map();
     let pageLoadingTimer = null;
 
-    function pageLoadingElement() {
-        if (pageLoading === null) {
-            pageLoading = document.createElement('div');
-            pageLoading.className = 'page-loading';
-            pageLoading.setAttribute('role', 'status');
-            pageLoading.setAttribute('aria-label', '読み込み中');
-            pageLoading.innerHTML = '<svg class="page-loading-spinner" viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    function pageLoadingElement(container) {
+        if (!pageLoadings.has(container)) {
+            const element = document.createElement('div');
+            element.className = container === document.body ? 'page-loading' : 'page-loading page-loading-inner';
+            element.setAttribute('role', 'status');
+            element.setAttribute('aria-label', '読み込み中');
+            element.innerHTML = '<svg class="page-loading-spinner" viewBox="0 0 64 64" fill="none" aria-hidden="true">'
                 + '<circle cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-opacity=".18" stroke-width="3"/>'
                 + '<circle class="ring-outer" cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="58 118"/>'
                 + '<circle class="ring-inner" cx="32" cy="32" r="19" stroke="#66d9ff" stroke-width="3.5" stroke-dasharray="4 3"/>'
                 + '<circle class="core" cx="32" cy="32" r="6" fill="#dcf8ff"/>'
                 + '</svg>';
-            document.body.appendChild(pageLoading);
+            container.appendChild(element);
+            pageLoadings.set(container, element);
         }
 
-        return pageLoading;
+        return pageLoadings.get(container);
     }
 
-    function showPageLoading() {
-        pageLoadingElement().classList.add('is-active');
+    function showPageLoading(container = document.body) {
+        pageLoadingElement(container).classList.add('is-active');
         clearTimeout(pageLoadingTimer);
         pageLoadingTimer = setTimeout(hidePageLoading, PAGE_LOADING_TIMEOUT);
     }
 
+    /**
+     * 画面のパネルの中の画面の部分（パネルの見出しの行・パンくずリストの下）だけに出す（D-163-03）
+     */
+    function showDrawerLoading() {
+        const element = pageLoadingElement(drawer);
+        element.style.top = frame.offsetTop + 'px';
+        showPageLoading(drawer);
+    }
+
     function hidePageLoading() {
         clearTimeout(pageLoadingTimer);
-        if (pageLoading !== null) {
-            pageLoading.classList.remove('is-active');
-        }
+        pageLoadings.forEach((element) => element.classList.remove('is-active'));
     }
 
     function initPageLoading() {

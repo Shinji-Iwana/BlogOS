@@ -2037,6 +2037,13 @@ td.cell-empty::after {
     transition: opacity 0.15s ease;
 }
 
+/* 画面のパネルの中の画面の部分（パネルの見出しの行・パンくずリストの下。iframe の上）だけに出す（D-163-03）。
+   パネル（.screen-drawer。position: fixed）の中に置き、上の端（top）は JavaScript が iframe の位置に合わせる */
+.page-loading-inner {
+    position: absolute;
+    z-index: 2;
+}
+
 .page-loading-spinner {
     width: 76px;
     height: 76px;
