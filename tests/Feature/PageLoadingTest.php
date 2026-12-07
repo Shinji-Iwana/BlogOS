@@ -23,6 +23,12 @@ class PageLoadingTest extends TestCase
         $this->assertStringContainsString('const PAGE_LOADING_TIMEOUT = 120000;', $js);
         $this->assertStringContainsString("document.addEventListener('DOMContentLoaded', initPageLoading);", $js);
 
+        // 画面のパネル（トップページのリンク・パンくずリスト）も出し、パネルの中の画面が開いたら・閉じたら消す（D-163-02）
+        $this->assertMatchesRegularExpression("/BlogOS\.openScreen = function \(url\) \{.*?showPageLoading\(\);\s*frame\.src = url;/s", $js);
+        $this->assertMatchesRegularExpression("/BlogOS\.closeScreen = function \(\) \{.*?hidePageLoading\(\);/s", $js);
+        $this->assertMatchesRegularExpression("/showPageLoading\(\);\s*frame\.src = crumb\.url;/", $js);
+        $this->assertMatchesRegularExpression("/frame\.addEventListener\('load', \(\) => \{\s*\/\/[^\n]*\n\s*hidePageLoading\(\);/", $js);
+
         $css = file_get_contents(public_path('css/blogos.css'));
         // 画面全体を黒で薄くし、ポップアップ（9999）・ツールチップ（10000）より上に出す。動きは青
         $this->assertMatchesRegularExpression('/\.page-loading \{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: 10001;[^}]*background: rgba\(0, 0, 0, 0\.6\);/', $css);

@@ -362,6 +362,8 @@
         placeDrawer();
         crumbs = [];
         renderCrumbs();
+        // 中の画面が開くまで、ロード中の表示を出す（中の画面が開いたら消す。下の frame の load。D-163-02）
+        showPageLoading();
         frame.src = url;
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
@@ -377,6 +379,7 @@
         document.body.classList.remove('drawer-open');
         crumbs = [];
         renderCrumbs();
+        hidePageLoading();
         // 閉じ終わってから中身を消す（次に開いたとき、前の画面が一瞬見えないように）
         window.setTimeout(() => { if (!isDrawerOpen()) { frame.src = 'about:blank'; } }, 300);
         BlogOS.idle();
@@ -468,6 +471,8 @@
                     // その画面に戻る（最後に見ていた状態。例：2ページ目）。後ろの記録は消す
                     crumbs = crumbs.slice(0, index + 1);
                     renderCrumbs();
+                    // 戻る先の画面が開くまで、ロード中の表示を出す（D-163-02）
+                    showPageLoading();
                     frame.src = crumb.url;
                 });
                 trail.append(link);
@@ -476,6 +481,8 @@
 
         // パネルの中で画面を移ったら、題名と「全画面で開く」の行き先を合わせ、パンくずリストに加える
         frame.addEventListener('load', () => {
+            // パネルを開いた・パンくずリストで戻ったときのロード中の表示は、中の画面が開いたら消す（D-163-02）
+            hidePageLoading();
             if (!isDrawerOpen()) {
                 return;
             }
@@ -670,6 +677,8 @@
     // ・出さない：別のタブで開くリンク（target）・ダウンロード（download）・同じ画面の中の移動（#…）・ほかのサイト・
     //   Ctrl／⌘／Shift／Alt を押しながら・中ボタン・ほかの処理が止めたもの（画面のパネルで開くリンク・ポップアップを開く・
     //   送る前の確認で「キャンセル」・data-no-loading を付けたもの）。
+    // ・画面のパネル（トップページのリンク・パンくずリスト）は、パネルの処理（BlogOS.openScreen・パンくずリストのリンク）が出し、
+    //   パネルの中の画面が開いたら（frame の load）・パネルを閉じたら消す（D-163-02）。
     //   ほかの処理の後に決めるため、document ではなく window で受ける（document の処理が先に動く）。
     // ・消す：移る先の画面が開いたとき（画面が置き換わる）。ブラウザの「戻る」で戻ったとき（pageshow）。
     //   画面が移らないまま2分たったとき（念のため。AI の実行など時間のかかる処理の途中では消さないよう長めに）。
