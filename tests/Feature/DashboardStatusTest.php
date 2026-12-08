@@ -152,7 +152,7 @@ class DashboardStatusTest extends TestCase
 
         $this->get(route('home'))->assertOk()
             ->assertSee('記事：', false)
-            ->assertSee(route('drafts.index'))
+            ->assertSee(route('articles.index', ['type' => 'posts']))
             ->assertSee('今すぐ同期')
             ->assertDontSee('SYSTEM STATUS')
             // ログアウトは、ヘッダーのアイコンだけ（D-54）

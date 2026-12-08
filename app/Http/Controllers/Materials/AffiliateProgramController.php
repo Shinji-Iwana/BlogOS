@@ -77,7 +77,7 @@ class AffiliateProgramController extends Controller
     }
 
     /**
-     * プログラムを手で登録する（もしもの広告ID（p_id）、または識別子。メニューの「設定 → アフィリエイト提携先を登録」。D-63-20）
+     * プログラムを手で登録する（もしもの広告ID（p_id）、または識別子。アフィリエイト提携先一覧の新規（＋）のアイコン。D-63-20・D-165-01）
      */
     public function store(Request $request)
     {

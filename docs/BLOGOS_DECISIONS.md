@@ -2815,6 +2815,16 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：App\Enums\AiMode（Proofreading）、resources/ai/templates/proofreading.md、App\Services\Ai\ProofreadingService・AiOutputParser::proofreading・AiRunService（start・process・runApi）・PromptBuilder・AiBatchService（proofreadDraft）、App\Services\Quality\ArticleStructureChecker、AiGenerationController（reviseWithProofreading）・routes/web.php、resources/views/ai/generations/create・show、drafts/edit、config/blogos.php（ai.methods・ai.api.defaults・ai.proofreading）、config/queue.php、App\Support\AiJobTimeout。
 * テスト：tests/Feature/Quality/ProofreadingTest.php（新規。BlogOS の確認・重さでの判定・改修 → 検閲 NG → 指摘での改修 → 検閲 OK → 採点・BlogOS の確認で戻す・戻すのは2回まで・止めたとき・新規記事作成の後・画面からの単発の検閲と改修）。
 
+### 項目165：メニューとトップページの入口から、ほかの画面で開けるリンクを外す（2026-12-09）
+
+**D-165-01 メニュー「設定」から「アフィリエイト提携先を登録」を外す。トップページの入口から「編集案」「教材案」を外す**
+* 利用者の指示（2026-12-09）：同じ画面を開ける場所が、ほかにあるため。
+* 「アフィリエイト提携先を登録」：アフィリエイト提携先一覧の一覧パネルの新規（＋）のアイコンで、同じ登録のポップアップを開ける（D-160-01）。D-63-20 のメニューの項目をなくす。ポップアップ（materials/programs/modal）は、今までどおり layouts/header から読み込む。
+* 「編集案」（記事のパネル）：投稿一覧・固定ページ一覧の上のリンクから開ける。
+* 「教材案」（収益のパネル）：教材一覧の上のリンクから開ける。
+* 実装：App\Support\MenuItems・DashboardLinks、resources/views/materials/programs/index・modal、layouts/header（説明の文だけ）。
+* テスト：tests/Feature/ThemeTest.php（設定の中の順）・Materials/AffiliateProgramTest.php（メニューに出さない・一覧の新規のアイコン）・DashboardStatusTest.php。
+
 
 
 | 事項 | 決める時期 |

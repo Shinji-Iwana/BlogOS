@@ -155,9 +155,10 @@ class AffiliateProgramTest extends TestCase
 
     public function test_program_can_be_registered_by_hand(): void
     {
-        // メニューの「設定」の「OpenAI」の下に「アフィリエイト提携先を登録」（順は D-63-26）。押すとポップアップを開く（D-63-20）
-        $html = $this->get(route('scheduled-tasks.runs'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<summary>OpenAI<\/summary>.*?data-modal-open="affiliate-program-modal" >アフィリエイト提携先を登録<\/a><\/li>\s*<li class="site-menu-sub">\s*<details>\s*<summary>即時実行<\/summary>/s', $html);
+        // 登録のポップアップは、アフィリエイト提携先一覧の新規（＋）のアイコンから開く。メニューの「設定」には出さない（D-165-01）
+        $html = $this->get(route('materials.programs.index'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('>アフィリエイト提携先を登録</a>', $html);
+        $this->assertStringContainsString('data-modal-open="affiliate-program-modal"', $html);
         $this->assertMatchesRegularExpression('/id="affiliate-program-modal".*?<h2 class="modal-title">.*?<span class="modal-title-text">アフィリエイト提携先<\/span>/s', $html);
         // 並びは ASP → 広告ID → 教材の種類・状態（左右に並べる） → 名前 → メモ（D-106）
         $this->assertMatchesRegularExpression('/id="affiliate-program-modal".*?name="asp".*?name="external_id".*?<div class="modal-field-row">\s*<label class="modal-field">\s*<span class="modal-label">教材の種類<\/span>.*?name="status".*?<\/label>\s*<\/div>\s*<label class="modal-field">\s*<span class="modal-label">名前<\/span>.*?name="memo"/s', $html);

@@ -63,8 +63,6 @@ class MenuItems
                 // 押すと音声操作ポップアップを開く（画面は移らない）
                 ['label' => '音声操作', 'modal' => 'voice-settings-modal'],
             ]],
-            // 押すとアフィリエイト提携先の登録ポップアップを開く（以前は画面「アフィリエイトのプログラム」の欄。D-63-20）
-            ['label' => 'アフィリエイト提携先を登録', 'modal' => 'affiliate-program-modal'],
             // 即時実行（下の階層。項目は ScheduledTasks::runNowKeys()。押すと、確認してから定期実行を今すぐ Queue に登録する。D-63-09）
             ['label' => '即時実行', 'children' => 'run-now'],
             // 定期実行の設定（下の階層。項目は ScheduledTasks::MENU。押すと、いつ・有効の設定のポップアップを開く。D-63）

@@ -19,7 +19,6 @@ class DashboardLinks
         ['key' => 'articles', 'code' => 'ARTICLES', 'label' => '記事', 'links' => [
             ['label' => '投稿', 'route' => 'articles.index', 'params' => ['type' => 'posts'], 'blog' => true],
             ['label' => '固定ページ', 'route' => 'articles.index', 'params' => ['type' => 'pages'], 'blog' => true],
-            ['label' => '編集案', 'route' => 'drafts.index', 'blog' => true],
             ['label' => 'WordPress反映履歴', 'route' => 'push-operations.index', 'blog' => true],
             ['label' => '記事案', 'route' => 'topics.index', 'blog' => true],
             ['label' => 'カテゴリ', 'route' => 'categories.index', 'blog' => true],
@@ -38,7 +37,6 @@ class DashboardLinks
         ['key' => 'revenue', 'code' => 'REVENUE', 'label' => '収益', 'links' => [
             ['label' => '教材（書籍・Udemy・スクール・問題集）', 'route' => 'materials.index', 'blog' => true],
             ['label' => 'アフィリエイト提携先', 'route' => 'materials.programs.index', 'blog' => true],
-            ['label' => '教材案', 'route' => 'materials.suggestions.index', 'blog' => true],
             ['label' => '記事の教材の見直し', 'route' => 'materials.reviews.index', 'blog' => true],
         ]],
         ['key' => 'images', 'code' => 'IMAGES', 'label' => '画像', 'links' => [

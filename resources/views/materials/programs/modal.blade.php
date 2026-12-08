@@ -1,7 +1,7 @@
 {{--
     アフィリエイト提携先のポップアップ（D-63-20。以前は画面「アフィリエイトのプログラム」の「プログラムを登録する」の欄。D-33-08）
 
-    新規のモード：メニューの「設定 → アフィリエイト提携先を登録」と、アフィリエイト提携先一覧の一覧パネルの新規（＋）のアイコンで開く（data-modal-open="affiliate-program-modal"。layouts/header から読み込む）。
+    新規のモード：アフィリエイト提携先一覧の一覧パネルの新規（＋）のアイコンで開く（data-modal-open="affiliate-program-modal"。layouts/header から読み込む）。
       登録の後は、開いていた画面に戻り、このポップアップを開いて結果を出す（session の affiliate_program_modal）。
       入力の誤りで戻ったときも、ポップアップを開いたままにして誤りを出す（_form）。
     編集のモード（D-160-01）：アフィリエイト提携先の詳細の「詳細」パネルの編集のアイコンで開く（$editProgram を渡す。id は affiliate-program-edit-modal）。
