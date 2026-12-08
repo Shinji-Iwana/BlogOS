@@ -1,0 +1,209 @@
+/* ==========================================================
+   AI の稼働状況のパネル（トップページ。D-164-03）
+   ----------------------------------------------------------
+   アークリアクターと状態のパネルの下に、役ごとのパネル（画像・状態・実行中と待ちの数）を並べる。
+   動いているパネルは、マウスを乗せたときと同じ見た目（背景の光・枠を流れる電気）にし、アークリアクターから線を引く。
+   休憩中・順番待ちのパネルは暗くし、動かさない。休憩中は休憩の画像にする。
+   部品：themes/ironman/components/ai-crew、動き：js/dashboard/crew.js
+   ========================================================== */
+
+.hud-crew {
+    margin: 28px 0 8px;
+}
+
+.hud-crew-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+    margin-bottom: 12px;
+    padding-left: 14px;
+    border-left: 3px solid var(--im-cyan);
+}
+
+.hud-crew-title {
+    font-family: Orbitron, "Rajdhani", sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    color: var(--im-text);
+}
+
+.hud-crew-title-ja {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--im-cyan);
+}
+
+.hud-crew-lanes {
+    font-size: 13px;
+    color: var(--im-text-muted);
+}
+
+.hud-crew-lanes strong {
+    color: var(--im-cyan);
+}
+
+.hud-crew-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.hud-crew-panel {
+    --crew-accent: var(--im-text-faint);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 10px 12px !important;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.hud-crew-panel .hud-panel-head {
+    margin-bottom: 8px;
+}
+
+.hud-crew-panel .hud-panel-code {
+    font-size: 10px;
+}
+
+.hud-crew-figure {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 60%, rgba(102, 217, 255, 0.10), transparent 70%);
+}
+
+.hud-crew-figure img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    /* 画像の背景は黒。明るい方の色を残す重ね方にして、黒い四角を出さず、パネルの背景に馴染ませる */
+    mix-blend-mode: lighten;
+    transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.hud-crew-state {
+    margin: 8px 0 2px;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--im-text-muted);
+}
+
+.hud-crew-count {
+    margin: 0;
+    font-size: 12px;
+    text-align: center;
+    color: var(--im-text-dim);
+    white-space: nowrap;
+}
+
+.hud-crew-count strong {
+    font-size: 14px;
+    color: var(--im-text);
+}
+
+/* 動いている：マウスを乗せたとき（css/components/panel.css の .hud-panel:hover）と同じ見た目を、いつも出す。
+   背景の光と、枠を流れる電気（.hud-panel-flow。js/script.js が置く）。状態の文字も光らせる */
+.hud-crew-panel[data-crew-state="running"] {
+    --crew-accent: var(--im-cyan);
+    background:
+        linear-gradient(180deg,
+            color-mix(in srgb, var(--hud-accent) 20%, transparent) 0%,
+            color-mix(in srgb, var(--hud-accent) 8%, transparent) 100%);
+    box-shadow: inset 0 0 34px color-mix(in srgb, var(--hud-accent) 22%, transparent);
+}
+
+.hud-crew-panel[data-crew-state="running"] > .hud-panel-flow {
+    opacity: 1;
+}
+
+.hud-crew-panel[data-crew-state="running"] > .hud-panel-flow path {
+    animation-play-state: running;
+}
+
+.hud-crew-panel[data-crew-state="running"] .hud-crew-state {
+    color: var(--im-cyan-bright);
+    text-shadow: 0 0 8px rgba(102, 217, 255, 0.8);
+}
+
+/* 動いている役の画像は、少し上下させる（最初の見本と同じ動き） */
+.hud-crew-panel[data-crew-state="running"] .hud-crew-figure img {
+    animation: crewBob 2.4s ease-in-out infinite;
+}
+
+@keyframes crewBob {
+    50% { transform: translateY(-3px); }
+}
+
+/* 動きを減らす設定の端末では、上下させない */
+@media (prefers-reduced-motion: reduce) {
+    .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img {
+        animation: none;
+    }
+}
+
+/* 休憩中・順番待ち：パネル全体を、ロード中の表示と同じ黒（rgba(0,0,0,0.6)）で暗くし、動かさない
+   （マウスを乗せても、背景の光・枠の電気を出さない）。休憩中は休憩の画像、順番待ちは自分の画像 */
+.hud-crew-panel[data-crew-state="rest"]::before,
+.hud-crew-panel[data-crew-state="waiting"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+}
+
+.hud-crew-panel[data-crew-state="rest"]:hover,
+.hud-crew-panel[data-crew-state="waiting"]:hover,
+.hud-crew-panel[data-crew-state="rest"]:focus-within,
+.hud-crew-panel[data-crew-state="waiting"]:focus-within {
+    background: none;
+    box-shadow: none;
+}
+
+.hud-crew-panel[data-crew-state="rest"] > .hud-panel-flow,
+.hud-crew-panel[data-crew-state="waiting"] > .hud-panel-flow {
+    opacity: 0 !important;
+}
+
+.hud-crew-panel[data-crew-state="rest"] > .hud-panel-flow path,
+.hud-crew-panel[data-crew-state="waiting"] > .hud-panel-flow path {
+    animation-play-state: paused !important;
+}
+
+/* 順番待ちの文字は金色（暗くした上でも読めるよう、文字は暗くする黒より上に出す） */
+.hud-crew-panel[data-crew-state="waiting"] .hud-crew-state {
+    position: relative;
+    z-index: 3;
+    color: var(--im-gold);
+}
+
+/* アークリアクターから、動いているパネルへの線（電気が流れる。今の線の部品の見た目を使う） */
+.hud-crew-connector .hud-connector-flow {
+    animation-play-state: running;
+}
+
+/* 狭い画面：4列 → 2列。線は出さない（今の線と同じ。js/dashboard/crew.js） */
+@media (max-width: 1024px) {
+    .hud-crew-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .hud-crew-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 見出しの行の文字は、線の上に出す（線は文字の後ろを通る） */
+.hud-crew-bar > span {
+    position: relative;
+    z-index: 1;
+    padding: 0 4px;
+    background: var(--im-bg);
+}

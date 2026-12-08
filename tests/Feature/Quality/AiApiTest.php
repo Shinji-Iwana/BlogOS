@@ -107,7 +107,7 @@ class AiApiTest extends TestCase
             return $request->hasHeader('Authorization', 'Bearer sk-test-key')
                 && $request['model'] === 'gpt-6-sol'
                 && $request['reasoning'] === ['effort' => 'medium']
-                && $request['max_output_tokens'] === 48000
+                && $request['max_output_tokens'] === 16000 // 品質診断の出力の上限（実行モードごと。D-164-02）
                 && $request['store'] === false
                 && str_contains($request['input'], 'PHP入門');
         });

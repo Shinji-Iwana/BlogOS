@@ -29,7 +29,7 @@
     </p>
 
     <p class="text-muted">
-        選んだ記事に、1記事ずつAPI実行します（Queueの処理で順に動きます。ローカルでは <code>php artisan queue:work</code>）。
+        選んだ記事に、1記事ずつAPI実行します（Queueの処理で順に動きます。ローカルでは <code>php artisan queue:work --queue=default,ai,pagespeed</code>）。
         結果は記事ごとのAI実行記録に残ります。
         @if ($mode === \App\Enums\AiMode::Revision)
             記事改修の結果は編集案になり、WordPressへの反映は、編集案ごとに人が確認して行います（D-07-01）。

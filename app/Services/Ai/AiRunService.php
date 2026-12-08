@@ -84,7 +84,7 @@ class AiRunService
         if ($mode === AiMode::NewArticle) {
             $article = null;
             $draft = null;
-        } elseif (in_array($mode, [AiMode::QualityDiagnosis, AiMode::Revision, AiMode::SeoAnalysis], true) && $article === null && $draft === null) {
+        } elseif (in_array($mode, [AiMode::QualityDiagnosis, AiMode::Revision, AiMode::SeoAnalysis, AiMode::Proofreading], true) && $article === null && $draft === null) {
             throw new AiException('対象の記事または編集案を指定してください。');
         }
 
@@ -161,7 +161,7 @@ class AiRunService
 
         $built = $this->prompts->build($mode, $blog, $article, $draft, $parameters, $scope, $material, $webSearch, $image);
         if ($method === AiExecutionMethod::Api) {
-            $this->apiPolicy->assertCanRun($model, $built['prompt'], $webSearch);
+            $this->apiPolicy->assertCanRun($model, $built['prompt'], $webSearch, $mode);
         }
 
         $generation = $this->generations->create([
@@ -190,8 +190,8 @@ class AiRunService
         ]);
 
         // 記事改修：渡した指摘（番号付き）を記録する（対応・改修後の確認とつなぐ。D-47）
-        // ロードマップに記事を載せる改修（D-70-06）は、指摘を渡さないため記録しない
-        if ($mode === AiMode::Revision && blank($parameters[\App\Services\Articles\RoadmapLinkService::PARAMETER] ?? null)) {
+        // ロードマップに記事を載せる改修（D-70-06）は、指摘を渡さないため記録しない。検閲の指摘での改修（D-164-04）も、評価の指摘ではないため記録しない
+        if ($mode === AiMode::Revision && blank($parameters[\App\Services\Articles\RoadmapLinkService::PARAMETER] ?? null) && blank($parameters[ProofreadingService::PARAMETER] ?? null)) {
             app(RevisionFindingService::class)->record($generation, $article, $draft);
         }
 
@@ -236,6 +236,16 @@ class AiRunService
      */
     public function runApi(AiGeneration $generation): void
     {
+        if ($generation->started_at !== null) {
+            return;
+        }
+
+        // 1分あたりのトークン数の上限に当たらないよう、空くまで待つ（D-164-02）。待っている間は、始めた日時を入れない（順番待ちとして数える）
+        $model = (string) $generation->model;
+        $maxOutput = $this->apiPolicy->maxOutputTokens($generation->purpose);
+        $budget = app(AiTokenBudget::class);
+        $budget->reserve($this->selectableModel($model), $budget->estimate($generation->input, $maxOutput, (bool) $generation->use_web_search));
+
         // 同じJobが2回動いた場合に、二重に課金されないようにする
         if (! $this->generations->claimForApiRun($generation)) {
             return;
@@ -244,9 +254,10 @@ class AiRunService
         $client = new OpenAiClient((string) config('services.openai.key'), (string) config('services.openai.base_url'), (int) config('blogos.ai.api.timeout'));
 
         try {
-            $result = $client->respond((string) $generation->model, $generation->input, $generation->reasoning_effort, $this->apiPolicy->maxOutputTokens(),
+            $result = $client->respond($model, $generation->input, $generation->reasoning_effort, $maxOutput,
                 $generation->use_web_search ? $this->apiPolicy->webSearch() : null);
         } catch (OpenAiException $e) {
+            $budget->observe($this->selectableModel($model), $client->tokenLimit());
             $this->generations->update($generation, [
                 'status'       => AiGenerationStatus::Failed,
                 'error'        => $e->getMessage(),
@@ -255,6 +266,8 @@ class AiRunService
 
             return;
         }
+
+        $budget->observe($this->selectableModel($model), $client->tokenLimit());
 
         // モデルは、応答に含まれる正確なモデル名を記録する（D-07-07）
         $this->generations->update($generation, [
@@ -267,6 +280,30 @@ class AiRunService
             $this->complete($generation, $generation->requested_by);
         } catch (AiException) {
             // 取り込めなかった理由は、complete() が実行記録に残している
+            return;
+        }
+
+        // 新規記事作成の後は、検閲する（指摘があれば、指摘を渡して改修し直す。D-164-04）
+        if ($generation->purpose === AiMode::NewArticle) {
+            $this->proofreadNewArticle($generation->fresh());
+        }
+    }
+
+    /**
+     * 新規記事作成（API実行）でできた編集案を検閲する。失敗しても、新規記事作成は成功のまま（検閲の実行記録に理由が残る）
+     */
+    protected function proofreadNewArticle(AiGeneration $generation): void
+    {
+        $proofreading = app(ProofreadingService::class);
+        $draft = $generation->createdDrafts()->latest('id')->first();
+        if (! $proofreading->enabled() || $draft === null) {
+            return;
+        }
+
+        try {
+            $proofreading->refine($generation->blog, null, $draft, $this->selectableModel((string) $generation->model), (string) $generation->reasoning_effort, $generation->requested_by);
+        } catch (AiException $e) {
+            report($e);
         }
     }
 
@@ -303,7 +340,7 @@ class AiRunService
         // 指示文は前の記録のものを使う。モデルは、応答のモデル名（日付付きなど）ではなく、選べるモデル名に戻す
         $model = $this->selectableModel((string) $generation->model);
         $this->apiPolicy->assertSelectable($model, (string) $generation->reasoning_effort);
-        $this->apiPolicy->assertCanRun($model, $generation->input, (bool) $generation->use_web_search);
+        $this->apiPolicy->assertCanRun($model, $generation->input, (bool) $generation->use_web_search, $generation->purpose);
 
         $retry = $this->generations->create($generation->only([
             'blog_id', 'post_id', 'page_id', 'article_draft_id', 'material_id', 'image_id', 'use_web_search', 'purpose', 'revision_scope', 'parameters', 'execution_method', 'provider',
@@ -404,6 +441,8 @@ class AiRunService
             AiMode::ImageDesign       => $this->imageResults->saveDesign($generation),
             // 記事の企画（D-40）：人が確認する案として保存する
             AiMode::TopicPlanning     => app(TopicPlanningResultService::class)->save($generation),
+            // 検閲（D-164-04）：指摘を読み取れるかだけを確かめる（指摘は実行記録の出力に残し、記事改修に渡す）
+            AiMode::Proofreading      => $this->parser->proofreading((string) $generation->output),
             // SEO分析・構成作成は、出力を記録するだけ（段階0：分析・提案）
             default                  => null,
         };

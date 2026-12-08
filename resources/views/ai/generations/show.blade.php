@@ -32,7 +32,7 @@
         <p>
             <strong>OpenAI API で実行中です</strong>（{{ $generation->model }} / 推論の深さ {{ $generation->reasoning_effort }}）。数分かかることがあります。この画面は10秒ごとに更新されます。<br>
             @if ($generation->started_at === null)
-                <span class="text-error">まだ処理が始まっていません。Queueの処理が動いているか確認してください（ローカルでは <code>php artisan queue:work</code>）。</span>
+                <span class="text-error">まだ処理が始まっていません。Queueの処理が動いているか確認してください（ローカルでは <code>php artisan queue:work --queue=default,ai,pagespeed</code>）。</span>
             @else
                 処理の開始：{{ \App\Support\DisplayTime::format($generation->started_at) }}
             @endif
@@ -85,6 +85,35 @@
             <p>子カテゴリの案を作りました：<a href="{{ route('categories.suggestions.index') }}"><strong>子カテゴリ案一覧</strong></a>の画面で確認してください。</p>
         @elseif ($generation->purpose === \App\Enums\AiMode::TopicPlanning)
             <p>記事の企画の案を作りました：<a href="{{ route('topics.index') }}"><strong>記事案一覧</strong></a>の画面で確認してください。</p>
+        @endif
+        {{-- 検閲の指摘（D-164-04）。重さ「高」「中」があれば NG。指摘を渡して記事改修できる --}}
+        @if ($generation->purpose === \App\Enums\AiMode::Proofreading && $proofreading !== null)
+            <p>
+                検閲の結果：<strong class="{{ $proofreading['passed'] ? '' : 'text-error' }}">{{ $proofreading['passed'] ? 'OK' : 'NG' }}</strong>
+                （指摘 {{ count($proofreading['findings']) }}件。重さ「高」「中」の指摘があれば NG）
+            </p>
+            @if ($proofreading['summary'])<p>{{ $proofreading['summary'] }}</p>@endif
+            @if ($proofreading['findings'] !== [])
+                <table class="data">
+                    <thead><tr><th>重さ</th><th>どこが</th><th>何が問題か</th><th>どう直すか</th></tr></thead>
+                    <tbody>
+                        @foreach ($proofreading['findings'] as $finding)
+                            <tr>
+                                <td class="{{ $finding['severity'] === '高' ? 'text-error' : ($finding['severity'] === '中' ? 'text-warn' : 'text-muted') }}">{{ $finding['severity'] }}</td>
+                                <td>{{ $finding['location'] ?? '-' }}</td>
+                                <td>{{ $finding['problem'] ?? '-' }}</td>
+                                <td>{{ $finding['fix'] ?? '-' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                <form method="POST" action="{{ route('ai.generations.revise-proofreading', ['id' => $generation->id]) }}" style="margin-top:8px;">
+                    @csrf
+                    @include('partials.selected-blog-field')
+                    <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])検閲の指摘で記事改修する</button>
+                    <span class="text-muted">（重さ「高」「中」の指摘を渡します。「低」だけの場合は「低」を渡します。改修は軽微な改善で行い、内容の質は改修の後の品質診断で見ます）</span>
+                </form>
+            @endif
         @endif
         @if ($generation->purpose === \App\Enums\AiMode::MaterialReview)
             <p>教材の見直しの結果を作りました：<a href="{{ route('materials.reviews.index') }}"><strong>記事の教材の見直し</strong></a>の画面で確認してください。</p>

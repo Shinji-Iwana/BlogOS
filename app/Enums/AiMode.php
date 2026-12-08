@@ -28,12 +28,17 @@ enum AiMode: string
     // 記事の企画（D-40）：子カテゴリのまだ記事にしていない内容・親カテゴリの足りない子カテゴリの案。人が確認して採用する
     case TopicPlanning = 'topic_planning';
 
+    // 検閲（D-164-04）：書き方の決まり（部品の並び・補足の位置など）と文章の誤り（誤字・不自然な文・表記の揺れ）を確かめる。
+    // 内容の質は品質診断（採点）で見る。記事は書き換えず、指摘を記事改修に渡す
+    case Proofreading = 'proofreading';
+
     public function label(): string
     {
         return match ($this) {
             self::ImageDesign     => '図の作成',
             self::ImageGeneration => '画像の生成',
             self::TopicPlanning   => '記事の企画',
+            self::Proofreading    => '検閲',
             self::ManagementSuggestion => '管理情報の案',
             self::SeoAnalysis      => 'SEO分析',
             self::Structure        => '構成作成',

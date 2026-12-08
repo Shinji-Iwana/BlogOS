@@ -2772,6 +2772,49 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：public/js/blogos.js（showDrawerLoading。出す先ごとに表示の要素を持つ）、public/css/blogos.css（.page-loading-inner）。BLOGOS_UI 1-1。
 * テスト：tests/Feature/PageLoadingTest.php。動きは、ブラウザで確かめた（確認画面 r91。パネルの中にだけ出ること・パネルの中の画面とぴったり重なること・読み込み直すアイコンを足して30の場合）。
 
+### 項目164：AI を2本で動かす・送る前の見積もり・稼働状況のパネル・検閲（2026-12-08）
+
+トップページに、AI の役ごとの稼働状況（立案・執筆・検閲・採点・調査・作図・同期・会話）を出し、AI を同時に2本（音声を入れて3本）動かす、という利用者の方針（2026-12-08）。見た目は確認画面（ai-crew-preview.html）で確かめてもらった。進めるための3つ（列を分ける・送る前の見積もり・検閲）は、提案した推奨案のとおりに決まった。AI への指示の見直し（検閲を含めて質を高める）は、この実装の後に利用者と行う。
+
+**D-164-01 AI の処理は、Queue「ai」に入れ、2本で動かす。同期などは別の1本**
+* 今までは、裏の処理を1本（queue-worker.sh）で、AI・同期・Google の取得・定期実行・PageSpeed の順に処理していた。AI の記事改修（1件 約76秒）が続くと、同期も後ろで待たされていた。
+* AI の API 実行の Job（RunAiApiJob・RunAiBatchItemJob・GenerateImageJob）は、Queue「ai」（config/blogos.php の ai.queue。.env の BLOGOS_AI_QUEUE）に入れる。scripts/xserver/queue-worker-ai.sh を2本（引数 1・2。flock の鍵はそれぞれ別）で動かし、空いている方が次の処理を取る（役ごとに列を固定すると、片方が空いているのに順番待ちが起きるため）。同期・Google・定期実行・PageSpeed は、今までどおり queue-worker.sh（default・pagespeed）が処理する。音声は Queue を使わない（今のまま）。合わせて最大3本（本番のプロセス数の上限 2000 を、読むだけで確かめた）。
+* 本番の Cron に、queue-worker-ai.sh 1・2 の2つを足す（利用者の作業。BLOGOS_DEPLOYMENT.md 5章）。足すまでは、AI の実行が始まらない。ローカルは queue:work --queue=default,ai,pagespeed（composer dev も同じにした）。
+* 同じ記事の改修を2本で同時に動かさない：記事改修の Job は、記事（新規記事の編集案は編集案）ごとの lock（App\Services\Ai\AiTargetLock）を取ってから動き、取れなければ1分後に回す（Job の tries は 30、例外は1回で失敗＝maxExceptions 1、時間切れは送り直さずに失敗＝failOnTimeout。料金がかかるため自動で再実行しない、は変えない）。まとめて実行では、lock は記事の処理の間だけ持ち、まとめて実行の完了・次の回の登録の前に外す（次の回の同じ記事が待たずに動けるように）。改修以外（品質診断・教材の調査など）は記録を足すだけのため lock を取らない。
+* まとめて実行の記事を「終わった」にするのは、改修の後の検閲・診断まで終えてから（今までは改修が成功した時点で終わったにしていた。2本で動かすと、もう1本がまとめて実行を完了にし、次の回の対象を選ぶときに診断の前の記事が漏れるため）。まとめて実行の完了は、今までどおり条件付きの更新で1回だけ通る。
+* 実装：app/Jobs/RunAiApiJob.php・RunAiBatchItemJob.php・GenerateImageJob.php、App\Services\Ai\AiTargetLock・AiBatchService（runItem・runClaimedItem）、scripts/xserver/queue-worker-ai.sh、config/blogos.php（ai.queue）、composer.json、画面の「ローカルでは queue:work」の案内。
+* テスト：tests/Feature/Quality/AiConcurrencyTest.php（Queue の名前・同じ記事の改修は後に回す・診断の前は「実行中」のまま）。
+
+**D-164-02 出力の上限を実行モードごとにし、送る前に1分あたりのトークン数を見積もって待つ**
+* OpenAI は、1分あたりのトークン数の上限（TPM）の判定に「入力＋出力の上限の設定値」を見込む。出力の上限を一律 48,000 にしていたため、記事改修は1件で約11万と数えられ、2本で同時に動かすと上限（gpt-6-luna は 20万）を超える。
+* 出力の上限は、実行モードごと（ai.api.max_output_tokens_by_mode）にした。本番の実績の最大（2026-12-08 に読むだけで確かめた）の約1.5倍：記事改修 30,000（実績 19,338）・品質診断 16,000（10,908）・管理情報の案 4,000（960）・教材の調査 8,000（4,103）・教材の候補探し 12,000（7,346）・図の作成 16,000（11,026）・記事の企画 24,000（14,061）・新規記事作成 32,000・検閲 12,000・SEO分析・構成作成 16,000。ないモードは今までの共通の上限（BLOGOS_AI_MAX_OUTPUT_TOKENS）。費用の上限の判定（今回の最大の費用）も、この上限で計算する。
+* 送る前の見積もり（App\Services\Ai\AiTokenBudget）：見込み＝入力の文字数×0.65（本番の実績は1文字あたり約0.6トークン）＋出力の上限（＋Web検索を使う場合は 50,000。教材の調査の実績の入力は、指示文の約4倍）。直近1分に送った見込みの合計と足して、上限の80%を超えるなら、最も古い記録が1分を過ぎるまで待ってから送る。記録はモデルごと（上限がモデルごとのため）に cache に置き、2本が同時に記録しないよう cache の lock で守る。何も送っていなければ、1回で上限を超える見込みでも送る。待つ時間の合計は300秒まで（超えたら送る。上限に当たれば、今までどおり OpenAiClient が待って送り直す）。
+* 上限は、OpenAI の応答の見出し（x-ratelimit-limit-tokens）を毎回記録して使う（利用の段階が上がっても、設定を変えずに済む）。まだ記録がなければ設定の値（ai.api.rate_limit.tokens_per_minute。.env の BLOGOS_AI_TOKENS_PER_MINUTE。既定 200,000）。
+* 待っている間は、実行記録の始めた日時（started_at）を入れない（稼働状況のパネルで「順番待ち」と数える。二重の課金を防ぐ印は、待った後に付ける）。
+* 実装：App\Services\Ai\AiTokenBudget・AiApiPolicy（maxOutputTokens・maxCost・assertCanRun）・AiRunService::runApi、App\Clients\OpenAi\OpenAiClient（tokenLimit）、config/blogos.php（ai.api.max_output_tokens_by_mode・ai.api.rate_limit）。テストは BLOGOS_AI_TOKENS_PER_MINUTE を大きくして待たないようにしている（phpunit.xml）。
+* テスト：tests/Feature/Quality/AiConcurrencyTest.php（見込み・待つ秒数・待つ時間の上限・モデルごと・応答の見出しの上限・待ってから始めた日時を入れる）、AiApiTest・AiBatchTest・AiCreditTest（出力の上限が変わったため、費用の上限の値を直した）。
+
+**D-164-03 トップページ（ironman）に、AI の稼働状況のパネルを出す**
+* アークリアクターと状態のパネルの下に、役ごとのパネル（画像・状態・実行中と待ちの数）を左から 立案 → 執筆 → 検閲 → 採点 → 調査 → 作図 → 同期 → 会話 の順に並べる（記事を作る順）。見出しの行に「同時に動く数：AI x/2・会話 y/1」。
+* 役と実行モード：立案＝記事の企画・構成作成・SEO分析・管理情報の案、執筆＝新規記事作成・記事改修、検閲＝検閲、採点＝品質診断、調査＝教材の調査・候補探し・見直し、作図＝図の作成・画像の生成、同期＝AI 以外の裏の処理（同期・Google・定期実行・PageSpeed。AI の同時に動く数には入れない）、会話＝音声の操作（ブラウザで分かるため、画面で切り替える）。
+* 数え方（App\Services\Dashboard\AiCrewService）：実行中＝API 実行で OpenAI に送り始めたもの（started_at がある。Job の時間切れを過ぎたものは止まったとみなして数えない）、待ち＝まだ送っていないもの（Queue の順番待ち・1分あたりの上限での待ち）と、実行中のまとめて実行の待機中の記事。同期は jobs の Queue「ai」以外の処理中・開始待ち。
+* 見た目：動いているパネルは、マウスを乗せたときと同じ見た目（背景の光・枠を流れる電気）をいつも出し、アークリアクターの外枠の下の縁からパネルの上の縁へ線を引いて電気を流す（パソコンの幅だけ）。休憩中・順番待ちのパネルは、ロード中の表示と同じ黒（rgba(0,0,0,0.6)）で暗くし、動かさない。休憩中は休憩の画像、順番待ちは役の画像のまま、文字「順番待ち」を金色で出す。8列 → 4列（1024px 以下）→ 2列（640px 以下）。ワイドモニターでの大きさの調整は、後で行う（利用者の指示）。
+* 開いている間は、アークリアクターと同じ10秒ごとの読み直し（api.reactor.status に crew を足した）で切り替える。
+* 画像は、利用者が用意した9枚（立案・執筆・検閲・採点・調査・作図・同期・会話・休憩）を 320px にしたもの（public/themes/ironman/images/crew/）。
+* 実装：App\Services\Dashboard\AiCrewService、DashboardController・ReactorController、resources/views/themes/ironman/components/ai-crew.blade.php・dashboard/index.blade.php、public/themes/ironman/css/components/crew.css・js/dashboard/crew.js・js/script.js（blogos:reactor-status を知らせる）。
+* テスト：tests/Feature/AiCrewTest.php（新規）。
+
+**D-164-04 検閲：執筆の後に、書き方の決まりと文章の誤りを確かめ、指摘があれば執筆に戻す**
+* 利用者の示した流れ（2026-12-08）：立案 → 執筆 → 検閲 → 採点。検閲か採点で NG なら執筆に戻す。検閲で見ること：文章としておかしな点がないか、表記の順番（この記事で分かること → 内容 → FAQ など）が合っているか、補足の位置が正しいか、など。
+* 採点との分け方：採点（品質診断）＝内容の質、検閲＝書き方の決まりと文章の誤り。品質診断の項目（記事の型・用語の説明など）と重ならないようにした。
+* 検閲は2段階。1）BlogOS の確認（App\Services\Quality\ArticleStructureChecker。料金なし。html-rules.md）：部品の並び（この記事で分かること → 情報の時点 → FAQ → まとめ → 次に読む記事 → 関連記事）・必ず置く枠（この記事で分かること・情報の時点・まとめ）・情報の時点がこの記事で分かることの直後か・補足が見出しの直後や本文の先頭にないか・同じ用語の補足が2つないか・h1・書きかけの印（TODO など。コードの中は除く）。投稿だけ（固定ページ・ロードマップは並びが違う）、HTML のルールのあるブログだけ。指摘があれば AI を使わずに戻す。2）AI の検閲（新しい実行モード proofreading・テンプレート proofreading.md 1.0.0。役割は「記事を校閲する編集者」）：誤字・脱字・不自然な文・表記の揺れ・文体の混在・部品の中身と位置（この記事で分かることと見出しの一致、補足が初めて出た箇所の直後か、FAQ の回答が結論から、まとめが本文の内容だけか）・見出しと本文のずれ。指摘ごとに重さ（高・中・低）を付けさせ、「高」「中」が1つでもあれば NG（AI の result ではなく指摘の重さで決める）。
+* 戻すとき：指摘を、記事改修の「直すべき指摘」に差し替えて渡す（パラメータ「検閲の指摘」。人が提供した情報には出さない。評価の指摘ではないため、改修の指摘の記録 revision_findings には残さない）。改修範囲は軽微な改善。戻すのは、1回の執筆につき2回まで（ai.proofreading.max_returns）。上限まで直しても残った場合は、そのまま採点に進み、人が確認するようメッセージに残す。
+* 行う場面：まとめて実行の記事改修の後（記事の再評価の繰り返しを含む。改修 → 検閲 → 採点）と、新規記事作成の API 実行の後。どちらも、その記事の処理の Job の中で続けて行う。AI 実行の画面からも、記事・編集案を選んで単発で検閲でき（編集案の画面に「AIで検閲する」）、結果の画面に指摘の表と「検閲の指摘で記事改修する」ボタンを出す。検閲は .env の BLOGOS_AI_PROOFREADING_ENABLED で止められる（テストでは、今までのテストの流れを変えないよう止めている）。
+* 検閲の指摘で改修し直すと、編集案の AI 実行記録（ai_generation_id）は新しい改修に変わるため、まとめて実行では、改修した編集案を最初の改修の直後に決めて検閲・診断に渡し、次の回の対象を選ぶときは診断した編集案からも探す。
+* 1つの Job で API を続けて呼ぶ（改修・検閲・改修のやり直し・診断）ため、AI の Job の時間切れを最大1時間（App\Support\AiJobTimeout。Queue の retry_after より短く）にし、retry_after の既定を 3900秒にした（D-24-04 の「最も長い Job より長く」に合わせる）。本番の .env で DB_QUEUE_RETRY_AFTER を決めている場合は、その値から100秒引いた長さになる。
+* 実装：App\Enums\AiMode（Proofreading）、resources/ai/templates/proofreading.md、App\Services\Ai\ProofreadingService・AiOutputParser::proofreading・AiRunService（start・process・runApi）・PromptBuilder・AiBatchService（proofreadDraft）、App\Services\Quality\ArticleStructureChecker、AiGenerationController（reviseWithProofreading）・routes/web.php、resources/views/ai/generations/create・show、drafts/edit、config/blogos.php（ai.methods・ai.api.defaults・ai.proofreading）、config/queue.php、App\Support\AiJobTimeout。
+* テスト：tests/Feature/Quality/ProofreadingTest.php（新規。BlogOS の確認・重さでの判定・改修 → 検閲 NG → 指摘での改修 → 検閲 OK → 採点・BlogOS の確認で戻す・戻すのは2回まで・止めたとき・新規記事作成の後・画面からの単発の検閲と改修）。
+
 
 
 | 事項 | 決める時期 |

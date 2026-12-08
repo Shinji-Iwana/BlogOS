@@ -136,12 +136,12 @@ class AiCreditTest extends TestCase
         $this->post(route('ai.credits.balance'), $this->selected(['amount' => 2.50]))->assertRedirect();
         $this->get(route('home'))->assertOk()->assertSee('OpenAI の残高の見込みが $2.50 になりました');
 
-        // 残しておく額（$0.50）を下回る見込みなら、実行しない
+        // 残しておく額（$0.50）を下回る見込みなら、実行しない（今回の最大の費用は、gpt-6-sol・SEO分析の出力の上限 16,000 で約 $0.16。D-164-02）
         $this->post(route('ai.credits.balance'), $this->selected(['amount' => 0.51]))->assertRedirect();
         $this->get(route('home'))->assertOk()->assertSee('API実行は止まっているか、まもなく止まります');
 
         $this->post(route('ai.generations.store'), $this->selected([
-            'mode' => 'seo_analysis', 'target' => "posts:{$this->post->id}", 'execution_method' => 'api', 'model' => 'gpt-6-luna', 'reasoning_effort' => 'medium',
+            'mode' => 'seo_analysis', 'target' => "posts:{$this->post->id}", 'execution_method' => 'api', 'model' => 'gpt-6-sol', 'reasoning_effort' => 'medium',
         ]))->assertSessionHasErrors('ai');
         $this->assertStringContainsString('OpenAI の残高が足りなくなる見込み', session('errors')->first('ai'));
         $this->assertSame(0, AiGeneration::count());
@@ -154,7 +154,7 @@ class AiCreditTest extends TestCase
     public function test_monthly_budget_is_optional(): void
     {
         $this->post(route('ai.credits.balance'), $this->selected(['amount' => 100]))->assertRedirect();
-        $this->spend(9.99, now()->toDateTimeString());
+        $this->spend(9.995, now()->toDateTimeString());
 
         // 月の支出の上限を設定した場合だけ、上限で止める
         config(['blogos.ai.api.monthly_budget_usd' => 10]);

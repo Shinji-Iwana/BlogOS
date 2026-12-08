@@ -255,7 +255,7 @@ class DatabaseColumns
             'article_draft_id'        => '対象の編集案（編集案の番号。編集案が対象でなければ空）。',
             'material_id'             => '対象の素材（素材の番号。教材の調査のとき）。',
             'image_id'                => '対象の画像（画像の番号。図の作成・画像の生成のとき）。',
-            'purpose'                 => '何をさせたか（seo_analysis：SEO分析、structure：構成作成、quality_diagnosis：品質診断、revision：記事改修、new_article：新規記事作成、management_suggestion：管理情報の案、material_research：教材の調査、material_discovery：教材の候補探し、material_review：記事の教材の見直し、image_design：図の作成、image_generation：画像の生成、topic_planning：記事の企画）。',
+            'purpose'                 => '何をさせたか（seo_analysis：SEO分析、structure：構成作成、quality_diagnosis：品質診断、revision：記事改修、new_article：新規記事作成、management_suggestion：管理情報の案、material_research：教材の調査、material_discovery：教材の候補探し、material_review：記事の教材の見直し、image_design：図の作成、image_generation：画像の生成、topic_planning：記事の企画、proofreading：検閲）。',
             'revision_scope'          => '記事改修の範囲（minor：軽微な改善、restructure：構成の見直し、full：全面改修）。記事改修でなければ空。',
             'parameters'              => '人が渡した情報（キーワード・補足など。D-14-10）。',
             'execution_method'        => '実行の方法（manual：人が ChatGPT などに貼り付けて実行、api：BlogOS が API で実行。D-07-07）。',

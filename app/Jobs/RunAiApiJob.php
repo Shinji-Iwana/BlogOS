@@ -2,9 +2,10 @@
 
 namespace App\Jobs;
 
-use App\Clients\OpenAi\OpenAiClient;
+use App\Support\AiJobTimeout;
 use App\Repositories\AiGenerationRepository;
 use App\Services\Ai\AiRunService;
+use App\Services\Ai\AiTargetLock;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -20,21 +21,43 @@ class RunAiApiJob implements ShouldQueue
 
     public int $timeout;
 
-    public int $tries = 1;
+    /**
+     * 同じ記事の改修が動いている間は、後に回す（AiTargetLock。D-164-01）。後に回すのは失敗に数えないよう、回数は多めにし、
+     * 例外は1回で失敗にする（料金がかかるため、自動では再実行しない）。時間切れも、送り直さずに失敗にする
+     */
+    public int $tries = 30;
+
+    public int $maxExceptions = 1;
+
+    public bool $failOnTimeout = true;
 
     public function __construct(
         public readonly int $generationId,
     ) {
-        // 応答を待つ時間に、前後の処理の分を足す
-        // 1分あたりの上限で待って送り直す時間（OpenAiClient::MAX_RATE_LIMIT_WAIT）も足す
-        $this->timeout = (int) config('blogos.ai.api.timeout') + 120 + OpenAiClient::MAX_RATE_LIMIT_WAIT;
+        // 新規記事作成の後に、検閲と指摘での改修のやり直しを続けて行うため、AI の Job の時間切れ（最大1時間）にする（D-164-04）
+        $this->timeout = AiJobTimeout::seconds();
+        // AI の Queue で、AI 用の処理2本が処理する（D-164-01）
+        $this->onQueue(config('blogos.ai.queue'));
     }
 
     public function handle(AiGenerationRepository $generations, AiRunService $service): void
     {
         $generation = $generations->find($this->generationId);
-        if ($generation !== null) {
+        if ($generation === null) {
+            return;
+        }
+
+        $lock = AiTargetLock::acquire(AiTargetLock::key($generation->purpose, $generation->post_id, $generation->page_id, $generation->article_draft_id));
+        if ($lock === false) {
+            $this->release(AiTargetLock::RETRY_DELAY);
+
+            return;
+        }
+
+        try {
             $service->runApi($generation);
+        } finally {
+            $lock?->release();
         }
     }
 

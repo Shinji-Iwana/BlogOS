@@ -604,7 +604,10 @@
             try {
                 const response = await fetch(reactor.dataset.statusUrl, { headers: { 'Accept': 'application/json' } });
                 if (response.ok) {
-                    show(await response.json());
+                    const status = await response.json();
+                    show(status);
+                    // AI の稼働状況のパネル（js/dashboard/crew.js）にも知らせる（D-164-03）
+                    document.dispatchEvent(new CustomEvent('blogos:reactor-status', { detail: status }));
                 }
             } catch (e) {
                 // 通信の失敗は、次の確認で再度試す

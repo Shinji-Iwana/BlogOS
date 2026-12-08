@@ -285,6 +285,43 @@ class AiOutputParser
     }
 
     /**
+     * 検閲の出力（D-164-04）。severity が「高」「中」の指摘が1つでもあれば NG（AI の result ではなく、指摘の重さで決める）
+     *
+     * @return array{passed: bool, findings: list<array{location: string|null, problem: string|null, fix: string|null, severity: string}>, summary: string|null}
+     *
+     * @throws AiException
+     */
+    public function proofreading(string $output): array
+    {
+        $data = $this->json($output);
+        if (! array_key_exists('findings', $data) || ! is_array($data['findings'])) {
+            throw new AiException('出力から指摘の一覧（findings）を読み取れませんでした。テンプレートの「出力の形式」どおりか確認してください。');
+        }
+
+        $findings = [];
+        foreach ($data['findings'] as $item) {
+            if (! is_array($item) || (blank($item['problem'] ?? null) && blank($item['fix'] ?? null))) {
+                continue;
+            }
+            $severity = trim((string) ($item['severity'] ?? ''));
+            $findings[] = [
+                'location' => $this->text($item['location'] ?? null),
+                'problem'  => $this->text($item['problem'] ?? null),
+                'fix'      => $this->text($item['fix'] ?? null),
+                'severity' => in_array($severity, ['高', '中', '低'], true) ? $severity : '中',
+            ];
+        }
+
+        $blocking = array_filter($findings, fn ($finding) => $finding['severity'] !== '低');
+
+        return [
+            'passed'   => $blocking === [],
+            'findings' => $findings,
+            'summary'  => $this->text($data['summary'] ?? null),
+        ];
+    }
+
+    /**
      * @throws AiException
      */
     protected function json(string $output): array

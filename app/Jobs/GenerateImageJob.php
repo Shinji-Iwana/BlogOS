@@ -27,6 +27,8 @@ class GenerateImageJob implements ShouldQueue
     ) {
         // 1分あたりの上限で待って送り直す時間（OpenAiClient::MAX_RATE_LIMIT_WAIT）も足す
         $this->timeout = (int) config('blogos.ai.api.timeout') + 120 + OpenAiClient::MAX_RATE_LIMIT_WAIT;
+        // AI の Queue で、AI 用の処理2本が処理する（D-164-01）
+        $this->onQueue(config('blogos.ai.queue'));
     }
 
     public function handle(AiGenerationRepository $generations, ImageGenerationService $service): void

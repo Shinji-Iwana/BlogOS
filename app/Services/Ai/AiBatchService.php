@@ -16,7 +16,6 @@ use App\Enums\RevisionScope;
 use App\Jobs\RunAiBatchItemJob;
 use App\Models\AiBatch;
 use App\Models\AiBatchItem;
-use App\Models\AiGeneration;
 use App\Models\ArticleDraft;
 use App\Models\ArticleEvaluation;
 use App\Models\Blog;
@@ -201,12 +200,38 @@ class AiBatchService
     }
 
     /**
-     * 1記事を実行する（RunAiBatchItemJob から呼ぶ）。失敗は記録し、例外は投げない
+     * 1記事を実行する（RunAiBatchItemJob から呼ぶ）。失敗は記録し、例外は投げない。
+     *
+     * 同じ記事の改修が、もう1本の AI の処理で動いている間は、実行せずに false を返す（Job が後に回す。AiTargetLock。D-164-01）。
+     * lock は記事の処理の間だけ持ち、まとめて実行の完了・次の回の登録の前に外す（次の回の同じ記事が、待たずに動けるように）
      */
-    public function runItem(AiBatchItem $item): void
+    public function runItem(AiBatchItem $item): bool
+    {
+        $lock = AiTargetLock::acquire(AiTargetLock::key($item->batch?->purpose, $item->post_id, $item->page_id));
+        if ($lock === false) {
+            return false;
+        }
+
+        try {
+            $ran = $this->runClaimedItem($item);
+        } finally {
+            $lock?->release();
+        }
+
+        if ($ran) {
+            $this->finishIfDone($item->batch);
+        }
+
+        return true;
+    }
+
+    /**
+     * 記事を「実行中」にできたら実行する（同じ Job が2回動いた場合などは、実行せずに false）
+     */
+    protected function runClaimedItem(AiBatchItem $item): bool
     {
         if (! $this->batches->claimItem($item)) {
-            return;
+            return false;
         }
 
         $batch = $item->batch;
@@ -254,7 +279,6 @@ class AiBatchService
             $succeeded = $generation->status === AiGenerationStatus::Succeeded;
             $this->batches->updateItem($item, [
                 'ai_generation_id' => $generation->id,
-                'status'           => $succeeded ? AiBatchItemStatus::Succeeded : AiBatchItemStatus::Failed,
                 'message'          => $generation->error ?? ($diagnoseDraft
                     ? "記事に作業中の編集案 #{$draft->id} があるため、編集案を診断しました。" . (self::autoRevisable($draft) ? '' : '人が手を入れた編集案のため、改修はしません。')
                     : null),
@@ -262,8 +286,17 @@ class AiBatchService
 
             // 記事改修の後に、できた編集案を品質診断する（改修前後の点数を比べるため。D-27-01）
             if ($succeeded && $batch->purpose === AiMode::Revision) {
-                $this->diagnoseDraft($item, $batch, $generation);
+                // 改修した編集案（作業中の編集案を改修した場合は、その編集案。新しく作った場合は、作った編集案）。
+                // 検閲の指摘で改修し直すと、編集案の AI 実行記録（ai_generation_id）は新しい改修に変わるため、ここで決めておく
+                $draft = $generation->draft ?? $generation->createdDrafts()->latest('id')->first();
+                // 改修の後に検閲し、指摘があれば、指摘を渡して改修し直す（D-164-04）。その後に採点（品質診断）する
+                $this->proofreadDraft($item, $batch, $draft);
+                $this->diagnoseDraft($item, $batch, $draft);
             }
+
+            // 終わったことにするのは、改修の後の診断まで終えてから（AI を2本で動かすと、もう1本がまとめて実行を完了にし、
+            // 次の回の対象を選ぶときに、診断の前の記事が漏れるため。D-164-01）
+            $this->batches->updateItem($item, ['status' => $succeeded ? AiBatchItemStatus::Succeeded : AiBatchItemStatus::Failed]);
         } catch (AiApiUnavailableException $e) {
             // APIキーがない・費用の上限：この記事も残りの記事も実行しない
             $this->batches->updateItem($item, ['status' => AiBatchItemStatus::Skipped, 'message' => $e->getMessage()]);
@@ -273,17 +306,38 @@ class AiBatchService
             $this->batches->updateItem($item, ['status' => AiBatchItemStatus::Skipped, 'message' => $e->getMessage()]);
         }
 
-        $this->finishIfDone($batch);
+        return true;
+    }
+
+    /**
+     * 改修でできた編集案を検閲する（D-164-04）。指摘を渡しての改修のやり直しは、このまとめて実行のモデル・推論の深さで行う。
+     * 結果は記事のメッセージに残す。費用の上限の場合は、まとめて実行を止める（改修は成功のまま。この後の品質診断も止まる）
+     */
+    protected function proofreadDraft(AiBatchItem $item, AiBatch $batch, ?ArticleDraft $draft): void
+    {
+        $proofreading = app(ProofreadingService::class);
+        if (! $proofreading->enabled() || $draft === null) {
+            return;
+        }
+
+        try {
+            $result = $proofreading->refine($batch->blog, $item->article(), $draft, $batch->model, $batch->reasoning_effort, $batch->requested_by);
+        } catch (AiApiUnavailableException $e) {
+            $this->batches->updateItem($item, ['message' => trim(($item->message ?? '') . " 検閲はしませんでした：{$e->getMessage()}")]);
+            $this->batches->stop($batch, AiBatchStatus::Stopped, $e->getMessage());
+
+            return;
+        }
+
+        $this->batches->updateItem($item, ['message' => trim(($item->message ?? '') . ' ' . implode(' ', $result['notes']))]);
     }
 
     /**
      * 改修でできた編集案を品質診断する。モデルは、元の品質診断のまとめて実行と同じもの（なければ品質診断の標準）。
      * 費用の上限の場合は、まとめて実行を止める（改修は成功のまま）。その他の失敗は記事のメッセージに残す
      */
-    protected function diagnoseDraft(AiBatchItem $item, AiBatch $batch, AiGeneration $revision): void
+    protected function diagnoseDraft(AiBatchItem $item, AiBatch $batch, ?ArticleDraft $draft): void
     {
-        // 改修した編集案（作業中の編集案を改修した場合は、その編集案。新しく作った場合は、作った編集案）
-        $draft = $revision->draft ?? $revision->createdDrafts()->latest('id')->first();
         if ($draft === null) {
             return;
         }
@@ -306,12 +360,12 @@ class AiBatchService
                 runApiNow: true,
             );
         } catch (AiApiUnavailableException $e) {
-            $this->batches->updateItem($item, ['message' => "編集案の品質診断はしませんでした：{$e->getMessage()}"]);
+            $this->batches->updateItem($item, ['message' => trim(($item->message ?? '') . " 編集案の品質診断はしませんでした：{$e->getMessage()}")]);
             $this->batches->stop($batch, AiBatchStatus::Stopped, $e->getMessage());
 
             return;
         } catch (AiException $e) {
-            $this->batches->updateItem($item, ['message' => "編集案の品質診断はできませんでした：{$e->getMessage()}"]);
+            $this->batches->updateItem($item, ['message' => trim(($item->message ?? '') . " 編集案の品質診断はできませんでした：{$e->getMessage()}")]);
 
             return;
         }
@@ -319,7 +373,8 @@ class AiBatchService
         $this->batches->updateItem($item, [
             'diagnosis_generation_id' => $diagnosis->id,
             'score_after'             => $diagnosis->evaluations()->latest('id')->value('score'),
-            'message'                 => $diagnosis->error !== null ? "編集案の品質診断に失敗しました：{$diagnosis->error}" : null,
+            // 検閲の結果（D-164-04）のメッセージは残す
+            'message'                 => trim(($item->message ?? '') . ($diagnosis->error !== null ? " 編集案の品質診断に失敗しました：{$diagnosis->error}" : '')) ?: null,
         ]);
     }
 
@@ -396,7 +451,8 @@ class AiBatchService
                 continue;
             }
 
-            $draft = $item->generation?->draft ?? $item->generation?->createdDrafts()->latest('id')->first();
+            // 改修した編集案。検閲の指摘で改修し直すと、編集案の AI 実行記録は新しい改修に変わるため、診断した編集案からも探す（D-164-04）
+            $draft = $item->generation?->draft ?? $item->diagnosisGeneration?->draft ?? $item->generation?->createdDrafts()->latest('id')->first();
             if ($draft === null || ! $draft->state->isActive() || ! self::autoRevisable($draft)) {
                 continue;
             }

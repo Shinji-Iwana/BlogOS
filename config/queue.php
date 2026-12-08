@@ -40,9 +40,9 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // 最も長いJob（同期・Googleの取得：1800秒）より長くする。短いと、処理中のJobを別の queue:work が
-            // もう一度取り出してしまう（API実行では二重の課金になる）。D-24
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 1900),
+            // 最も長いJob（AI の記事の処理：3600秒。改修・検閲・改修のやり直し・診断を続けて行う。D-164-04）より長くする。
+            // 短いと、処理中のJobを別の queue:work がもう一度取り出してしまう（API実行では二重の課金になる）。D-24
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 3900),
             'after_commit' => false,
         ],
 

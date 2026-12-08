@@ -21,11 +21,21 @@ class OpenAiClient
      */
     public const MAX_RATE_LIMIT_WAIT = 180;
 
+    /**
+     * 最後の応答の見出し（x-ratelimit-limit-tokens）の、1分あたりのトークン数の上限（D-164-02。AiTokenBudget が記録する）
+     */
+    protected ?int $tokenLimit = null;
+
     public function __construct(
         protected string $apiKey,
         protected string $baseUrl = 'https://api.openai.com/v1',
         protected int $timeout = 900,
     ) {
+    }
+
+    public function tokenLimit(): ?int
+    {
+        return $this->tokenLimit;
     }
 
     /**
@@ -51,7 +61,7 @@ class OpenAiClient
         $status = $data['status'] ?? null;
         if ($status === 'incomplete') {
             $reason = $data['incomplete_details']['reason'] ?? '不明';
-            $hint = $reason === 'max_output_tokens' ? '（出力トークンの上限に達しました。推論の深さを下げるか、上限 BLOGOS_AI_MAX_OUTPUT_TOKENS を上げてください）' : '';
+            $hint = $reason === 'max_output_tokens' ? '（出力トークンの上限に達しました。推論の深さを下げるか、実行モードごとの上限（config/blogos.php の ai.api.max_output_tokens_by_mode）を上げてください）' : '';
 
             throw new OpenAiException("回答が途中で打ち切られました：{$reason}{$hint}", 200, null, $this->usage($data));
         }
@@ -278,6 +288,11 @@ class OpenAiClient
                 Log::warning('OpenAI APIへの接続に失敗しました。', ['url' => $url, 'message' => $e->getMessage()]);
 
                 throw new OpenAiException("OpenAIに接続できませんでした（応答の待ち時間の超過を含む）：{$e->getMessage()}");
+            }
+
+            $limit = $response->header('x-ratelimit-limit-tokens');
+            if (is_numeric($limit)) {
+                $this->tokenLimit = (int) $limit;
             }
 
             // 1分あたりの上限（回数・トークン数）は、案内された時間だけ待って送り直す（断られたリクエストに料金はかからない。D-43）。

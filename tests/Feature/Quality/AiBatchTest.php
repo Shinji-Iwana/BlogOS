@@ -360,8 +360,8 @@ class AiBatchTest extends TestCase
     public function test_batch_stops_at_monthly_budget_and_can_be_cancelled(): void
     {
         $this->fakeOpenAi();
-        // 1記事目の後に「今月の費用＋次の最大の費用」が上限を超える
-        config(['blogos.ai.api.monthly_budget_usd' => 0.03]);
+        // 1記事目の後に「今月の費用＋次の最大の費用」が上限を超える（1記事 $0.0075。最大の費用は、品質診断の出力の上限 16,000 で約 $0.01。D-164-02）
+        config(['blogos.ai.api.monthly_budget_usd' => 0.015]);
 
         $this->post(route('ai.batches.store'), $this->selected([
             'mode' => 'quality_diagnosis', 'target' => 'all', 'model' => 'gpt-6-luna', 'reasoning_effort' => 'medium',

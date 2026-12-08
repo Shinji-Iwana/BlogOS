@@ -47,6 +47,8 @@ class DashboardController extends Controller
             'statusCounts' => $this->statusService->counts($panels),
             'systemState'  => $this->statusService->overall($panels),
             'systemBusy'   => $this->statusService->busy($data),
+            // AI の稼働状況（ironman のトップページ。D-164-03）
+            'aiCrew'       => app(\App\Services\Dashboard\AiCrewService::class)->status(),
             'linkGroups'   => DashboardLinks::groups($data['selectedBlog'] !== null),
             'noticePopup'  => $this->noticePopup($request, $notices),
             'backupCreated' => $this->backupCreated(),

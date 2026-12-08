@@ -49,7 +49,7 @@ class PromptBuilder
     /**
      * 人が画面で入力した情報のうち、BlogOSが使うだけで、指示文の「人が提供した情報」に入れないもの
      */
-    public const HIDDEN_PARAMETERS = ['記事種類の値', 'カテゴリの値', '教材の種類の値', '形式の値', '企画の単位の値', '記事の企画の値', '細分類の値', '比べる教材の値'];
+    public const HIDDEN_PARAMETERS = ['記事種類の値', 'カテゴリの値', '教材の種類の値', '形式の値', '企画の単位の値', '記事の企画の値', '細分類の値', '比べる教材の値', ProofreadingService::PARAMETER];
 
     public function __construct(
         protected QualityStandardLoader $loader,
@@ -153,6 +153,11 @@ class PromptBuilder
                 . '学習の順番に合う位置に置き、合うステップがなければ、学習の順番に合う位置に新しいステップを加えてください。'
                 . 'ほかの部分（ほかのステップの見出し・説明・載っている記事・タイトル・メタディスクリプション・抜粋）は変えないでください。情報の時点の段落の追加も、この改修では行わないでください。';
             $values['shortfalls'] = '（この改修では、ロードマップに記事を載せることだけを行います。品質の指摘は扱いません。「=== 指摘への対応 ===」は [] にしてください）';
+        }
+
+        // 検閲の指摘での改修（D-164-04）：直すべき指摘を、検閲の指摘に差し替える（評価の指摘は、この後の品質診断で見る）
+        if ($mode === AiMode::Revision && filled($parameters[ProofreadingService::PARAMETER] ?? null)) {
+            $values['shortfalls'] = (string) $parameters[ProofreadingService::PARAMETER];
         }
 
         $prompt = preg_replace_callback('/\{\{([a-z_]+)\}\}/', fn ($m) => $values[$m[1]] ?? $m[0], $template->body);

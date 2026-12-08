@@ -37,6 +37,10 @@ return [
      * モデル名はコードに書かず、ここ（または .env）で指定する。
      */
     'ai' => [
+        // AI の API 実行（単発・まとめて実行・画像の生成）の Queue の名前（D-164-01）。この Queue は、AI 用の処理2本
+        // （scripts/xserver/queue-worker-ai.sh 1・2）が処理する。同期・Google・定期実行・PageSpeed は、今までどおり default・pagespeed
+        'queue' => env('BLOGOS_AI_QUEUE', 'ai'),
+
         // 実行モードごとの実行方式（manual：手動実行 / api：API実行）。当面は手動実行を標準とする（D-07-06）
         'methods' => [
             'seo_analysis'      => env('BLOGOS_AI_METHOD_SEO_ANALYSIS', 'manual'),
@@ -53,6 +57,15 @@ return [
             'image_design'       => env('BLOGOS_AI_METHOD_IMAGE_DESIGN', 'manual'),
             // 記事の企画（D-40）。Web検索を使えるAPI実行を標準にする
             'topic_planning'     => env('BLOGOS_AI_METHOD_TOPIC_PLANNING', 'api'),
+            // 検閲（D-164-04）。記事改修・新規記事作成の後に自動で行うため、API実行を標準にする
+            'proofreading'       => env('BLOGOS_AI_METHOD_PROOFREADING', 'api'),
+        ],
+
+        // 検閲（D-164-04）：記事改修・新規記事作成（API実行）の後に、BlogOS の確認（部品の並び・補足の位置など）と AI の検閲を行い、
+        // 指摘があれば、指摘を渡して記事改修をやり直す。やり直すのは、1回の執筆につき max_returns 回まで
+        'proofreading' => [
+            'enabled'     => (bool) env('BLOGOS_AI_PROOFREADING_ENABLED', true),
+            'max_returns' => (int) env('BLOGOS_AI_PROOFREADING_MAX_RETURNS', 2),
         ],
 
         // 手動実行で記録する、利用しているサービスとモデルの候補（画面で選ぶか、直接入力する。D-07-07）
@@ -81,6 +94,7 @@ return [
                 'material_review'    => ['model' => env('BLOGOS_AI_MODEL_MATERIAL_REVIEW', 'gpt-6-luna'), 'effort' => env('BLOGOS_AI_EFFORT_MATERIAL_REVIEW', 'medium')],
                 'image_design'       => ['model' => env('BLOGOS_AI_MODEL_IMAGE_DESIGN', 'gpt-6-luna'), 'effort' => env('BLOGOS_AI_EFFORT_IMAGE_DESIGN', 'medium')],
                 'topic_planning'     => ['model' => env('BLOGOS_AI_MODEL_TOPIC_PLANNING', 'gpt-6-luna'), 'effort' => env('BLOGOS_AI_EFFORT_TOPIC_PLANNING', 'medium')],
+                'proofreading'       => ['model' => env('BLOGOS_AI_MODEL_PROOFREADING', 'gpt-6-luna'), 'effort' => env('BLOGOS_AI_EFFORT_PROOFREADING', 'medium')],
             ],
 
             // 画面で選べるモデルと、1Mトークンあたりの料金（米ドル。標準の処理。2026-09-28 に公式のモデルのページで確認）。
@@ -110,8 +124,37 @@ return [
                 'pricing_url' => env('BLOGOS_AI_PRICE_PAGE_URL', 'https://developers.openai.com/api/docs/pricing'),
             ],
 
-            // 1回あたりの出力トークン（推論のトークンを含む）の上限。超えた場合は途中で打ち切られ、失敗になる
+            // 1回あたりの出力トークン（推論のトークンを含む）の上限。超えた場合は途中で打ち切られ、失敗になる。
+            // 実行モードごとの上限（max_output_tokens_by_mode）がないモードは、この値を使う
             'max_output_tokens' => (int) env('BLOGOS_AI_MAX_OUTPUT_TOKENS', 48000),
+
+            // 実行モードごとの出力の上限（D-164-02）。OpenAI は、1分あたりのトークン数の上限の判定に「入力＋出力の上限」を見込むため、
+            // 一律の大きな上限は、同時に動かせる数を減らす。本番の実績（2026-12-08 時点の最大）の約1.5倍にする
+            'max_output_tokens_by_mode' => [
+                'seo_analysis'          => 16000,
+                'structure'             => 16000,
+                'quality_diagnosis'     => 16000, // 実績の最大 10,908
+                'revision'              => 30000, // 実績の最大 19,338
+                'new_article'           => 32000, // 実績なし。記事改修と同じく記事の全体を書くため、記事改修より少し多め
+                'management_suggestion' => 4000,  // 実績の最大 960
+                'material_research'     => 8000,  // 実績の最大 4,103
+                'material_discovery'    => 12000, // 実績の最大 7,346
+                'material_review'       => 12000,
+                'image_design'          => 16000, // 実績の最大 11,026
+                'topic_planning'        => 24000, // 実績の最大 14,061
+                'proofreading'          => 12000, // 実績なし。指摘の一覧だけを出す（本文は書かない）
+            ],
+
+            // 1分あたりのトークン数の上限（TPM）に当たらないよう、送る前に見積もって待つ（D-164-02）。
+            // 上限は、OpenAI の応答の見出し（x-ratelimit-limit-tokens）を毎回記録して使い、まだ記録がなければ tokens_per_minute を使う。
+            // 見込み：入力の文字数 × chars_to_tokens（本番の実績は 1文字あたり約0.6トークン）＋ 出力の上限（＋ Web検索の分）
+            'rate_limit' => [
+                'tokens_per_minute'  => (int) env('BLOGOS_AI_TOKENS_PER_MINUTE', 200000),
+                'safety'             => 0.8,   // 上限のこの割合までに収める（見積もりの誤差・音声の操作の分を残す）
+                'chars_to_tokens'    => 0.65,
+                'web_search_reserve' => 50000, // Web検索で読んだ内容も入力に加わるため（教材の調査の実績は、指示文の約4倍）
+                'max_wait'           => 300,   // 待つ時間の合計の上限（秒）。超えたら送る（上限に当たった場合は、今までどおり待って送り直す）
+            ],
 
             // 月の支出の上限（米ドル。日本時間の月初から数える。任意）。設定した場合、「今月の費用＋今回の最大の費用」がこれを超えるなら実行しない。
             // 空なら上限を設けない（OpenAI の残高の見込みでは判定する。下の credit。D-31-04）

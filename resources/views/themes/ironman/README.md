@@ -13,19 +13,20 @@
 
 | 場所 | 内容 |
 | --- | --- |
-| `dashboard/index.blade.php` | トップページ。SYSTEM STATUS の帯、アークリアクターと左右の状態のパネル、お知らせ（共通の `dashboard.notices`）、種類ごとの入口のパネル |
+| `dashboard/index.blade.php` | トップページ。SYSTEM STATUS の帯、アークリアクターと左右の状態のパネル、AI の稼働状況のパネル（D-164-03）、お知らせ（共通の `dashboard.notices`）、種類ごとの入口のパネル |
 | `components/status-panel.blade.php` | 状態のパネル（`DashboardStatusService` の1つ） |
+| `components/ai-crew.blade.php` | AI の稼働状況のパネル（役ごとの画像・状態・実行中と待ちの数。`AiCrewService`。D-164-03） |
 | `auth/login.blade.php` | ログイン画面。中央にアークリアクター・BlogOS の名前・入力欄のパネル（`css/components/login.css`） |
 | `components/reactor.blade.php` | アークリアクター（SVG。鋼の外枠・10個のコイル・三角のコア・HUD の円）。`$reactorState`（normal／warning／critical）と `$reactorBusy` で色と動きが変わる。形は `config/themes.php` の `reactor_variant`（1・2） |
 | `components/reactor-coils.blade.php` | アークリアクターの10個のコイル（外側と、形 2 のコアの背面で使う） |
 | `public/themes/ironman/css/style.css` | 入口。読み込む CSS と順番だけを書く |
 | `css/tokens.css` | 色・書体・光の変数 |
 | `css/base.css`・`background.css`・`layout.css` | 文字・リンク・見出し、画面の背景（HUD の格子）、本文の余白とアークリアクターの領域 |
-| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方） |
+| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03） |
 | `css/reactor/reactor.css` | アークリアクターの大きさと、状態ごとの光の色（変数） |
 | `css/animation/` | 動き（`reactor.css`：光の脈打ちと HUD の円の回転、`page.css`：ページを開いたときの表示） |
 | `css/accessibility.css` | 動きを減らす設定への対応（最後に読み込む） |
-| `public/themes/ironman/js/` | `script.js` が入口（今は読み込むものはない）。`dashboard/connectors.js`：トップページで、アークリアクターから状態のパネルへ線を引く（パソコンの幅だけ。トップページの View から読み込む）。パネルの枠に、マウスを乗せたときに流れる電気の線は `script.js`（startPanelFlow。全画面の .hud-panel・.panel） |
+| `public/themes/ironman/js/` | `script.js` が入口（今は読み込むものはない）。`dashboard/connectors.js`：トップページで、アークリアクターから状態のパネルへ線を引く（パソコンの幅だけ。トップページの View から読み込む）。`dashboard/crew.js`：AI の稼働状況のパネルを、10秒ごとの状態の読み直し（`blogos:reactor-status`）と音声の操作中かで切り替え、動いている役へアークリアクターから線を引く（D-164-03）。パネルの枠に、マウスを乗せたときに流れる電気の線は `script.js`（startPanelFlow。全画面の .hud-panel・.panel） |
 | `public/themes/ironman/images/arc-reactor.png` | アークリアクターの完成のイメージ（参考画像。画面では使わない） |
 
 ## 進み具合

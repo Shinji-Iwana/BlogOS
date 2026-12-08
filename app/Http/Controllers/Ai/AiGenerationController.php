@@ -175,7 +175,41 @@ class AiGenerationController extends Controller
             'manual'     => config('blogos.ai.manual'),
             'acceptance' => config('blogos.ai.acceptance_score'),
             'api'        => $this->apiSummary($generation->purpose),
+            // 検閲の指摘（D-164-04）
+            'proofreading' => app(\App\Services\Ai\ProofreadingService::class)->result($generation),
         ]);
+    }
+
+    /**
+     * 検閲の指摘を渡して、記事改修する（D-164-04）。重さ「低」だけの場合は、低の指摘も渡す（人が直すと決めたため）
+     */
+    public function reviseWithProofreading(Request $request, int $id)
+    {
+        $blog = $this->selectedBlog();
+        $generation = $this->generations->findForBlog($blog->id, $id);
+        abort_if($generation === null || $generation->purpose !== AiMode::Proofreading, 404);
+
+        $result = app(\App\Services\Ai\ProofreadingService::class)->result($generation);
+        if ($result === null || $result['findings'] === []) {
+            return redirect()->route('ai.generations.show', ['id' => $id])->withErrors(['ai' => '改修に渡す検閲の指摘がありません。']);
+        }
+        $findings = array_values(array_filter($result['findings'], fn ($finding) => $finding['severity'] !== '低')) ?: $result['findings'];
+
+        try {
+            $revision = $this->runService->start(
+                AiMode::Revision,
+                $blog,
+                $generation->post ?? $generation->page,
+                $generation->draft,
+                [\App\Services\Ai\ProofreadingService::PARAMETER => \App\Services\Quality\ArticleStructureChecker::describe($findings, "AI の検閲（AI 実行 #{$generation->id}）")],
+                RevisionScope::Minor,
+                $request->user()?->id,
+            );
+        } catch (AiException $e) {
+            return redirect()->route('ai.generations.show', ['id' => $id])->withErrors(['ai' => $e->getMessage()]);
+        }
+
+        return redirect()->route('ai.generations.show', ['id' => $revision->id]);
     }
 
     /**
@@ -225,7 +259,7 @@ class AiGenerationController extends Controller
             'defaults'   => $this->apiPolicy->defaults($mode),
             'spent'      => $this->apiPolicy->spentThisMonth(),
             'budget'     => $this->apiPolicy->monthlyBudget(),
-            'maxOutput'  => $this->apiPolicy->maxOutputTokens(),
+            'maxOutput'  => $this->apiPolicy->maxOutputTokens($mode),
         ];
     }
 

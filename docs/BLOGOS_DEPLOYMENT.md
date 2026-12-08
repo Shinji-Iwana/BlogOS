@@ -94,19 +94,24 @@ OAuth クライアントの「承認済みのリダイレクト URI」に、`htt
 
 ## 5. cron（XServer のサーバーパネル）
 
-共用サーバーでは処理を常駐できないため、cron で起動する（ARCHITECTURE 28章）。XServer のサーバーパネルの「Cron設定」で、次の2つを登録する（分・時間・日・月・曜日はすべて `*`）。
+共用サーバーでは処理を常駐できないため、cron で起動する（ARCHITECTURE 28章）。XServer のサーバーパネルの「Cron設定」で、次の4つを登録する（分・時間・日・月・曜日はすべて `*`）。
 
 ```cron
 # 定期実行（毎分）
 /usr/bin/php8.4 <BlogOS のフォルダ>/artisan schedule:run >> /dev/null 2>&1
 # Queue の処理（毎分起動。すでに動いていれば何もしない。たまった処理を片付けたら終わる）
 /bin/sh <BlogOS のフォルダ>/scripts/xserver/queue-worker.sh
+# AI の処理（毎分起動。1本目・2本目。D-164-01）
+/bin/sh <BlogOS のフォルダ>/scripts/xserver/queue-worker-ai.sh 1
+/bin/sh <BlogOS のフォルダ>/scripts/xserver/queue-worker-ai.sh 2
 ```
 
 * cron では、SSH の `alias` や `PATH` の設定は効かない。PHP・artisan は、必ずフルパスで書く（例：`<BlogOS のフォルダ>` は `/home/<アカウント名>/BlogOS`）。
 * Queue の処理のコマンドは `scripts/xserver/queue-worker.sh` に書く（Cron の画面のコマンドの欄が、--queue=default,pagespeed を含むコマンドを「コマンドを正しく入力してください」として受け付けなかったため。カンマ（,）が原因とみられる）。中身は `flock` ＋ `queue:work --queue=default,pagespeed --stop-when-empty --max-time=3300`。
-* `--queue=default,pagespeed`：PageSpeed Insights の測定（1件に 10〜30秒かかる）は別の Queue（pagespeed）に入れ、同期・AI の処理（default）を先に処理する（D-78-03）。付け忘れると、測定が待ったまま動かない。
-* Queue の処理は、`flock` で同時に1つだけ動かす。AI のまとめて実行は1記事ずつ順に処理する設計のため（D-25）。共用サーバーで、処理が何本も同時に動くのも防ぐ。
+* `--queue=default,pagespeed`：PageSpeed Insights の測定（1件に 10〜30秒かかる）は別の Queue（pagespeed）に入れ、同期・Google・定期実行（default）を先に処理する（D-78-03）。付け忘れると、測定が待ったまま動かない。
+* AI の API 実行（単発・まとめて実行・画像の生成）は Queue「ai」に入り、`scripts/xserver/queue-worker-ai.sh` の2本（引数 `1`・`2`）が、空いている方から処理する（D-164-01）。AI が混んでいても、同期は待たない。**2つとも登録しないと、AI の実行が始まらない**（1つだけなら、AI は1本ずつ動く）。
+* それぞれの処理は、`flock` で同時に1つだけ動かす（`queue-worker.sh` で1つ、`queue-worker-ai.sh 1`・`2` でそれぞれ1つ。合わせて最大3本）。同じ記事の改修は、2本で同時に動かさない（記事ごとの lock。後から来た方は1分後に回す）。
+* 1分あたりのトークン数の上限（TPM）に当たらないよう、AI は送る前に見積もり、空くまで待ってから送る（D-164-02）。上限は OpenAI の応答から自動で読む。
 * `--max-time` は、1つの起動が処理を続ける上限の秒数。上限を過ぎると、処理中の Job を終えてから止まり、次の分の起動が続きを処理する。
 * エラーは `storage/logs/laravel.log` に記録される（cron の出力は捨てる）。
 * cron が動いているかは、画面の「今すぐ同期」を押して、数分以内に同期が終わるかで確かめられる（Queue の処理の確認）。定期実行は、画面「定期実行」の実行の記録で確かめる（何時に何を実行するか・時刻の変更・今すぐ実行も、この画面で行う。D-44）。

@@ -42,6 +42,7 @@
             / <a href="{{ route('ai.generations.create', ['mode' => 'quality_diagnosis', 'target' => 'drafts:' . $draft->id]) }}">AIで品質診断する</a>
             / <a href="{{ route('evaluations.create', ['target' => 'drafts:' . $draft->id]) }}">人が評価する</a>
             / <a href="{{ route('ai.generations.create', ['mode' => 'revision', 'target' => 'drafts:' . $draft->id]) }}">AIで改修案を作る</a>
+            / <a href="{{ route('ai.generations.create', ['mode' => 'proofreading', 'target' => 'drafts:' . $draft->id]) }}">AIで検閲する</a>
         @endif
     </p>
     @if ($evaluations->isNotEmpty() || $articleEvaluation)

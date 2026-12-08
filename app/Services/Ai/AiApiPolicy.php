@@ -191,11 +191,11 @@ class AiApiPolicy
      * 1回の実行でかかりうる最大の費用。入力のトークン数は、多めに見積もるため文字数とする（日本語は1文字1トークン前後）。
      * Web検索を使う場合は、検索の回数の上限までの料金を加える（検索の結果もトークンとして入力に加わるため、入力を倍に見積もる）
      */
-    public function maxCost(string $model, string $input, bool $webSearch = false): float
+    public function maxCost(string $model, string $input, bool $webSearch = false, ?AiMode $mode = null): float
     {
         $inputTokens = mb_strlen($input) * ($webSearch ? 2 : 1);
 
-        return (float) $this->cost($model, $inputTokens, 0, $this->maxOutputTokens(), $webSearch ? $this->webSearch()['max_calls'] : 0);
+        return (float) $this->cost($model, $inputTokens, 0, $this->maxOutputTokens($mode), $webSearch ? $this->webSearch()['max_calls'] : 0);
     }
 
     /**
@@ -211,9 +211,14 @@ class AiApiPolicy
         return ['cost_per_call' => $stored ?? (float) $config['cost_per_call']] + $config;
     }
 
-    public function maxOutputTokens(): int
+    /**
+     * 1回の出力の上限。実行モードごとの上限があればその値（D-164-02）、なければ共通の上限
+     */
+    public function maxOutputTokens(?AiMode $mode = null): int
     {
-        return (int) config('blogos.ai.api.max_output_tokens');
+        $byMode = $mode !== null ? config("blogos.ai.api.max_output_tokens_by_mode.{$mode->value}") : null;
+
+        return (int) ($byMode ?: config('blogos.ai.api.max_output_tokens'));
     }
 
     /**
@@ -247,13 +252,13 @@ class AiApiPolicy
     /**
      * @throws AiApiUnavailableException
      */
-    public function assertCanRun(string $model, string $input, bool $webSearch = false): void
+    public function assertCanRun(string $model, string $input, bool $webSearch = false, ?AiMode $mode = null): void
     {
         if (! $this->isConfigured()) {
             throw new AiApiUnavailableException('OpenAIのAPIキーが設定されていません（.env の OPENAI_API_KEY）。手動実行を選ぶか、APIキーを設定してください。');
         }
 
-        $this->assertAffordable($this->maxCost($model, $input, $webSearch));
+        $this->assertAffordable($this->maxCost($model, $input, $webSearch, $mode));
     }
 
     /**

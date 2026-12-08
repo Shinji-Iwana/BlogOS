@@ -24,6 +24,8 @@ class ReactorController extends Controller
             'state'  => $statusService->overall($panels),
             'busy'   => $statusService->busy($data),
             'counts' => $statusService->counts($panels),
+            // AI の稼働状況（トップページの役ごとのパネル。js/dashboard/crew.js が切り替える。D-164-03）
+            'crew'   => app(\App\Services\Dashboard\AiCrewService::class)->status(),
         ]);
     }
 

@@ -40,10 +40,11 @@
             @case (\App\Enums\AiMode::SeoAnalysis) SEOの観点で分析し、改善を提案します（記事は変更しません）。 @break
             @case (\App\Enums\AiMode::Structure) 記事の構成案を作ります（本文は書きません）。 @break
             @case (\App\Enums\AiMode::ManagementSuggestion) 記事種類・キーワード・検索意図の案を作ります。案は「管理情報の案の確認」の画面で、人が確認して登録します。 @break
+            @case (\App\Enums\AiMode::Proofreading) 書き方の決まり（部品の中身と位置）と文章の誤り（誤字・脱字・不自然な文・表記の揺れ）を確かめ、指摘を出します（記事は変更しません。内容の質は品質診断で見ます）。指摘は、結果の画面から記事改修に渡せます。 @break
         @endswitch
     </p>
 
-    @if (in_array($mode, [\App\Enums\AiMode::QualityDiagnosis, \App\Enums\AiMode::Revision, \App\Enums\AiMode::SeoAnalysis, \App\Enums\AiMode::ManagementSuggestion], true) && $target === null)
+    @if (in_array($mode, [\App\Enums\AiMode::QualityDiagnosis, \App\Enums\AiMode::Revision, \App\Enums\AiMode::SeoAnalysis, \App\Enums\AiMode::ManagementSuggestion, \App\Enums\AiMode::Proofreading], true) && $target === null)
         <p class="text-error">このモードは、記事または編集案の画面から実行してください。</p>
     @else
         <form method="POST" action="{{ route('ai.generations.store') }}">
@@ -122,7 +123,7 @@
                 @endif
             @endif
 
-            @if (! in_array($mode, [\App\Enums\AiMode::QualityDiagnosis, \App\Enums\AiMode::ManagementSuggestion], true))
+            @if (! in_array($mode, [\App\Enums\AiMode::QualityDiagnosis, \App\Enums\AiMode::ManagementSuggestion, \App\Enums\AiMode::Proofreading], true))
                 <p><label>メインキーワード<br><input type="text" name="main_keyword" value="{{ old('main_keyword', request('main_keyword')) }}" style="width:100%; max-width:400px;"></label></p>
                 <p><label>サブキーワード（1行に1つ）<br><textarea name="sub_keywords" rows="2" style="width:100%; max-width:600px;">{{ old('sub_keywords', request('sub_keywords')) }}</textarea></label></p>
                 <p><label>検索意図<br><textarea name="search_intent" rows="2" style="width:100%; max-width:600px;">{{ old('search_intent', request('search_intent')) }}</textarea></label></p>
@@ -166,7 +167,7 @@
                         このモードの標準：{{ $api['defaults']['model'] }} / {{ $api['defaults']['effort'] }}。
                         @include('partials.ai-cost-line')。
                         1回の出力（推論を含む）の上限：{{ number_format($api['maxOutput']) }}トークン。<br>
-                        API実行は、Queueの処理（XServerではcronの queue:work、ローカルでは <code>php artisan queue:work</code>）で動きます。
+                        API実行は、Queueの処理（XServerではcronの queue:work、ローカルでは <code>php artisan queue:work --queue=default,ai,pagespeed</code>）で動きます。
                     </p>
                 @endif
             </fieldset>

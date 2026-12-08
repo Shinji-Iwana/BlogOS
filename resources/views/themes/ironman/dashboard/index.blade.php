@@ -7,6 +7,7 @@
       アークリアクターの色・動きと SYSTEM STATUS の帯は、開いている間も 10秒ごとに切り替える（js/script.js。下のパネルの中身は、読み込み直したとき）
       パソコンの幅では、アークリアクターから、マウスを乗せているパネル（状態のパネル・入口のパネル）へ線を出す（js/dashboard/connectors.js。D-73-03）
     ・一番上：その場限りの表示（共通の dashboard/notices。操作の結果・入力の誤りなど。要対応・注意のお知らせは、お知らせの画面に移した。D-74）
+    ・中の下：AI の稼働状況（役ごとのパネル。動いている役へ、アークリアクターから線を引く。js/dashboard/crew.js。D-164-03）
     ・下：種類ごとの入口のパネル
 --}}
 
@@ -50,6 +51,8 @@
         <div class="hud-board">
         {{-- アークリアクターから各パネルへの線（js/dashboard/connectors.js が描く。パネルにマウスを乗せている間だけ出す） --}}
         <svg class="hud-connectors" aria-hidden="true"></svg>
+        {{-- アークリアクターから、動いている AI の役のパネルへの線（js/dashboard/crew.js が描く。connectors.js は最初の svg に描くため、後ろに置く） --}}
+        <svg class="hud-connectors hud-crew-connectors" aria-hidden="true"></svg>
 
         {{-- アークリアクターと、左右の状態のパネル --}}
         <div class="hud-core">
@@ -69,6 +72,9 @@
                 @endforeach
             </div>
         </div>
+
+        {{-- AI の稼働状況（D-164-03） --}}
+        @include('themes.ironman.components.ai-crew', ['aiCrew' => $aiCrew])
 
         {{-- 種類ごとの入口 --}}
         <div class="hud-links">
@@ -94,6 +100,7 @@
         @endif
 
         <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/connectors.js') }}" defer></script>
+        <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/crew.js') }}" defer></script>
 
         {{-- 未確認のお知らせのポップアップ（D-74） --}}
         @include('notices.popup')

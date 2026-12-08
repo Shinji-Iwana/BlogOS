@@ -63,7 +63,7 @@
     </table>
 
     @if ($running)
-        <p class="text-muted">この画面は15秒ごとに更新されます。進まない場合は、Queueの処理が動いているか確認してください（ローカルでは <code>php artisan queue:work</code>）。</p>
+        <p class="text-muted">この画面は15秒ごとに更新されます。進まない場合は、Queueの処理が動いているか確認してください（ローカルでは <code>php artisan queue:work --queue=default,ai,pagespeed</code>）。</p>
         <form method="POST" action="{{ route('ai.batches.cancel', ['id' => $batch->id]) }}" onsubmit="return confirm('残りの記事を実行せずに取り消しますか？');">
             @csrf
             @include('partials.selected-blog-field')

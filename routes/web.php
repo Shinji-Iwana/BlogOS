@@ -266,6 +266,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
         Route::post('/ai/{id}/cancel', [AiGenerationController::class, 'cancel'])->whereNumber('id')->name('ai.generations.cancel');
         Route::post('/ai/{id}/retry', [AiGenerationController::class, 'retry'])->whereNumber('id')->name('ai.generations.retry');
         Route::post('/ai/{id}/reprocess', [AiGenerationController::class, 'reprocess'])->whereNumber('id')->name('ai.generations.reprocess');
+        // 検閲の指摘を渡して記事改修する（D-164-04）
+        Route::post('/ai/{id}/revise-proofreading', [AiGenerationController::class, 'reviseWithProofreading'])->whereNumber('id')->name('ai.generations.revise-proofreading');
         Route::post('/ai/batches', [AiBatchController::class, 'store'])->name('ai.batches.store');
         Route::post('/ai/batches/{id}/cancel', [AiBatchController::class, 'cancel'])->whereNumber('id')->name('ai.batches.cancel');
         Route::put('/ai/settings', [AiSettingsController::class, 'update'])->name('ai.settings.update');
