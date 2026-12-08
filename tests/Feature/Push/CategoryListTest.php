@@ -370,6 +370,8 @@ class CategoryListTest extends TestCase
         $this->assertStringContainsString('検索条件', substr($html, strpos($html, 'id="list-categories-histories-panel"')));
         $this->assertStringContainsString('<p class="list-count">全3件</p>', $html);
         $this->assertStringContainsString('<p>全3件を表示</p>', $html);
+        // ページが1つでも、ページ送りを「« 前へ 1 次へ »」で出す（前へ・次へは押せない。D-166-01）
+        $this->assertMatchesRegularExpression('/<p>全3件を表示<\/p>\s*<p class="list-pages">\s*<span>« 前へ<\/span>\s*<strong aria-current="page">1<\/strong>\s*<span>次へ »<\/span>\s*<\/p>/u', $html);
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">一覧</span>'), strpos($html, '<span class="panel-title-text">条件</span>'));
         // 選択のポップアップの選択肢は、一覧の行の親カテゴリ（と「（なし）」）だけ
         preg_match('#<script type="application/json" data-pick-options>(.*?)</script>#s', $html, $options);

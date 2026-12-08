@@ -1,5 +1,5 @@
 {{--
-    ブログ一覧（ブログの処理。URL は /blogs。以前は DB確認画面の /database/blog-list。D-136-01）
+    ブログ（画面の名前は以前「ブログ一覧」。D-166-02。ブログの処理。URL は /blogs。以前は DB確認画面の /database/blog-list。D-136-01）
 
     blogs の保存内容を表示する。サイト名などWordPressの設定は blog_settings にあり、詳細画面で表示する。
 --}}
@@ -8,7 +8,7 @@
 
 @section('content')
 
-    <h1>ブログ一覧</h1>
+    <h1>ブログ</h1>
 
 
     <p>登録件数：{{ $total }}件</p>

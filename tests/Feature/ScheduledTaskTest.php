@@ -108,7 +108,7 @@ class ScheduledTaskTest extends TestCase
         $this->get(route('home'))->assertSee('href="' . route('scheduled-tasks.runs') . '" >定期実行履歴</a>', false);
         $latest = ScheduledTaskRun::create(['task_key' => 'model:prune', 'trigger' => 'scheduled', 'status' => 'succeeded', 'started_at' => now()->addSecond(), 'processed_count' => 777]);
         $this->get(route('scheduled-tasks.runs', ['f' => ['base.task_key' => ['blogs:sync']]]))->assertOk()
-            ->assertSee('<h1>定期実行履歴一覧 ', false)
+            ->assertSee('<h1>定期実行履歴 ', false)
             ->assertSee('1年で削除します')
             ->assertSee('<label><input type="checkbox" name="f[base.task_key][]" value="blogs:sync" checked>WordPressとの同期（blogs:sync）</label>', false)
             ->assertSee('<tr><th>内容</th><td>WordPressとの同期</td></tr>', false)

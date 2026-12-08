@@ -2822,8 +2822,32 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 「アフィリエイト提携先を登録」：アフィリエイト提携先一覧の一覧パネルの新規（＋）のアイコンで、同じ登録のポップアップを開ける（D-160-01）。D-63-20 のメニューの項目をなくす。ポップアップ（materials/programs/modal）は、今までどおり layouts/header から読み込む。
 * 「編集案」（記事のパネル）：投稿一覧・固定ページ一覧の上のリンクから開ける。
 * 「教材案」（収益のパネル）：教材一覧の上のリンクから開ける。
-* 実装：App\Support\MenuItems・DashboardLinks、resources/views/materials/programs/index・modal、layouts/header（説明の文だけ）。
+* 音声操作の「開ける画面」は、トップページの入口から作っているため、外した「編集案」「教材案」は App\Services\Voice\VoiceTools::EXTRA_SCREENS に置き、今までどおり声で開けるようにした。
+* 実装：App\Support\MenuItems・DashboardLinks、resources/views/materials/programs/index・modal、layouts/header（説明の文だけ）、App\Services\Voice\VoiceTools。
 * テスト：tests/Feature/ThemeTest.php（設定の中の順）・Materials/AffiliateProgramTest.php（メニューに出さない・一覧の新規のアイコン）・DashboardStatusTest.php。
+
+### 項目166：ページ送りをいつも出す・履歴の画面の名前・アクティビティログの形（2026-12-09）
+
+**D-166-01 共通の一覧パネルのページ送りは、1ページに収まるときも「« 前へ 1 次へ »」で出す**
+* 利用者の指示（2026-12-09）。今までは、50件より少ない（1ページに収まる）と「全○件を表示」だけで、ページ送りを出していなかった。
+* 1ページのとき（0件を含む）は、「全○件を表示」と同じ行の右端に「« 前へ 1 次へ »」を出す。前へ・次へは押せない形（今の最初・最後のページと同じ）。
+* 実装：resources/views/partials/list/pager.blade.php（共通の一覧パネルの全ての表に効く）。
+* テスト：tests/Feature/Push/CategoryListTest.php（3件の一覧のページ送り）・ActivityLogTest.php。
+
+**D-166-02 履歴の画面とブログの画面の名前から「一覧」を外す**
+* 利用者の指示（2026-12-09）。D-159-06 で「○○一覧」にした履歴の画面などの名前を、次のとおりにする（D-101-02 の「一覧の画面は～一覧」の例外）。
+  * ログイン履歴一覧 → ログイン履歴、WordPressとの同期履歴一覧 → WordPressとの同期履歴、Googleとの同期履歴一覧 → Googleとの同期履歴、PageSpeed Insightsとの同期履歴一覧 → PageSpeed Insightsとの同期履歴、OpenAI API料金表との同期履歴一覧 → OpenAI API料金表との同期履歴、定期実行履歴一覧 → 定期実行履歴、お知らせ履歴一覧 → お知らせ、WordPress反映履歴一覧 → WordPress反映履歴、ブログ一覧 → ブログ（トップページの管理のパネルのリンクの名前も「ブログ」）。
+* 画面へのリンクの名前も合わせる（編集案一覧・編集案の画面の「WordPress反映履歴」、ブログの詳細の上のリンク「ブログ」）。メニューの項目の名前は変えない（すでに「一覧」を付けていない。お知らせはメニューでは「お知らせ履歴」のまま）。
+* 表示項目のポップアップの題名は「画面の名前＋パネルの名前（一覧）＋表示項目」（D-153-14）のため、「ログイン履歴一覧表示項目」などは今のまま。お知らせだけ「お知らせ一覧表示項目」になる（App\Support\ListSettings\Definitions\NoticeList::title）。
+* 実装：各画面の見出し（auth/login-histories・wordpress/sync-runs・google/fetch-runs・pagespeed/runs・ai/prices/history・scheduled-tasks/runs・notices・push-operations・blogs の index）、drafts/index・edit、blogs/show、App\Support\DashboardLinks。
+* テスト：見出しを確かめている各テスト（LoginHistoryTest・ThemeTest・GoogleIntegrationTest・PageSpeedTest・AiPriceTest・ScheduledTaskTest・NoticeTest）。
+
+**D-166-03 アクティビティログを「条件」パネル＋「一覧」パネルの形にする**
+* 利用者の指示（2026-12-09）。ほかの一覧の画面（D-153-12）とそろえる。今までは「取得条件」（期間）・「表示条件」（種類）・「作業の記録」の3つのパネルだった（D-77-09）。
+* 「条件」パネル：期間（日本時間の日付。初めは直近7日間）と種類を1つのフォームにし、「検索」で送る。種類の候補は、期間の中に記録がある種類だけ。期間を変えて、選んでいた種類の記録がなくなったときは「全て」に戻す（D-77-08 のまま）。見た目は共通の条件パネル（partials/list/filter-panel）と同じ。
+* 「一覧」パネル：検索条件（期間・種類の2列の表）→ 全○件 → 表（15行を超える分は表の中でスクロール）→「全○件を表示」とページ送り。見た目は共通の一覧パネルと同じ。いくつものテーブルの記録をまとめて出すため、表示項目の設定（歯車）と DB のアイコンは置かない（利用者の判断）。
+* 実装：resources/views/activities/index.blade.php（Controller・Service は変えない）。
+* テスト：tests/Feature/ActivityLogTest.php。
 
 
 

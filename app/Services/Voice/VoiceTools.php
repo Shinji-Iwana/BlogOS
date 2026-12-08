@@ -37,6 +37,16 @@ class VoiceTools
     }
 
     /** 今の発言の利用者と、記録（voice_turns）の ID（確認つきの操作で、同じ発言の中の確認を断るため） */
+    /**
+     * トップページの入口（DashboardLinks）にはないが、声で開ける画面（D-165-01 で入口から外した画面）
+     *
+     * @var list<array{label: string, route: string, blog: bool}>
+     */
+    public const EXTRA_SCREENS = [
+        ['label' => '記事：編集案', 'route' => 'drafts.index', 'blog' => true],
+        ['label' => '収益：教材案', 'route' => 'materials.suggestions.index', 'blog' => true],
+    ];
+
     protected ?int $userId = null;
 
     protected int $turnId = 0;
@@ -66,6 +76,12 @@ class VoiceTools
                 }
                 $key = $link['route'] . (isset($link['params']) ? ':' . implode(',', $link['params']) : '');
                 $screens[$key] = ['label' => $group['label'] . '：' . $link['label'], 'url' => route($link['route'], $link['params'] ?? [])];
+            }
+        }
+        // トップページの入口から外したが、声では今までどおり開ける画面（ほかの画面の上のリンクから開ける。D-165-01）
+        foreach (self::EXTRA_SCREENS as $link) {
+            if (! $link['blog'] || $hasSelectedBlog) {
+                $screens[$link['route']] = ['label' => $link['label'], 'url' => route($link['route'])];
             }
         }
 

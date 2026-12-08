@@ -11,7 +11,7 @@
 
     <h1>ブログ詳細</h1>
 
-    <p><a href="{{ route('blogs.index') }}">ブログ一覧</a></p>
+    <p><a href="{{ route('blogs.index') }}">ブログ</a></p>
 
     @if (session('status'))
         <p class="text-ok">{{ session('status') }}</p>

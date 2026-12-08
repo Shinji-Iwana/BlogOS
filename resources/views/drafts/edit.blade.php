@@ -27,7 +27,7 @@
     @endif
 
     @if ($locked)
-        <p class="text-error"><strong>結果が確定していない反映記録があるため、編集・反映できません。</strong> <a href="{{ route('push-operations.index') }}">WordPress反映履歴一覧で確認する</a></p>
+        <p class="text-error"><strong>結果が確定していない反映記録があるため、編集・反映できません。</strong> <a href="{{ route('push-operations.index') }}">WordPress反映履歴で確認する</a></p>
     @endif
 
     @php $editable = $draft->state->isActive() && ! $locked; @endphp

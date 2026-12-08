@@ -237,7 +237,7 @@ class AiPriceTest extends TestCase
 
         // 変更の記録は、画面「OpenAI API料金表との同期履歴」（D-63-27）。ブログを選んでいなくても開ける
         $this->get(route('ai.prices.history'))->assertOk()
-            ->assertSee('<h1>OpenAI API料金表との同期履歴一覧 ', false)
+            ->assertSee('<h1>OpenAI API料金表との同期履歴 ', false)
             ->assertDontSee('トップページに戻る')
             ->assertSee('<span class="panel-title-text">一覧</span>', false)
             ->assertSee('<p class="list-count">全', false)

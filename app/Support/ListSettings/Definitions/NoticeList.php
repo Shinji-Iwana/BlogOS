@@ -24,7 +24,7 @@ final class NoticeList extends ListDefinition
 
     public function title(): string
     {
-        return 'お知らせ履歴一覧';
+        return 'お知らせ一覧';
     }
 
     public function table(): string

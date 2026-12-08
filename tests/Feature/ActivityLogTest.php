@@ -50,16 +50,22 @@ class ActivityLogTest extends TestCase
             ->assertSee('<option value="wordpress"', false)
             ->assertDontSee('<option value="voice"', false);
 
-        // 取得条件（期間）と表示条件（種類）のパネル。一覧の上に、どの条件の一覧かを出す
+        // 「条件」パネル（期間・種類）と「一覧」パネル。一覧の上の「検索条件」に、どの条件の一覧かを出す。DB・設定のアイコンはない（D-166-03）
         $from = now('Asia/Tokyo')->subDays(6)->format('Y-m-d');
         $to = now('Asia/Tokyo')->format('Y-m-d');
-        $response->assertSeeInOrder(['<h2>取得条件</h2>', '>取得</button>', '<h2>表示条件</h2>', '>絞り込む</button>'], false)
-            ->assertSee("期間：{$from} 〜 {$to}（日本時間）／種類：全て");
+        $response->assertSeeInOrder(['<span class="panel-title-text">条件</span>', 'name="from"', 'name="kind"', '>検索</button>', '<span class="panel-title-text">一覧</span>', '検索条件'], false)
+            ->assertSee("<tr><th>期間</th><td>{$from} 〜 {$to}（日本時間）</td></tr>", false)
+            ->assertSee('<tr><th>種類</th><td>全て</td></tr>', false)
+            ->assertSee('<p class="list-count">全', false)
+            ->assertSee('<strong aria-current="page">1</strong>', false)
+            ->assertDontSee('panel-title-icons', false)
+            ->assertDontSee('取得条件')
+            ->assertDontSee('<h2>作業の記録</h2>', false);
 
         // 種類で絞る
         $this->get(route('activities.index', ['kind' => 'sync']))->assertOk()
             ->assertSee('WordPressとの同期を開始')
-            ->assertSee('種類：同期')
+            ->assertSee('<tr><th>種類</th><td>同期</td></tr>', false)
             ->assertDontSee('定期実行を開始');
 
         // 期間を変えても、選んでいた種類の記録があれば、その種類で絞ったまま
@@ -71,7 +77,7 @@ class ActivityLogTest extends TestCase
         // 選んでいた種類の記録がなくなったときは「全て」に戻す
         $old = now('Asia/Tokyo')->subDays(10)->format('Y-m-d');
         $this->get(route('activities.index', ['from' => $old, 'to' => $old, 'kind' => 'schedule']))->assertOk()
-            ->assertSee('種類：全て')
+            ->assertSee('<tr><th>種類</th><td>全て</td></tr>', false)
             ->assertSee('WordPressとの同期を終了：失敗');
 
         // メニューの「履歴」から開ける
