@@ -3,9 +3,10 @@
 namespace App\Support;
 
 /**
- * トップページの、各画面への入口（D-49-07）。
+ * 各画面への入口（D-49-07）。
  *
- * どのテーマでも、この一覧から入口を出す（blank は「種類：リンク・リンク」の行、ironman は種類ごとのパネル）。
+ * ヘッダーのメニューバーの前半（記事・AI・収益・画像・分析・管理）として出す（App\Support\MenuItems::groups()。D-167-01。
+ * 以前はトップページの種類ごとのパネル（blank は「種類：リンク・リンク」の行）だった）。声で開ける画面（VoiceTools）にも使う。
  * 新しい画面を作ったら、ここに1行を加える。
  */
 class DashboardLinks
@@ -59,28 +60,4 @@ class DashboardLinks
             // サイト内検索は、WordPress API情報の一覧から開く（D-115-01）
         ]],
     ];
-
-    /**
-     * 出す入口（URL を付ける。ブログを選んでいなければ、ブログが要らない入口だけ。空の種類は出さない）
-     *
-     * @return list<array{key: string, code: string, label: string, links: list<array{label: string, url: string}>}>
-     */
-    public static function groups(bool $hasSelectedBlog): array
-    {
-        $groups = [];
-        foreach (self::GROUPS as $group) {
-            $links = [];
-            foreach ($group['links'] as $link) {
-                if ($link['blog'] && ! $hasSelectedBlog) {
-                    continue;
-                }
-                $links[] = ['label' => $link['label'], 'url' => route($link['route'], $link['params'] ?? [])];
-            }
-            if ($links !== []) {
-                $groups[] = ['key' => $group['key'], 'code' => $group['code'], 'label' => $group['label'], 'links' => $links];
-            }
-        }
-
-        return $groups;
-    }
 }

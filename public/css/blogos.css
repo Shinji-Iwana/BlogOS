@@ -726,21 +726,35 @@ table.data > * > tr > .cell-nowrap {
    ヘッダーの下に、種類ごとのメニューを横に並べる。押すと、その下に項目が開く。
    ========================================================== */
 
+/* 種類の並び（.site-menu-scroll）は、画面の幅に収まらないときは横にスクロールする（D-167-02。スマホでも全ての種類を押せるように）。
+   開いた項目（.site-menu-links）は、スクロールの枠で切れないよう、スクロールの外の nav を基準に置く
+   （種類は position を付けない。横の位置は、public/js/blogos.js が押した種類の下に合わせる） */
 .site-menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
+    position: relative;
+    min-width: 0;
     padding: 4px 20px;
     border-bottom: 1px solid #ccc;
 }
 
+.site-menu-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+
 .site-menu-group {
-    position: relative;
+    position: static;
+    flex: 0 0 auto;
 }
 
 .site-menu-group > summary {
     cursor: pointer;
     padding: 2px 4px;
+    white-space: nowrap;
 }
 
 /* 英字の札（SETTING など）は、テーマで出す（blank は名前だけ。トップページの入口と同じ） */

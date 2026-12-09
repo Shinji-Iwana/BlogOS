@@ -8,7 +8,7 @@
       パソコンの幅では、アークリアクターから、マウスを乗せているパネル（状態のパネル・入口のパネル）へ線を出す（js/dashboard/connectors.js。D-73-03）
     ・一番上：その場限りの表示（共通の dashboard/notices。操作の結果・入力の誤りなど。要対応・注意のお知らせは、お知らせの画面に移した。D-74）
     ・中の下：AI の稼働状況（役ごとのパネル。動いている役へ、アークリアクターから線を引く。js/dashboard/crew.js。D-164-03）
-    ・下：種類ごとの入口のパネル
+    ・種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（記事・AI・収益・画像・分析・管理。D-167-01）
 --}}
 
 @extends('layouts.app')
@@ -47,7 +47,7 @@
             </span>
         </div>
 
-        {{-- アークリアクター・状態のパネル・お知らせ・入口のパネルをまとめる枠（アークリアクターから全てのパネルへ線を引くため。D-73-03） --}}
+        {{-- アークリアクター・状態のパネル・AI の稼働状況をまとめる枠（アークリアクターから全てのパネルへ線を引くため。D-73-03） --}}
         <div class="hud-board">
         {{-- アークリアクターから各パネルへの線（js/dashboard/connectors.js が描く。パネルにマウスを乗せている間だけ出す） --}}
         <svg class="hud-connectors" aria-hidden="true"></svg>
@@ -76,22 +76,7 @@
         {{-- AI の稼働状況（D-164-03） --}}
         @include('themes.ironman.components.ai-crew', ['aiCrew' => $aiCrew])
 
-        {{-- 種類ごとの入口 --}}
-        <div class="hud-links">
-            @foreach ($linkGroups as $group)
-                <section class="hud-panel hud-link-panel">
-                    <header class="hud-panel-head">
-                        <span class="hud-panel-code">{{ $group['code'] }}</span>
-                        <span class="hud-panel-label">{{ $group['label'] }}</span>
-                    </header>
-                    <ul>
-                        @foreach ($group['links'] as $link)
-                            <li><a href="{{ $link['url'] }}">{{ $link['label'] }}</a></li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endforeach
-        </div>
+        {{-- 種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01） --}}
         </div>
 
 

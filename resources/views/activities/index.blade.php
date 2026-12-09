@@ -80,5 +80,9 @@
         </div>
         {{ $activities->links('partials.list.pager') }}
     </section>
+    {{-- 15行を超える分を表の中でスクロールする動き（共通の一覧パネルと同じ。表示項目のポップアップがないため、ここで読み込む） --}}
+    @once
+        <script src="{{ asset('js/list-settings.js') }}?v={{ @filemtime(public_path('js/list-settings.js')) }}" defer></script>
+    @endonce
 
 @endsection

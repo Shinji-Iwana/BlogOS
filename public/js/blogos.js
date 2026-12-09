@@ -283,18 +283,42 @@
     }
 
     /**
-     * メニューバー（D-56）：1つを開いたら他を閉じ、メニューの外を押したら閉じる
+     * メニューバー（D-56）：1つを開いたら他を閉じ、メニューの外を押したら閉じる。
+     * 同じ種類の中の下の階層（設定 → ブログ・Google など）も、1つを開いたら他を閉じる（D-167-03）。
+     * 種類の並びは横にスクロールするため（D-167-02）、開いた項目は nav を基準に置き、押した種類の下に横の位置を合わせる
      */
     function initMenu() {
         const groups = Array.from(document.querySelectorAll('.site-menu-group'));
-        groups.forEach((group) => group.addEventListener('toggle', () => {
-            if (group.open) {
-                groups.filter((other) => other !== group).forEach((other) => { other.open = false; });
-            } else {
-                // 閉じたら、下の階層（AI など）も閉じる
-                group.querySelectorAll('details').forEach((details) => { details.open = false; });
+        const place = (group) => {
+            const nav = group.closest('.site-menu');
+            const list = group.querySelector(':scope > .site-menu-links');
+            if (!nav || !list) {
+                return;
             }
-        }));
+            const left = group.querySelector(':scope > summary').getBoundingClientRect().left - nav.getBoundingClientRect().left;
+            // 画面の右からはみ出さないように寄せる
+            list.style.left = Math.max(0, Math.min(left, nav.clientWidth - list.offsetWidth)) + 'px';
+        };
+        const placeOpen = () => groups.filter((group) => group.open).forEach(place);
+        groups.forEach((group) => {
+            group.addEventListener('toggle', () => {
+                if (group.open) {
+                    groups.filter((other) => other !== group).forEach((other) => { other.open = false; });
+                    place(group);
+                } else {
+                    // 閉じたら、下の階層（AI など）も閉じる
+                    group.querySelectorAll('details').forEach((details) => { details.open = false; });
+                }
+            });
+            const subs = Array.from(group.querySelectorAll('.site-menu-sub > details'));
+            subs.forEach((sub) => sub.addEventListener('toggle', () => {
+                if (sub.open) {
+                    subs.filter((other) => other !== sub).forEach((other) => { other.open = false; });
+                }
+            }));
+        });
+        document.querySelectorAll('.site-menu-scroll').forEach((scroller) => scroller.addEventListener('scroll', placeOpen, { passive: true }));
+        window.addEventListener('resize', placeOpen);
         document.addEventListener('click', (event) => {
             groups.filter((group) => group.open && ! group.contains(event.target)).forEach((group) => { group.open = false; });
         });

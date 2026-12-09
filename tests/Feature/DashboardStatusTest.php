@@ -138,7 +138,9 @@ class DashboardStatusTest extends TestCase
             ->assertSee('SYSTEM STATUS')
             ->assertSee('data-state="critical"', false)
             ->assertSee('公開停止のプラグイン 1件')
-            ->assertSee('ARTICLES')
+            // 入口（ARTICLES など）は、ヘッダーのメニューバーに出す（D-167-01）
+            ->assertSee('<span class="site-menu-code">ARTICLES</span>', false)
+            ->assertDontSee('hud-link-panel', false)
             ->assertSee('今すぐ同期')
             // アークリアクターから全てのパネルへ線を引く範囲（D-73-03）
             ->assertSee('<div class="hud-board">', false)
@@ -151,7 +153,9 @@ class DashboardStatusTest extends TestCase
         Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
 
         $this->get(route('home'))->assertOk()
-            ->assertSee('記事：', false)
+            // 入口は「記事：リンク / リンク」の行ではなく、ヘッダーのメニューバーに出す（D-167-01）
+            ->assertDontSee('記事：', false)
+            ->assertSee('<span class="site-menu-label">記事</span>', false)
             ->assertSee(route('articles.index', ['type' => 'posts']))
             ->assertSee('今すぐ同期')
             ->assertDontSee('SYSTEM STATUS')

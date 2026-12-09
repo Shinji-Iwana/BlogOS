@@ -60,7 +60,10 @@ class ActivityLogTest extends TestCase
             ->assertSee('<strong aria-current="page">1</strong>', false)
             ->assertDontSee('panel-title-icons', false)
             ->assertDontSee('取得条件')
-            ->assertDontSee('<h2>作業の記録</h2>', false);
+            ->assertDontSee('<h2>作業の記録</h2>', false)
+            // 15行を超える分は、表の中でスクロール（共通の一覧パネルと同じ動き。D-166-03）
+            ->assertSee('<div class="list-table-scroll" data-list-scroll>', false)
+            ->assertSee('js/list-settings.js', false);
 
         // 種類で絞る
         $this->get(route('activities.index', ['kind' => 'sync']))->assertOk()

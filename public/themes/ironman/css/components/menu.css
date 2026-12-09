@@ -3,15 +3,21 @@
    ----------------------------------------------------------
    ヘッダーの下のメニューバー（layouts/header の nav.site-menu。D-56）。
 
-   ・トップページの入口のパネルと同じく、英字の札＋名前（SETTING 設定）を HUD の札で並べる
+   ・英字の札＋名前（SETTING 設定）を HUD の札で並べる（記事・AI・収益・画像・分析・管理は、以前のトップページの入口のパネル。D-167-01）
    ・押すと、その下に HUD のパネルで項目が開く
    ========================================================== */
 
 .site-menu {
     position: relative;
-    gap: 8px;
     padding: 0 32px;
     border-bottom: 1px solid var(--im-line-strong);
+}
+
+/* 種類の並び：収まらないときは横にスクロールする（D-167-02。public/css/blogos.css）。スクロールの線は細く、HUD の色で */
+.site-menu-scroll {
+    gap: 8px;
+    padding: 2px 0;
+    scrollbar-color: var(--im-line-strong) transparent;
 }
 
 /* 上の帯（ヘッダーとメニューバー）の下の光の線 */

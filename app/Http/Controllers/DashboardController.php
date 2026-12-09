@@ -6,7 +6,6 @@ use App\Services\Dashboard\DashboardDataService;
 use App\Services\Notices\NoticeService;
 use Illuminate\Http\Request;
 use App\Services\Dashboard\DashboardStatusService;
-use App\Support\DashboardLinks;
 
 class DashboardController extends Controller
 {
@@ -22,7 +21,8 @@ class DashboardController extends Controller
      * ブログが1件もない場合は、テーマ側でブログ登録へ誘導する。
      * 選択中のブログがない場合は null のまま表示し、画面上部の切り替えから選ばせる（表示のためにDBを書き換えない）。
      * 同期の結果と未解決の問題は、DBから読んで表示する（D-01-05）。
-     * お知らせのデータから、領域ごとの状態のパネルと BlogOS 全体の状態を出し、各画面への入口（DashboardLinks）と合わせて渡す（D-49-07）。
+     * お知らせのデータから、領域ごとの状態のパネルと BlogOS 全体の状態を出して渡す（D-49-07。
+     * 各画面への入口は、ヘッダーのメニューバーに移した。D-167-01）。
      * データは DashboardDataService（音声の「今の状況」と共通。D-58）。
      */
     public function index(Request $request, NoticeService $notices)
@@ -39,7 +39,7 @@ class DashboardController extends Controller
 
         $data = $this->dataService->notices();
 
-        // 領域ごとの状態（ironman はパネルとアークリアクターの色で表す）と、各画面への入口
+        // 領域ごとの状態（ironman はパネルとアークリアクターの色で表す）
         $panels = $this->dataService->panels($data);
 
         return view('dashboard.index', $data + [
@@ -49,7 +49,6 @@ class DashboardController extends Controller
             'systemBusy'   => $this->statusService->busy($data),
             // AI の稼働状況（ironman のトップページ。D-164-03）
             'aiCrew'       => app(\App\Services\Dashboard\AiCrewService::class)->status(),
-            'linkGroups'   => DashboardLinks::groups($data['selectedBlog'] !== null),
             'noticePopup'  => $this->noticePopup($request, $notices),
             'backupCreated' => $this->backupCreated(),
         ]);

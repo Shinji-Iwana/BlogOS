@@ -13,7 +13,7 @@
 
 | 場所 | 内容 |
 | --- | --- |
-| `dashboard/index.blade.php` | トップページ。SYSTEM STATUS の帯、アークリアクターと左右の状態のパネル、AI の稼働状況のパネル（D-164-03）、お知らせ（共通の `dashboard.notices`）、種類ごとの入口のパネル |
+| `dashboard/index.blade.php` | トップページ。SYSTEM STATUS の帯、アークリアクターと左右の状態のパネル、AI の稼働状況のパネル（D-164-03）、お知らせ（共通の `dashboard.notices`）。種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01） |
 | `components/status-panel.blade.php` | 状態のパネル（`DashboardStatusService` の1つ） |
 | `components/ai-crew.blade.php` | AI の稼働状況のパネル（役ごとの画像・状態・実行中と待ちの数。`AiCrewService`。D-164-03） |
 | `auth/login.blade.php` | ログイン画面。中央にアークリアクター・BlogOS の名前・入力欄のパネル（`css/components/login.css`） |

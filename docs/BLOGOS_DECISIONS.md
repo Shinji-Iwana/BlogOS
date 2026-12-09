@@ -2826,7 +2826,7 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：App\Support\MenuItems・DashboardLinks、resources/views/materials/programs/index・modal、layouts/header（説明の文だけ）、App\Services\Voice\VoiceTools。
 * テスト：tests/Feature/ThemeTest.php（設定の中の順）・Materials/AffiliateProgramTest.php（メニューに出さない・一覧の新規のアイコン）・DashboardStatusTest.php。
 
-### 項目166：ページ送りをいつも出す・履歴の画面の名前・アクティビティログの形（2026-12-09）
+### 項目166：ページ送りをいつも出す・履歴の画面の名前・アクティビティログの形・メニューのお知らせ履歴（2026-12-09）
 
 **D-166-01 共通の一覧パネルのページ送りは、1ページに収まるときも「« 前へ 1 次へ »」で出す**
 * 利用者の指示（2026-12-09）。今までは、50件より少ない（1ページに収まる）と「全○件を表示」だけで、ページ送りを出していなかった。
@@ -2846,8 +2846,32 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 利用者の指示（2026-12-09）。ほかの一覧の画面（D-153-12）とそろえる。今までは「取得条件」（期間）・「表示条件」（種類）・「作業の記録」の3つのパネルだった（D-77-09）。
 * 「条件」パネル：期間（日本時間の日付。初めは直近7日間）と種類を1つのフォームにし、「検索」で送る。種類の候補は、期間の中に記録がある種類だけ。期間を変えて、選んでいた種類の記録がなくなったときは「全て」に戻す（D-77-08 のまま）。見た目は共通の条件パネル（partials/list/filter-panel）と同じ。
 * 「一覧」パネル：検索条件（期間・種類の2列の表）→ 全○件 → 表（15行を超える分は表の中でスクロール）→「全○件を表示」とページ送り。見た目は共通の一覧パネルと同じ。いくつものテーブルの記録をまとめて出すため、表示項目の設定（歯車）と DB のアイコンは置かない（利用者の判断）。
+* 表は、共通の一覧パネルと同じく15行を超える分を表の中でスクロールする（public/js/list-settings.js。表示項目のポップアップがない画面のため、画面で読み込む。2026-12-09 利用者の指摘で追加）。
 * 実装：resources/views/activities/index.blade.php（Controller・Service は変えない）。
 * テスト：tests/Feature/ActivityLogTest.php。
+
+**D-166-04 メニュー「履歴」から「お知らせ履歴」を外す**
+* 利用者の指示（2026-12-09）。お知らせの画面は、ヘッダーのお知らせのアイコンから開けるため。D-74 のメニューの項目をなくす。
+* 実装：App\Support\MenuItems。
+* テスト：tests/Feature/ThemeTest.php（履歴の中の順）。
+
+### 項目167：トップページの入口のパネルをメニューバーへ・メニューバーの横スクロール・下の階層は1つだけ開く（2026-12-09）
+
+**D-167-01 トップページの種類ごとの入口のパネル（記事・AI・収益・画像・分析・管理）を、ヘッダーのメニューバーに移す**
+* 利用者の指示（2026-12-09）。メニューバーの種類の並びは「記事」「AI」「収益」「画像」「分析」「管理」「履歴」「設定」「情報」。D-49-07 の入口のパネル（ironman）と「種類：リンク / リンク」の行（blank）は、トップページから外す。
+* 入口の一覧は App\Support\DashboardLinks のまま（声で開ける画面にも使う）。MenuItems::groups() が、その後ろに履歴・設定・情報を並べる。ブログを選んでいないときは、ブログが要らない項目だけを出し、項目のない種類は出さない（D-49-07 のまま）。
+* トップページでは、メニューの項目は今までどおり右の画面のパネルに開く（D-59）。アークリアクターからの線は、左右の状態のパネルだけに引く（D-73-03 の入口のパネルへの線はなくなる）。
+* 実装：App\Support\MenuItems・DashboardLinks、App\Http\Controllers\DashboardController（入口を渡さない）、resources/views/layouts/header・themes/ironman/dashboard/index・dashboard/content（dashboard/links は削除）、public/themes/ironman/css/components/dashboard.css・drawer.css、public/themes/ironman/js/dashboard/connectors.js。
+
+**D-167-02 メニューバーの種類の並びは、画面の幅に収まらないときは横にスクロールする**
+* 利用者の指示（2026-12-09）。種類が9つになり、スマホでは押せない種類が出るため。
+* 並びをスクロールの枠（.site-menu-scroll）に入れる。開いた項目はスクロールの枠で切れないよう nav を基準に置き、押した種類の下に横の位置を合わせる（画面の右からはみ出すときは左へ寄せる。並びをスクロールしたとき・画面の大きさが変わったときも合わせ直す）。
+* 実装：resources/views/layouts/header、public/css/blogos.css、public/themes/ironman/css/components/menu.css、public/js/blogos.js（initMenu）。
+
+**D-167-03 同じ種類の中の下の階層は、1つだけ開く**
+* 利用者の指摘（2026-12-09）。今までは、例えば「設定」で「ブログ」と「Google」を続けて押すと、両方の下の階層が開いたままで重なっていた。下の階層を開いたら、同じ種類の中のほかの下の階層を閉じる（種類どうしは D-56 のとおり1つだけ開く）。
+* 実装：public/js/blogos.js（initMenu）。
+* テスト：tests/Feature/ThemeTest.php（種類の並び・トップページに入口のパネルがないこと）・DashboardStatusTest.php。下の階層の開き方は、確認画面の撮影（blogos-ui-review の履歴 r98）で確かめた。
 
 
 

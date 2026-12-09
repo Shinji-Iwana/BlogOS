@@ -6,7 +6,7 @@
    ・SYSTEM STATUS の帯
    ・アークリアクターと、左右の状態のパネル（パソコンは3列、狭い画面は縦に並べる）
    ・お知らせ
-   ・種類ごとの入口のパネル
+   （種類ごとの入口のパネルは、ヘッダーのメニューバーに移した。D-167-01）
 
    パネルの背景は、状態の色をうっすら含んだ色（上ほど少し濃く、内側にかすかな光。D-49-10）。文字の基本は白で、状態を表す部分
    （英字の札・光る点・状態の英字・今の値・枠の色）だけを状態の色にする。
@@ -196,7 +196,7 @@
    電気を流す（is-flowing。アニメーションの設定 connectors で止めているときは流さない）。D-73-03
    ========================================================== */
 
-/* 線を引く範囲（アークリアクター・状態のパネル・お知らせ・入口のパネル） */
+/* 線を引く範囲（アークリアクター・状態のパネル・AI の稼働状況） */
 .hud-board {
     position: relative;
 }
@@ -305,63 +305,14 @@
 }
 
 
-/* ==========================================================
-   種類ごとの入口のパネル
-   ========================================================== */
-
-.hud-links {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
-    margin-bottom: 28px;
-}
-
-.hud-link-panel ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.hud-link-panel li {
-    border-bottom: 1px solid var(--im-line-faint);
-}
-
-.hud-link-panel li:last-child {
-    border-bottom: 0;
-}
-
-.hud-link-panel a {
-    display: block;
-    padding: 6px 4px 6px 16px;
-    position: relative;
-    text-decoration: none;
-    transition: background var(--im-ease), color var(--im-ease);
-}
-
-/* 行の頭の印 */
-.hud-link-panel a::before {
-    content: "›";
-    position: absolute;
-    left: 2px;
-    color: var(--im-line-strong);
-}
-
-.hud-link-panel a:hover {
-    background: rgba(102, 217, 255, 0.07);
-}
-
-.hud-link-panel a:hover::before {
-    color: var(--im-cyan-bright);
-}
-
+/* 種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01） */
 
 
 /* ==========================================================
    狭い画面で、はみ出さないようにする
    ========================================================== */
 
-.hud-core > *,
-.hud-links > * {
+.hud-core > * {
     min-width: 0;
 }
 

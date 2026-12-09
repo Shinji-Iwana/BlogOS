@@ -5,11 +5,10 @@
  * ironman のトップページで、アークリアクターからパネルへ、HUD の線を引く（D-49-09・D-73-03）。
  *
  * ・パソコンの幅（パネルがアークリアクターの左右に並ぶとき）だけ描く。狭い画面では消す
- * ・線を引くのは、トップページの全てのパネル（左右の状態のパネルと、下の入口のパネル）。パネルの中身と数は変わる予定のため、
+ * ・線を引くのは、左右の状態のパネル（下の入口のパネルは、ヘッダーのメニューバーに移した。D-167-01）。パネルの中身と数は変わる予定のため、
  *   普段は出さず、マウスを乗せている（キーボードで選んでいる・指で触って選んだ）パネルの線だけ出して、電気を流す
  *   （流すかは、アニメーションの設定 connectors。止めているときは、線だけ出す。js/script.js の BlogOSAnimations）
- * ・状態のパネル：アークリアクターの外枠の縁から、パネルの方向へ斜めに出て、横に折れてパネルの縁に届く
- * ・入口のパネル：アークリアクターの外枠の下の縁から下へ出て、アークリアクターとパネルの間の高さで横に折れ、パネルの上の縁へ下りる
+ * ・アークリアクターの外枠の縁から、パネルの方向へ斜めに出て、横に折れてパネルの縁に届く
  * ・線の色はパネルの状態（data-state）に合わせる（色と光の流れは components/dashboard.css）
  * ・パネルの大きさは中身で変わるため、表示した後に位置を測って描き、大きさが変わったら描き直す
  * ・パネルにマウスを乗せている間は、知らせ（blogos:panel-hover）を出す（アークリアクターを、その間だけ動かす設定のため。js/script.js）
@@ -30,7 +29,7 @@
     const WIDE = window.matchMedia('(min-width: 1025px)');
 
     // 線を引くパネル（並び順が、線の順）
-    const PANELS = '.hud-status-panel, .hud-link-panel';
+    const PANELS = '.hud-status-panel';
 
     function element(name, attributes) {
         const node = document.createElementNS(SVG_NS, name);
@@ -58,51 +57,28 @@
         const cx = ring.left + ring.width / 2 - box.left;
         const cy = ring.top + ring.height / 2 - box.top;
         const radius = (ring.width / 2) * START_RADIUS;
-        // 入口のパネルへの線が横に折れる高さ：アークリアクターと状態のパネルの下と、その下（お知らせ）の間
-        const coreBottom = core.getBoundingClientRect().bottom - box.top;
-        const next = core.nextElementSibling;
-        const nextTop = next ? next.getBoundingClientRect().top - box.top : coreBottom + 24;
-        const turnY = Math.max(cy + radius + 8, coreBottom + Math.max(4, (nextTop - coreBottom) / 2));
 
         svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
 
         board.querySelectorAll(PANELS).forEach((panel) => {
             const rect = panel.getBoundingClientRect();
-            let d;
-            let sx;
-            let sy;
-            let ex;
-            let ey;
+            const left = rect.left + rect.width / 2 - box.left < cx;
 
-            if (panel.classList.contains('hud-status-panel')) {
-                const left = rect.left + rect.width / 2 - box.left < cx;
+            // パネルの、アークリアクター側の縁の、見出しの高さ
+            const ex = (left ? rect.right : rect.left) - box.left;
+            const ey = rect.top - box.top + Math.min(28, rect.height / 2);
 
-                // パネルの、アークリアクター側の縁の、見出しの高さ
-                ex = (left ? rect.right : rect.left) - box.left;
-                ey = rect.top - box.top + Math.min(28, rect.height / 2);
+            // 外枠の縁の、パネルの方向の点
+            const angle = Math.atan2(ey - cy, ex - cx);
+            const sx = cx + radius * Math.cos(angle);
+            const sy = cy + radius * Math.sin(angle);
 
-                // 外枠の縁の、パネルの方向の点
-                const angle = Math.atan2(ey - cy, ex - cx);
-                sx = cx + radius * Math.cos(angle);
-                sy = cy + radius * Math.sin(angle);
-
-                // 斜め（45°）に出て、パネルの高さで横に折れる。届かない場合は、途中で折れる
-                const direction = left ? -1 : 1;
-                const reach = Math.abs(ex - sx) * 0.6;
-                const kx = sx + direction * Math.min(Math.abs(ey - sy), reach);
-                const ky = Math.abs(ey - sy) <= reach ? ey : sy + Math.sign(ey - sy) * reach;
-                d = `M${point(sx, sy)} L${point(kx, ky)} L${point(kx + (ex - kx) * 0.15, ey)} L${point(ex, ey)}`;
-            } else {
-                // パネルの上の縁の真ん中
-                ex = rect.left + rect.width / 2 - box.left;
-                ey = rect.top - box.top;
-
-                // 外枠の下の縁から出る（パネルの方向に少し寄せる。真横より上には出さない）
-                const angle = Math.max(Math.PI * 0.2, Math.min(Math.PI * 0.8, Math.atan2(turnY - cy, ex - cx)));
-                sx = cx + radius * Math.cos(angle);
-                sy = cy + radius * Math.sin(angle);
-                d = `M${point(sx, sy)} L${point(sx, turnY)} L${point(ex, turnY)} L${point(ex, ey)}`;
-            }
+            // 斜め（45°）に出て、パネルの高さで横に折れる。届かない場合は、途中で折れる
+            const direction = left ? -1 : 1;
+            const reach = Math.abs(ex - sx) * 0.6;
+            const kx = sx + direction * Math.min(Math.abs(ey - sy), reach);
+            const ky = Math.abs(ey - sy) <= reach ? ey : sy + Math.sign(ey - sy) * reach;
+            const d = `M${point(sx, sy)} L${point(kx, ky)} L${point(kx + (ex - kx) * 0.15, ey)} L${point(ex, ey)}`;
 
             const group = element('g', { class: 'hud-connector', 'data-state': panel.dataset.state || 'ok' });
             group.append(

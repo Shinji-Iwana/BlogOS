@@ -7,6 +7,7 @@ namespace App\Support;
  *
  * ログイン後の全画面のヘッダーの下に出し、どの画面からでも開けるようにする。
  * 種類（英字の札と名前）ごとに、押すと項目が開く。新しい項目は、ここに1行を加える。
+ * 各画面への入口（記事・AI・収益・画像・分析・管理）は App\Support\DashboardLinks に置き、メニューの前に並べる（D-167-01）。
  */
 class MenuItems
 {
@@ -34,8 +35,6 @@ class MenuItems
             // OpenAI API料金表との同期履歴（D-63-27。以前はAIの設定の画面の「料金表の変更の記録」）
             ['label' => 'OpenAI API料金表との同期履歴', 'route' => 'ai.prices.history'],
             ['label' => '定期実行履歴', 'route' => 'scheduled-tasks.runs'],
-            // お知らせ履歴（D-74。ヘッダーのお知らせのボタンからも開ける）
-            ['label' => 'お知らせ履歴', 'route' => 'notices.index'],
         ]],
         // 設定（順は D-63-26）
         ['key' => 'setting', 'code' => 'SETTING', 'label' => '設定', 'links' => [
@@ -83,18 +82,32 @@ class MenuItems
     ];
 
     /**
-     * 出すメニュー（URL を付ける）
+     * 出すメニュー（URL を付ける）。並びは、各画面への入口（記事・AI・収益・画像・分析・管理。App\Support\DashboardLinks）、
+     * その後に履歴・設定・情報（D-167-01。入口は以前はトップページのパネルだった）。
+     * 入口の blog が true の項目は、ブログを選んでいるときだけ出す。項目のない種類は出さない
      *
      * @return list<array{key: string, code: string, label: string, links: list<array{label: string, url: string, modal: string|null, post: string|null, confirm: string|null, children: list<array>}>}>
      */
-    public static function groups(): array
+    public static function groups(bool $hasSelectedBlog = true): array
     {
-        return array_map(fn (array $group) => [
-            'key'   => $group['key'],
-            'code'  => $group['code'],
-            'label' => $group['label'],
-            'links' => self::links($group['links']),
-        ], self::GROUPS);
+        $groups = [];
+        foreach (DashboardLinks::GROUPS as $group) {
+            $links = array_values(array_filter($group['links'], fn (array $link) => ! $link['blog'] || $hasSelectedBlog));
+            if ($links !== []) {
+                $groups[] = ['key' => $group['key'], 'code' => $group['code'], 'label' => $group['label'], 'links' => self::links($links)];
+            }
+        }
+
+        foreach (self::GROUPS as $group) {
+            $groups[] = [
+                'key'   => $group['key'],
+                'code'  => $group['code'],
+                'label' => $group['label'],
+                'links' => self::links($group['links']),
+            ];
+        }
+
+        return $groups;
     }
 
     /**

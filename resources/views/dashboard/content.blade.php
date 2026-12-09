@@ -1,18 +1,15 @@
 {{--
-    トップページの中身（お知らせと各画面への入口。D-16-01・D-49）
+    トップページの中身（お知らせ。D-16-01・D-49。各画面への入口はヘッダーのメニューバー。D-167-01）
 
     どのテーマでも同じ中身を使う。テーマで並べ方・飾りを変える場合は、
-    resources/views/themes/{テーマ名}/dashboard/index.blade.php から、この部品（または dashboard/notices・dashboard/links）を読み込む。
+    resources/views/themes/{テーマ名}/dashboard/index.blade.php から、この部品（または dashboard/notices）を読み込む。
     表示するデータは DashboardController が渡す。
 --}}
 
 @include('dashboard.notices')
 
-@if ($blogs->isNotEmpty())
-
-    @include('dashboard.links')
-
-@else
+{{-- 各画面への入口は、ヘッダーのメニューバーに移した（D-167-01） --}}
+@if ($blogs->isEmpty())
 
     {{-- ブログが1件も登録されていない場合は、ブログ登録へ誘導する（DEVELOPMENT_RULES 15章） --}}
     <p>登録されているブログがありません。</p>

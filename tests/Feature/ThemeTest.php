@@ -99,9 +99,9 @@ class ThemeTest extends TestCase
         \App\Models\Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
         $this->get(route('home'))->assertOk()
             ->assertSee('<span class="hud-panel-code">SYNC</span>', false)
-            ->assertSee('<span class="hud-panel-code">SYSTEM</span>', false)
             ->assertSee('<span class="screen-drawer-code">SCREEN</span>', false)
-            ->assertSee('<span class="site-menu-code">', false);
+            // 「管理」（SYSTEM）は、トップページの入口のパネルからメニューバーに移した（D-167-01）
+            ->assertSee('<span class="site-menu-code">SYSTEM</span>', false);
     }
 
     public function test_error_pages_and_site_search_use_the_theme(): void
@@ -125,8 +125,28 @@ class ThemeTest extends TestCase
     {
         // 履歴・設定の中の順（D-63-26）
         $groups = collect(\App\Support\MenuItems::GROUPS)->keyBy('key');
-        $this->assertSame(['アクティビティログ', 'ログイン履歴', 'ブログ情報の同期履歴', 'WordPressとの同期履歴', 'Googleとの同期履歴', 'PageSpeed Insightsとの同期履歴', 'OpenAI API料金表との同期履歴', '定期実行履歴', 'お知らせ履歴'], array_column($groups['history']['links'], 'label'));
+        $this->assertSame(['アクティビティログ', 'ログイン履歴', 'ブログ情報の同期履歴', 'WordPressとの同期履歴', 'Googleとの同期履歴', 'PageSpeed Insightsとの同期履歴', 'OpenAI API料金表との同期履歴', '定期実行履歴'], array_column($groups['history']['links'], 'label'));
         $this->assertSame(['画面のテーマ', 'ブログ', 'Google', 'OpenAI', '即時実行', '定期実行'], array_column($groups['setting']['links'], 'label'));
+
+        // 種類の並び：トップページの入口のパネルを、メニューバーの前に移した（D-167-01）
+        $this->assertSame(['記事', 'AI', '収益', '画像', '分析', '管理', '履歴', '設定', '情報'], array_column(\App\Support\MenuItems::groups(true), 'label'));
+        // ブログを選んでいないときは、ブログが要らない項目だけ（空の種類は出さない）
+        $this->assertSame(['管理', '履歴', '設定', '情報'], array_column(\App\Support\MenuItems::groups(false), 'label'));
+    }
+
+    public function test_dashboard_links_moved_to_the_menu_bar(): void
+    {
+        // トップページの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01）。並びは横にスクロールする（D-167-02）
+        app(ThemeService::class)->select('ironman', null);
+        \App\Models\Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $html = $this->get(route('home'))->assertOk()
+            ->assertDontSee('hud-link-panel', false)
+            ->assertDontSee('class="hud-links"', false)
+            ->assertSee('<div class="site-menu-scroll">', false)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/ARTICLES<\/span>\s*<span class="site-menu-label">記事<\/span>.*?href="' . preg_quote(route('articles.index', ['type' => 'posts']), '/') . '"\s*>投稿<\/a>.*?AI<\/span>.*?REVENUE<\/span>.*?IMAGES<\/span>.*?ANALYTICS<\/span>.*?SYSTEM<\/span>\s*<span class="site-menu-label">管理<\/span>.*?HISTORY<\/span>.*?SETTING<\/span>.*?INFO<\/span>/s', $html);
+        // ほかの画面のメニューバーにも出る
+        $this->get(route('scheduled-tasks.runs'))->assertOk()->assertSee('<span class="site-menu-label">記事</span>', false);
     }
 
     public function test_menu_bar_links_to_theme_setting_on_every_page(): void
