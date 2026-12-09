@@ -36,7 +36,7 @@
                             <td data-label="詳細"><a href="{{ $sourceUrl }}" class="btn-secondary panel-icon-link">詳細</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="3">ありません。</td></tr>
+                        <tr><td colspan="3">{{ $crew['key'] === \App\Support\AiCrewCatalog::REST ? 'ありません（どの役も、動いていないときはこの画像になります）。' : 'ありません。' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

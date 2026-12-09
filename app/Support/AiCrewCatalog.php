@@ -173,15 +173,22 @@ class AiCrewCatalog
      */
     public static function members(): array
     {
-        return array_map(fn (string $key) => self::member($key), array_keys(AiCrewService::MEMBERS));
+        return array_map(fn (string $key) => self::member($key), [...array_keys(AiCrewService::MEMBERS), self::REST]);
     }
+
+    /**
+     * 休憩中（どの役も、動いていないときの共通の画像 rest.png。役ではないため、実行元はない）。一覧の最後に出す
+     */
+    public const REST = 'rest';
 
     /**
      * @return array{key: string, code: string, label: string, doing: string, image: string}|null
      */
     public static function member(string $key): ?array
     {
-        $member = AiCrewService::MEMBERS[$key] ?? null;
+        $member = $key === self::REST
+            ? ['code' => 'REST', 'label' => '休憩', 'doing' => '休憩中']
+            : (AiCrewService::MEMBERS[$key] ?? null);
         if ($member === null) {
             return null;
         }

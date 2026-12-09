@@ -2903,6 +2903,12 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Support/AiCrewCatalog.php（実行元の説明を持つ）、app/Http/Controllers/Ai/AiCrewController.php、resources/views/ai/crew/（index・show・source）、routes/web.php（ai.crew.index・ai.crew.show・ai.crew.source）、app/Support/DashboardLinks.php（メニューの「管理」の「ブログ」の下）、public/css/blogos.css。
 * テスト：tests/Feature/Ai/AiCrewCatalogTest.php。
 
+**D-169-02 「AI稼働状況」の一覧の最後に「休憩中」を出す**
+* 利用者の指示（2026-12-09）。休憩中は役ではなく、どの役も動いていないときの共通の画像（rest.png）のため、8つの状態の後ろに9件目として出す（全9件）。押すと「AI稼働状況：休憩中」を開き、画像パネルに休憩中の画像を出す。実行元はないため、実行元パネルは全0件で「ありません（どの役も、動いていないときはこの画像になります）。」と出す。
+* 順番待ち（役の画像を暗くしたもの）は、画像が役と同じため出さない。
+* 実装：app/Support/AiCrewCatalog.php（REST）、resources/views/ai/crew/（index・show）。
+* テスト：tests/Feature/Ai/AiCrewCatalogTest.php。
+
 
 
 | 事項 | 決める時期 |

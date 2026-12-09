@@ -31,18 +31,31 @@ class AiCrewCatalogTest extends TestCase
             // 一覧パネルだけ（条件・変更履歴パネルと、題名の行のアイコンはなし）
             ->assertDontSee('list-filter-panel', false)
             ->assertDontSee('panel-title-icons', false)
-            ->assertSee('<p class="list-count">全8件</p>', false)
-            ->assertSee('全8件を表示')
+            ->assertSee('<p class="list-count">全9件</p>', false)
+            ->assertSee('全9件を表示')
             ->assertSee('<strong aria-current="page">1</strong>', false);
 
         // 8つの役の、動いているときの画像と状態。押すと役の詳細を開く
         $states = array_column(AiCrewService::MEMBERS, 'doing');
         $this->assertSame(['立案中', '執筆中', '検閲中', '採点中', '調査中', '作図中', '同期中', '会話中'], $states);
-        $response->assertSeeInOrder($states);
-        foreach (array_keys(AiCrewService::MEMBERS) as $key) {
+        // 最後に、どの役も動いていないときの休憩中（D-169-02）
+        $response->assertSeeInOrder([...$states, '休憩中']);
+        foreach ([...array_keys(AiCrewService::MEMBERS), 'rest'] as $key) {
             $response->assertSee('themes/ironman/images/crew/' . $key . '.png', false)
                 ->assertSee('href="' . route('ai.crew.show', ['member' => $key]) . '"', false);
         }
+    }
+
+    public function test_rest_shows_image_without_sources(): void
+    {
+        $this->get(route('ai.crew.show', ['member' => 'rest']))->assertOk()
+            ->assertSee('<h1>AI稼働状況：休憩中</h1>', false)
+            ->assertSee('themes/ironman/images/crew/rest.png', false)
+            ->assertSee('<p class="list-count">全0件</p>', false)
+            ->assertSee('ありません（どの役も、動いていないときはこの画像になります）。')
+            ->assertSee('<strong aria-current="page">1</strong>', false);
+
+        $this->get('/ai/crew/rest/topic_planning')->assertNotFound();
     }
 
     public function test_member_shows_image_and_sources(): void
