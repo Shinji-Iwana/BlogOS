@@ -727,8 +727,9 @@ table.data > * > tr > .cell-nowrap {
    ========================================================== */
 
 /* 種類の並び（.site-menu-scroll）は、画面の幅に収まらないときは横にスクロールする（D-167-02。スマホでも全ての種類を押せるように）。
-   開いた項目（.site-menu-links）は、スクロールの枠で切れないよう、スクロールの外の nav を基準に置く
-   （種類は position を付けない。横の位置は、public/js/blogos.js が押した種類の下に合わせる） */
+   開いた項目（種類のすぐ下の .site-menu-links）は、スクロールの枠で切れないよう、画面に対して置く（position: fixed）。
+   位置は、public/js/blogos.js がメニューバーの下・押した種類の左に合わせる（スクロール・画面の大きさの変化でも合わせ直す）。
+   スクロールの外の nav を基準に置く形（position: absolute）では、スマホ（iPhone の Safari など）で枠に切られて開かなかった（D-168-03） */
 .site-menu {
     position: relative;
     min-width: 0;
@@ -743,7 +744,6 @@ table.data > * > tr > .cell-nowrap {
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
-    -webkit-overflow-scrolling: touch;
 }
 
 .site-menu-group {
@@ -775,6 +775,13 @@ table.data > * > tr > .cell-nowrap {
     background: #fff;
     border: 1px solid #999;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* 種類のすぐ下の項目は、画面に対して置く（上の説明。D-168-03） */
+.site-menu-group > .site-menu-links {
+    position: fixed;
+    top: auto;
+    left: auto;
 }
 
 .site-menu-links a {
@@ -828,6 +835,14 @@ table.data > * > tr > .cell-nowrap {
         padding: 0 0 0 12px;
         border: 0;
         box-shadow: none;
+    }
+
+    /* 画面に対して置くため、ページと一緒に動かない。画面の下に収まらない分は、項目の中でスクロールする
+       （高さは blogos.js が --menu-max-height に入れる。D-168-03） */
+    .site-menu-group > .site-menu-links {
+        max-height: var(--menu-max-height, 70vh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
 }

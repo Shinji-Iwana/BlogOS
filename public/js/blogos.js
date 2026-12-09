@@ -285,7 +285,8 @@
     /**
      * メニューバー（D-56）：1つを開いたら他を閉じ、メニューの外を押したら閉じる。
      * 同じ種類の中の下の階層（設定 → ブログ・Google など）も、1つを開いたら他を閉じる（D-167-03）。
-     * 種類の並びは横にスクロールするため（D-167-02）、開いた項目は nav を基準に置き、押した種類の下に横の位置を合わせる
+     * 種類の並びは横にスクロールするため（D-167-02）、開いた項目は画面に対して置き（position: fixed。public/css/blogos.css）、
+     * メニューバーの下・押した種類の左に合わせる（D-168-03）
      */
     function initMenu() {
         const groups = Array.from(document.querySelectorAll('.site-menu-group'));
@@ -295,9 +296,14 @@
             if (!nav || !list) {
                 return;
             }
-            const left = group.querySelector(':scope > summary').getBoundingClientRect().left - nav.getBoundingClientRect().left;
+            const top = nav.getBoundingClientRect().bottom;
+            const left = group.querySelector(':scope > summary').getBoundingClientRect().left;
+            const viewport = document.documentElement.clientWidth;
+            list.style.top = top + 'px';
+            // 画面の下に収まらない分は、項目の中でスクロールする（スマホ）
+            list.style.setProperty('--menu-max-height', Math.max(160, window.innerHeight - top - 16) + 'px');
             // 画面の右からはみ出さないように寄せる
-            list.style.left = Math.max(0, Math.min(left, nav.clientWidth - list.offsetWidth)) + 'px';
+            list.style.left = Math.max(8, Math.min(left, viewport - list.offsetWidth - 8)) + 'px';
         };
         const placeOpen = () => groups.filter((group) => group.open).forEach(place);
         groups.forEach((group) => {
@@ -319,6 +325,8 @@
         });
         document.querySelectorAll('.site-menu-scroll').forEach((scroller) => scroller.addEventListener('scroll', placeOpen, { passive: true }));
         window.addEventListener('resize', placeOpen);
+        // ページをスクロールしたとき（ヘッダーが上に残らないテーマでは、メニューバーが動くため）
+        window.addEventListener('scroll', placeOpen, { passive: true });
         document.addEventListener('click', (event) => {
             groups.filter((group) => group.open && ! group.contains(event.target)).forEach((group) => { group.open = false; });
         });

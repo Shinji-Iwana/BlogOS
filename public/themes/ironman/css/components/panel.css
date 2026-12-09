@@ -95,16 +95,7 @@
     color: var(--im-text);
 }
 
-/* パネルの中のリンクも、文字の基本の白。マウスを乗せると青白く光る */
-.hud-panel a {
-    color: var(--im-text);
-    text-decoration-color: var(--im-line-strong);
-}
-
-.hud-panel a:hover,
-.hud-panel a:focus-visible {
-    color: var(--im-cyan-bright);
-}
+/* パネルの中のリンクは、各画面の上のリンクと同じ青（base.css の a。マウスを乗せると青白く光る。D-168-01。以前は文字の基本の白） */
 
 
 

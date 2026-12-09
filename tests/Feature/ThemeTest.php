@@ -147,6 +147,8 @@ class ThemeTest extends TestCase
         $this->assertMatchesRegularExpression('/ARTICLES<\/span>\s*<span class="site-menu-label">記事<\/span>.*?href="' . preg_quote(route('articles.index', ['type' => 'posts']), '/') . '"\s*>投稿<\/a>.*?AI<\/span>.*?REVENUE<\/span>.*?IMAGES<\/span>.*?ANALYTICS<\/span>.*?SYSTEM<\/span>\s*<span class="site-menu-label">管理<\/span>.*?HISTORY<\/span>.*?SETTING<\/span>.*?INFO<\/span>/s', $html);
         // ほかの画面のメニューバーにも出る
         $this->get(route('scheduled-tasks.runs'))->assertOk()->assertSee('<span class="site-menu-label">記事</span>', false);
+        // 開いた項目は、スクロールの枠で切れないよう画面に対して置く（スマホで開かなかった不具合。D-168-03）
+        $this->assertMatchesRegularExpression('/\.site-menu-group > \.site-menu-links \{\s*position: fixed;/', file_get_contents(public_path('css/blogos.css')));
     }
 
     public function test_menu_bar_links_to_theme_setting_on_every_page(): void

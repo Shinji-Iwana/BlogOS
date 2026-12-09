@@ -141,10 +141,15 @@ class DashboardStatusTest extends TestCase
             // 入口（ARTICLES など）は、ヘッダーのメニューバーに出す（D-167-01）
             ->assertSee('<span class="site-menu-code">ARTICLES</span>', false)
             ->assertDontSee('hud-link-panel', false)
-            ->assertSee('今すぐ同期')
+            // 同期のパネルに「今すぐ同期」のボタンは置かない（メニューの「設定 → 即時実行」から。D-168-02）
+            ->assertSee('id="sync-state"', false)
+            ->assertDontSee('今すぐ同期')
             // アークリアクターから全てのパネルへ線を引く範囲（D-73-03）
             ->assertSee('<div class="hud-board">', false)
             ->assertSee('<svg class="hud-connectors"', false);
+
+        // パネルの中のリンクは、各画面の上のリンクと同じ青（base.css の a）。白にする指定を置かない（D-168-01）
+        $this->assertDoesNotMatchRegularExpression('/\.hud-panel a\s*\{/', file_get_contents(public_path('themes/ironman/css/components/panel.css')));
     }
 
     public function test_blank_dashboard_lists_links_by_group(): void
@@ -157,7 +162,8 @@ class DashboardStatusTest extends TestCase
             ->assertDontSee('記事：', false)
             ->assertSee('<span class="site-menu-label">記事</span>', false)
             ->assertSee(route('articles.index', ['type' => 'posts']))
-            ->assertSee('今すぐ同期')
+            ->assertSee('id="sync-state"', false)
+            ->assertDontSee('今すぐ同期')
             ->assertDontSee('SYSTEM STATUS')
             // ログアウトは、ヘッダーのアイコンだけ（D-54）
             ->assertSee('class="logout-button"', false)

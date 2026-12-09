@@ -2873,6 +2873,24 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：public/js/blogos.js（initMenu）。
 * テスト：tests/Feature/ThemeTest.php（種類の並び・トップページに入口のパネルがないこと）・DashboardStatusTest.php。下の階層の開き方は、確認画面の撮影（blogos-ui-review の履歴 r98）で確かめた。
 
+### 項目168：トップページのパネルの中のリンクの色・同期のパネルの「今すぐ同期」（2026-12-09）
+
+**D-168-01 トップページのパネルの中のリンクは、各画面の上のリンクと同じ青にする**
+* 利用者の指示（2026-12-09）。今までは、パネルの中のリンクだけ文字の基本の白（マウスを乗せると青白く光る）で、各画面の上のリンク（青）と色が違っていた。パネルの中だけの白の指定をなくし、全画面のリンクと同じ青（ironman の base.css の a）にする。
+* 実装：public/themes/ironman/css/components/panel.css。
+
+**D-168-02 トップページの同期のパネルに「今すぐ同期」のボタンを置かない**
+* 利用者の指示（2026-12-09）。メニューの「設定 → 即時実行 → WordPressとの同期」から同期できるため。D-01-03 のボタンをトップページから外す（blank の同期の欄も同じ）。同期の状態の表示と、実行中の表示の更新（partials/sync-poll）は今までどおり。
+* 同期を始める送り先（sync.runs.store・SyncRunController）は残す（画面からは使わなくなる）。
+* 実装：resources/views/themes/ironman/components/status-panel・partials/sync-status（partials/sync-run-form は削除）、public/themes/ironman/css/components/dashboard.css。
+* テスト：tests/Feature/DashboardStatusTest.php・Sync/SyncScreensTest.php。
+
+**D-168-03 メニューバーの開いた項目は、画面に対して置く（スマホで開かなかった不具合）**
+* 利用者の指摘（2026-12-09）。D-167-02 で種類の並びを横にスクロールするようにした後、スマホで種類を押しても項目が開かなかった。開いた項目を、スクロールの外の nav を基準に置いていた（position: absolute）ため、スマホのブラウザ（iPhone の Safari など）では、スクロールの枠に切られて見えなかったと考えられる（パソコンの Chrome のスマホの幅では開いていた）。
+* 種類のすぐ下の項目は、画面に対して置き（position: fixed）、メニューバーの下・押した種類の左に合わせる（画面の右からはみ出すときは左へ寄せる。並びのスクロール・ページのスクロール・画面の大きさの変化で合わせ直す）。スマホでは、画面の下に収まらない分を項目の中でスクロールする。下の階層の置き方は今までどおり（パソコンは横、スマホは下に開く）。
+* 実装：public/css/blogos.css、public/js/blogos.js（initMenu）。
+* 確かめ方：blogos-ui-review の menu-tap-check.mjs（スマホの幅で、指で押す操作で「記事」と「設定 → ブログ」を開く）。実機での確認は利用者が行う。
+
 
 
 | 事項 | 決める時期 |
