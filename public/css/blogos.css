@@ -2131,3 +2131,60 @@ td.cell-empty::after {
         animation: none;
     }
 }
+
+
+/* ==========================================================
+   AI稼働状況（D-169-01。resources/views/ai/crew）
+   ----------------------------------------------------------
+   一覧：役ごとに、動いているときの画像と状態を1組にして並べる（画像一覧の「画像の一覧」と同じ形）。
+   画像は背景が黒のため、画像の枠も黒にする（ironman では、トップページと同じく明るい方の色を残す重ね方）。
+   詳細仕様：テンプレートの中身は、折りたたみの中に、折り返して出す
+   ========================================================== */
+
+.crew-catalog-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.crew-catalog-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 180px;
+    padding: 8px;
+}
+
+.crew-catalog-image {
+    display: block;
+    width: 100%;
+    background: #000;
+}
+
+.crew-catalog-image img {
+    display: block;
+    width: 100%;
+    height: 160px;
+    object-fit: contain;
+}
+
+.crew-catalog-state {
+    font-weight: 600;
+}
+
+.crew-catalog-photo {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    background: #000;
+}
+
+.crew-template-body {
+    max-height: 480px;
+    margin: 8px 0 0;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}

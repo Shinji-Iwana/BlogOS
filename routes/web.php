@@ -245,6 +245,10 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/ai/batches/create', [AiBatchController::class, 'create'])->name('ai.batches.create');
     Route::get('/ai/batches/{id}', [AiBatchController::class, 'show'])->whereNumber('id')->name('ai.batches.show');
     Route::get('/ai/settings', [AiSettingsController::class, 'edit'])->name('ai.settings.edit');
+    // AI稼働状況（メニューの「管理 → AI稼働状況」。役ごとの画像・実行元・詳細仕様。全ブログ共通。D-169-01）
+    Route::get('/ai/crew', [\App\Http\Controllers\Ai\AiCrewController::class, 'index'])->name('ai.crew.index');
+    Route::get('/ai/crew/{member}', [\App\Http\Controllers\Ai\AiCrewController::class, 'show'])->where('member', '[a-z]+')->name('ai.crew.show');
+    Route::get('/ai/crew/{member}/{source}', [\App\Http\Controllers\Ai\AiCrewController::class, 'source'])->where(['member' => '[a-z]+', 'source' => '[a-z_]+'])->name('ai.crew.source');
     // OpenAI API料金表との同期履歴（メニューの「履歴 → OpenAI API料金表との同期履歴」。全ブログ共通。D-63-27）
     Route::get('/ai/prices/history', [AiPriceController::class, 'history'])->name('ai.prices.history');
     // OpenAI API料金表情報（メニューの「情報 → OpenAI API料金表情報」。全ブログ共通。D-63-28）
