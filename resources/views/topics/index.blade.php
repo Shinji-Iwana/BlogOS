@@ -43,19 +43,7 @@
     ])
 
     {{-- 「企画」のポップアップ（AI のモード。子カテゴリの企画と同じ形。D-156-02）。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
-    @include('partials.ai-modal', [
-        'id'         => 'topic-planning-modal',
-        'title'      => '記事の企画',
-        'action'     => route('topics.store'),
-        'formName'   => 'topic-planning',
-        'fields'     => 'topics.partials.planning-fields',
-        'fieldsData' => ['categories' => $categories, 'counts' => $counts, 'selected' => $selected, 'kinds' => $kinds],
-        'api'        => $api,
-        'method'     => $method,
-        'webSearch'  => true,
-        'note'       => 'Web検索ありの API 実行で、1回あたり約 $0.05 です。',
-        'autoOpen'   => $selected !== 0,
-    ])
+    @include('topics.partials.planning-modal', ['autoOpen' => $selected !== 0])
 
     @include('topics.partials.type-matrix', ['matrix' => $matrix])
 

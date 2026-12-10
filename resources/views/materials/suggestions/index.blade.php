@@ -1,5 +1,8 @@
 {{--
     AIが作った教材の案の一覧（D-30）：教材の情報の案と、新しい教材の候補
+
+    「新しい教材の候補」のパネルは、候補が0件でもいつも出し、題名の行の AI（OpenAI）のアイコン「企画」から、
+    教材の企画のポップアップ（AI で新しい教材の候補を探す。教材一覧と共通）を開く（D-172-02。以前は画面「AIで新しい教材の候補を探す」へのリンク）
 --}}
 
 @extends('layouts.app')
@@ -10,31 +13,35 @@
 
     <p>
         <a href="{{ route('materials.index') }}">教材一覧</a>
-        / <a href="{{ route('materials.discover.create') }}">AIで新しい教材の候補を探す</a>
     </p>
 
-    @include('partials.flash')
+    @php
+        $discoveryFailed = old('_form') === 'material-discovery' && $errors->any();
+    @endphp
+    {{-- 「企画」のポップアップの誤りは、ポップアップの中に出す（D-128-03 と同じ） --}}
+    @unless ($discoveryFailed)
+        @include('partials.flash')
+    @endunless
 
     <p class="text-muted">
         AIが調べた結果です。教材の情報の案は、写す項目を選んでから教材に写します。新しい教材の候補は、アフィリエイトのリンクを付けて登録します。
         登録するまで、教材は変わりません。
     </p>
 
-    @if ($suggestions->isEmpty())
-        <p>確認待ちの案はありません。</p>
-    @else
         @foreach ([\App\Enums\MaterialSuggestionType::Research, \App\Enums\MaterialSuggestionType::Candidate] as $type)
             @php $rows = $suggestions->where('type', $type); @endphp
-            @continue($rows->isEmpty())
-            <section class="panel">
-            <h2 id="{{ $type->value }}">{{ $type->label() }}：{{ $rows->count() }}件</h2>
+            @php $isCandidate = $type === \App\Enums\MaterialSuggestionType::Candidate; @endphp
+            {{-- 教材の情報の案は、あるときだけ出す。新しい教材の候補は、いつも出す（「企画」のアイコンを押せるように。D-172-02） --}}
+            @continue($rows->isEmpty() && ! $isCandidate)
+            <section class="panel" id="{{ $type->value }}">
+            @include('partials.panel-title', ['title' => $type->label() . '：' . $rows->count() . '件'] + ($isCandidate ? ['aiModal' => 'material-discovery-modal', 'aiTitle' => '企画'] : []))
             @php $rowPage = \App\Support\ListPage::of($rows->values(), $type->value . '_page')->fragment($type->value); @endphp
             @include('partials.history-count', ['paginator' => $rowPage, 'order' => '作った順'])
             <div style="overflow-x:auto;">
                 <table class="data">
                     <thead><tr><th>名前</th><th>種類</th><th>版・出版日</th><th>AIの理由</th><th>作った日時</th><th></th></tr></thead>
                     <tbody>
-                        @foreach ($rowPage as $suggestion)
+                        @forelse ($rowPage as $suggestion)
                             <tr>
                                 <td>
                                     {{ $suggestion->name }}
@@ -51,13 +58,17 @@
                                 <td>{{ \App\Support\DisplayTime::format($suggestion->created_at) }}</td>
                                 <td><a href="{{ route('materials.suggestions.show', ['id' => $suggestion->id]) }}">確認する</a></td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="6">ありません。</td></tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
             {{ $rowPage->links() }}
             </section>
         @endforeach
-    @endif
+
+    {{-- 教材の「企画」のポップアップ（AI のモード。教材一覧と共通の部品）。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
+    @include('materials.partials.discovery-modal', ['discoverySelected' => 0])
 
 @endsection

@@ -39,10 +39,10 @@ class ListPageTest extends TestCase
         // 1ページ目は50件。件数は全件。2ページ目に残りの1件
         $this->get(route('materials.index'))->assertOk()
             ->assertSee('<h1>教材一覧</h1>', false)
-            ->assertSee('表示件数：50件（種類・名前の順、最大50件。全51件をページに分けて表示）')
+            ->assertSee('<p class="list-count">全51件</p>', false)->assertSee('全51件中 1〜50件を表示')
             ->assertSee('教本50')->assertDontSee('教本51');
         $this->get(route('materials.index', ['page' => 2]))->assertOk()
-            ->assertSee('表示件数：1件（種類・名前の順、最大50件。全51件をページに分けて表示）')
+            ->assertSee('<p class="list-count">全51件</p>', false)->assertSee('全51件中 51〜51件を表示')
             ->assertSee('教本51')->assertDontSee('教本50');
     }
 

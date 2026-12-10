@@ -26,7 +26,7 @@ class AiCrewCatalog
     public const SOURCES = [
         'plan' => [
             ['key' => 'topic_planning', 'mode' => 'topic_planning',
-                'from' => '記事案一覧の「企画」アイコン・カテゴリ一覧／子カテゴリ案一覧の「企画」アイコン',
+                'from' => '記事案一覧／投稿一覧の「企画」アイコン・カテゴリ一覧／子カテゴリ案一覧の「企画」アイコン',
                 'instructs' => '「企画すること」について、ブログの読者（品質基準の想定読者）に必要な記事・カテゴリの案を出す。記事は書かない',
                 'problem' => '大きな問題はない。',
                 'proposal_role' => '技術ブログのコンテンツ戦略を担う編集長（学習ロードマップの設計者）',
@@ -97,7 +97,7 @@ class AiCrewCatalog
                 'proposal_body' => '役割を揃えるだけ。',
                 'priority' => '低'],
             ['key' => 'material_discovery', 'mode' => 'material_discovery',
-                'from' => '教材の候補探しの画面',
+                'from' => '教材一覧／教材案一覧（新しい教材の候補）の「企画」アイコン',
                 'instructs' => '探す対象のカテゴリの記事を読む読者に、紹介できそうな教材を探し、候補の一覧を作る',
                 'problem' => '大きな問題はない。',
                 'proposal_role' => 'IT 学習教材のキュレーター',

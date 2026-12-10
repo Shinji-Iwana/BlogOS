@@ -105,7 +105,6 @@ class PagesSmokeTest extends TestCase
             'materials'               => ['materials.index'],
             'material create'         => ['materials.create', ['kind' => 'school']],
             'materials detected'      => ['materials.detected'],
-            'materials discover'      => ['materials.discover.create'],
             'material suggestions'    => ['materials.suggestions.index'],
             'material reviews'        => ['materials.reviews.index'],
             'affiliate programs'      => ['materials.programs.index'],

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Materials;
 
-use App\Clients\Rakuten\RakutenBooksClient;
 use App\Enums\AiExecutionMethod;
 use App\Enums\AiMode;
 use App\Enums\MaterialKind;
@@ -106,22 +105,9 @@ class MaterialAiController extends Controller
     }
 
     /**
-     * カテゴリを指定して、新しい教材の候補を探す画面
+     * カテゴリを指定して、新しい教材の候補を探す。教材一覧・教材案一覧の「企画」のアイコンから開く、教材の企画のポップアップから送る（D-172-01。
+     * 以前は画面「AIで新しい教材の候補を探す」から送った）。誤りは、送った画面に戻り、ポップアップの中に出す（_form = material-discovery）
      */
-    public function discoverForm(Request $request)
-    {
-        $blog = $this->selectedBlog();
-
-        return view('materials.discover', [
-            'blog'       => $blog,
-            'categories' => Category::where('blog_id', $blog->id)->whereNull('wordpress_deleted_at')->withCount('posts')->orderBy('name')->get(['id', 'name', 'parent_id']),
-            'selected'   => (int) $request->query('category'),
-            'api'        => $this->apiSummary(AiMode::MaterialDiscovery),
-            'rakuten'    => RakutenBooksClient::fromConfig()->isConfigured(),
-            'method'     => config('blogos.ai.methods.material_discovery', 'api'),
-        ]);
-    }
-
     public function discover(Request $request)
     {
         $blog = $this->selectedBlog();

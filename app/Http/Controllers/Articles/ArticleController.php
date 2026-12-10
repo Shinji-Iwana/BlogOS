@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Articles;
 use App\Enums\RelationType;
 use App\Enums\WorkStatus;
 use App\Http\Controllers\Analytics\AnalyticsController;
+use App\Http\Controllers\Concerns\BuildsTopicPlanningModal;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
@@ -30,6 +31,7 @@ use Illuminate\Http\Request;
 class ArticleController extends Controller
 {
     use UsesSelectedBlog;
+    use BuildsTopicPlanningModal;
 
     public function __construct(
         protected ArticleRepository $articles,
@@ -52,6 +54,8 @@ class ArticleController extends Controller
             'blog' => $blog,
             'type' => $type,
             'list' => new ListTable(app($type === 'posts' ? PostList::class : PageList::class), $request),
+            // 投稿一覧の一覧パネルの「企画」のアイコンから開く、記事の企画のポップアップの値（記事案一覧と共通。D-172-03）
+            'planning' => $type === 'posts' ? $this->topicPlanningModal($blog) : null,
         ]);
     }
 

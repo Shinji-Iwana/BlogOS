@@ -290,7 +290,6 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
     Route::get('/materials/create', [MaterialController::class, 'create'])->name('materials.create');
     Route::get('/materials/detected', [MaterialController::class, 'detected'])->name('materials.detected');
-    Route::get('/materials/discover', [MaterialAiController::class, 'discoverForm'])->name('materials.discover.create');
     Route::get('/materials/suggestions', [MaterialSuggestionController::class, 'index'])->name('materials.suggestions.index');
     Route::get('/materials/suggestions/{id}', [MaterialSuggestionController::class, 'show'])->whereNumber('id')->name('materials.suggestions.show');
     Route::get('/materials/reviews', [MaterialReviewController::class, 'index'])->name('materials.reviews.index');

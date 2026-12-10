@@ -35,7 +35,7 @@ class ListPanelTest extends TestCase
         'analytics/performance.blade.php',
         'articles/titles.blade.php',
         'images/eyecatches.blade.php',
-        'materials/index.blade.php',
+        // 教材一覧は、共通の一覧パネルと同じ並び（検索条件・全○件・ページ送り）にした（D-171-02）
     ];
 
     /**

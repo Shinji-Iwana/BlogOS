@@ -2940,6 +2940,51 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目170）：app/Support/MenuItems.php・DashboardLinks.php、app/Services/Voice/VoiceTools.php（EXTRA_SCREENS）、resources/views/ai/generations・ai/batches・push-operations の index と、上のリンクの名前を変えた画面。
 * テスト：tests/Feature/HistoryMenuMoveTest.php・ThemeTest.php。
 
+### 項目171：教材一覧の上のリンクと、絞り込みの形（2026-12-10）
+
+**D-171-01 教材一覧の上の「登録する：書籍／Udemy／スクール／問題集・オンライン教材」を、1つのリンク「教材を登録する」にする**
+* 利用者の指示（2026-12-10）。4つのリンクは、どれも同じ画面「教材を登録する」を開き、違いは「基本」の種類の最初の選択（と、それに合わせて最初に出す欄）だけだった（登録の画面で種類を選び直すと、欄もその場で切り替わる）。
+* リンクの名前は、開く画面の名前（D-159-07）。種類を指定せずに開き、書籍を選んだ状態で開く（今までも、種類を指定しないときは書籍）。
+
+**D-171-02 教材一覧の絞り込みを「条件」パネル＋「検索」にまとめ、「一覧」パネルに「検索条件」を出す**
+* 利用者の指示（2026-12-10）。今までは、種類はリンク（すべて／書籍／…）、カテゴリは選ぶとすぐ送る欄で、絞り込みの方法がばらばらだった。ほかの一覧の画面と同じく、「条件」パネル（種類・カテゴリ。最初は「全て」）にまとめ、「検索」で送る。
+* 「一覧」パネルは、共通の一覧パネル（D-160-03）と同じ並び：検索条件（種類・カテゴリ）→ 全○件 → 表（15行を超える分は表の中でスクロール）→「全○件を表示」とページ送り。条件に合う教材がないときも、一覧パネルを出す。
+* 表の左端のチェック（チェックした教材を AI でまとめて調べる）があるため、表示項目の設定（歯車）と DB のアイコンは置かない（アクティビティログと同じ形。D-166-03）。
+* カテゴリの「絞り込みを外す」のリンクはなくした（条件パネルで「全て」を選んで検索する）。「カテゴリごとの、記事で紹介に使える教材の数」の表のカテゴリのリンク（そのカテゴリの教材の一覧を開く）は残す。
+* あわせて、表の種類・状態・使っている記事の列を折り返さないようにした（今までは「種／類」のように1文字ずつ折り返していた。D-116）。
+* 実装：resources/views/materials/index.blade.php。
+* テスト：tests/Feature/Materials/MaterialListTest.php・ListPageTest.php・ListPanelTest.php。
+
+### 項目172：教材の企画のポップアップ・投稿一覧の「企画」（2026-12-10）
+
+**D-172-01 画面「AIで新しい教材の候補を探す」を、記事の企画・子カテゴリの企画と同じ形のポップアップ「教材の企画」にする**
+* 利用者の指示（2026-12-10）。共通の AI のポップアップ（partials/ai-modal。D-150-01）で、上から画面ごとの項目（説明の文・カテゴリ・教材の種類と探す数（左右に並べる）・書籍を探す語句・補足）→「実行方式」の枠 → 「実行」「キャンセル」。項目と送り先（materials.discover.store）・AI に渡す値は、今までの画面と同じ。
+* 題名は「教材の企画」（記事の企画・子カテゴリの企画にそろえた）。題名の右の「?」で、新しい教材の候補を探すことと、候補が入る先を出す。
+* 画面（GET /materials/discover・materials.discover.create・views/materials/discover）はなくした。誤り（カテゴリを選んでいない・実行できなかった）は、送った画面に戻り、ポップアップを開いたまま中に出す（D-128-03 と同じ）。
+
+**D-172-02 教材の企画は、教材一覧の「一覧」パネルと、教材案一覧の「新しい教材の候補」パネルの「企画」のアイコンから開く**
+* 利用者の指示（2026-12-10）。パネルの題名の行の AI（OpenAI）のアイコン（ツールチップ「企画」。D-150-02）。
+* 教材一覧をカテゴリで絞り込んでいるときは、そのカテゴリを選んで開く。カテゴリの枠の「このカテゴリで、AIで新しい教材の候補を探す」も、同じポップアップを開く。
+* 教材案一覧の「新しい教材の候補」パネルは、候補が0件でもいつも出す（「企画」のアイコンを押せるように。表は「ありません。」）。教材の情報の案のパネルは、今までどおりあるときだけ出す。
+* 教材一覧・教材案一覧の上の「AIで新しい教材の候補を探す」のリンクはなくした。
+
+**D-172-03 投稿一覧の「一覧」パネルにも「企画」のアイコンを置き、記事案一覧と同じ「記事の企画」のポップアップを開く**
+* 利用者の指示（2026-12-10）。ポップアップは記事案一覧と共通の部品（topics/partials/planning-modal）。最初のカテゴリは選ばない（一覧の先頭のカテゴリ）。固定ページ一覧には置かない。
+* 実装（項目172）：app/Http/Controllers/Concerns/BuildsMaterialDiscoveryModal.php・BuildsTopicPlanningModal.php（新規）、Materials/MaterialController・MaterialSuggestionController・MaterialAiController、Topics/TopicPlanningController、Articles/ArticleController、resources/views/materials/partials/discovery-modal・discovery-fields（新規）、materials/index・suggestions/index、topics/partials/planning-modal（新規）・topics/index、articles/index、routes/web.php、app/Support/AiCrewCatalog.php（どこから実行するか）。
+* テスト：tests/Feature/PlanningPopupTest.php・Materials/MaterialCoverageTest.php・MaterialTest.php・PagesSmokeTest.php。
+
+**D-172-04 本文の中のポップアップが、ヘッダーの下に隠れないようにする（不具合の修正）**
+* 項目172の確認で判明。本文（.site-main）を開いたときの短い表示の動き（D-49-04）が `both`（終わった後も効果を残す）だったため、本文が独立した重なりの層になり、本文の中のポップアップ（z-index 9999）がヘッダー（z-index 100）の下に描かれていた。背の高いポップアップ（記事の企画・教材の企画など）で、題名の行がヘッダーに隠れていた。全てのポップアップに共通。
+* 動きを `backwards`（始まる前だけ効く）にした。見た目の動きは同じ。
+* 実装：public/themes/ironman/css/animation/page.css。
+
+### 項目173：記事案一覧を投稿一覧・固定ページ一覧の上のリンクから開く（2026-12-10）
+
+**D-173-01 投稿一覧・固定ページ一覧の上のリンクに「記事案一覧」を足し、メニューの「記事 → 記事案」を外す**
+* 利用者の指示（2026-12-10）。上のリンクは「固定ページ一覧（投稿一覧）/ 記事案一覧 / 編集案一覧」（記事案 → 編集案 → 記事の作業の順）。リンクの名前は、上のリンクを画面の名前にそろえるルール（D-159-07）で「記事案一覧」にした。
+* 声では、今までどおり「記事：記事案」で開ける（App\Services\Voice\VoiceTools::EXTRA_SCREENS。D-165-01・D-170 と同じ）。
+* 実装：app/Support/DashboardLinks.php、app/Services/Voice/VoiceTools.php、resources/views/articles/index.blade.php。テスト：tests/Feature/TopicsLinkMoveTest.php。
+
 
 
 | 事項 | 決める時期 |

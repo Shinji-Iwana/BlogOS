@@ -374,10 +374,14 @@ class MaterialTest extends TestCase
     public function test_model_select_is_written_like_other_screens(): void
     {
         // 教材の AI 実行（共通部品 materials/partials/method）も、モデルは料金付き・「none（推論なし）」（D-105-02）
+        // （以前は画面「AIで新しい教材の候補を探す」で確かめた。その画面は教材の企画のポップアップにしたため、教材一覧の「チェックした教材を調べる」で確かめる。D-172-01）
         config(['services.openai.key' => 'sk-test-key']);
-        $page = $this->get(route('materials.discover.create'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<select name="model" id="discover-model" data-model="discover">\s*<option value="gpt-6-luna" data-efforts="none,low,medium,high"[^>]*>gpt-6-luna（入力 \$[\d.]+ \/ 出力 \$[\d.]+）<\/option>/', $page);
-        $this->assertMatchesRegularExpression('/<select name="reasoning_effort" id="discover-effort" data-effort="discover">\s*<option value="none"[^>]*>none（推論なし）<\/option>/', $page);
+        $this->registerDetected();
+        $page = $this->get(route('materials.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<select name="model" id="bulk-model" data-model="bulk">\s*<option value="gpt-6-luna" data-efforts="none,low,medium,high"[^>]*>gpt-6-luna（入力 \$[\d.]+ \/ 出力 \$[\d.]+）<\/option>/', $page);
+        $this->assertMatchesRegularExpression('/<select name="reasoning_effort" id="bulk-effort" data-effort="bulk">\s*<option value="none"[^>]*>none（推論なし）<\/option>/', $page);
+        // 教材の企画のポップアップ（共通の AI のポップアップ partials/ai-modal）も、同じ書き方
+        $this->assertMatchesRegularExpression('/<select name="model" data-model="discover">\s*<option value="gpt-6-luna" data-efforts="none,low,medium,high"[^>]*>gpt-6-luna（入力 \$[\d.]+ \/ 出力 \$[\d.]+）<\/option>/', $page);
     }
 
     public function test_api_research_uses_web_search_and_rakuten(): void

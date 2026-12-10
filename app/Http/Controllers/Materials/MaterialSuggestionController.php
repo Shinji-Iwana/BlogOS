@@ -26,6 +26,7 @@ use Illuminate\Validation\ValidationException;
 class MaterialSuggestionController extends Controller
 {
     use UsesSelectedBlog;
+    use \App\Http\Controllers\Concerns\BuildsMaterialDiscoveryModal;
 
     /**
      * 画面で確認する項目（列の名前 => 表示名）
@@ -70,7 +71,8 @@ class MaterialSuggestionController extends Controller
     {
         $blog = $this->selectedBlog();
 
-        return view('materials.suggestions.index', [
+        // 「新しい教材の候補」パネルの「企画」のアイコンから開く、教材の企画のポップアップの値（教材一覧と共通。D-172-02）
+        return view('materials.suggestions.index', $this->materialDiscoveryModal($blog) + [
             'blog'        => $blog,
             'suggestions' => $this->materials->pendingSuggestions($blog->id),
         ]);

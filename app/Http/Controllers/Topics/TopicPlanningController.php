@@ -32,6 +32,7 @@ use Illuminate\Validation\Rule;
 class TopicPlanningController extends Controller
 {
     use UsesSelectedBlog;
+    use \App\Http\Controllers\Concerns\BuildsTopicPlanningModal;
 
     public function __construct(
         protected AiRunService $runService,
@@ -42,29 +43,19 @@ class TopicPlanningController extends Controller
     public function index(Request $request)
     {
         $blog = $this->selectedBlog();
-        $categories = Category::where('blog_id', $blog->id)->existing()->orderBy('name')->get(['id', 'name', 'slug', 'parent_id']);
-        $counts = DB::table('post_categories')->join('posts', 'posts.id', '=', 'post_categories.post_id')
-            ->where('posts.status', 'publish')->whereNull('posts.wordpress_deleted_at')
-            ->groupBy('post_categories.category_id')->selectRaw('post_categories.category_id, count(*) as c')->pluck('c', 'category_id');
+        // 「企画」のポップアップの値（投稿一覧と共通。D-172-03）
+        $planning = $this->topicPlanningModal($blog);
+        $categories = $planning['categories'];
+        $counts = $planning['counts'];
 
-        return view('topics.index', [
+        return view('topics.index', $planning + [
             'blog'       => $blog,
-            'categories' => $categories,
-            'counts'     => $counts,
             // 記事の案の一覧（条件パネル＋一覧パネル。D-156-01）
             'list'       => new ListTable(app(TopicSuggestionList::class), $request),
             // 「確認待ちの記事の案」「採用した記事の案」のパネルは、なくした（採用・見送りは記事案詳細で。D-159-01）
             // 記事の少ないカテゴリ（子のカテゴリ、または子のないカテゴリで、記事が2件以下）
             'thin'       => $categories->filter(fn ($category) => ($category->parent_id !== null || ! $categories->contains('parent_id', $category->id)) && ($counts[$category->id] ?? 0) <= 2),
             'queries'    => $this->unmatchedQueries($blog->id),
-            'kinds'      => TopicPlanningPromptValues::kinds($blog),
-            'api'        => [
-                'configured' => $this->apiPolicy->isConfigured(),
-                'models'     => $this->apiPolicy->models(),
-                'defaults'   => $this->apiPolicy->defaults(AiMode::TopicPlanning),
-                'webSearch'  => $this->apiPolicy->webSearch(),
-            ],
-            'method'     => config('blogos.ai.methods.topic_planning', 'api'),
             // 「このカテゴリを企画する」から開いたときのカテゴリ（「企画」のポップアップを、このカテゴリを選んで開く。D-156-02）
             'selected'   => (int) $request->query('category_id'),
             // カテゴリごとの記事種類（D-83-01）

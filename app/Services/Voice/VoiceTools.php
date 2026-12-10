@@ -45,6 +45,8 @@ class VoiceTools
     public const EXTRA_SCREENS = [
         ['label' => '記事：編集案', 'route' => 'drafts.index', 'blog' => true],
         ['label' => '収益：教材案', 'route' => 'materials.suggestions.index', 'blog' => true],
+        // メニューの「記事」から外した画面（投稿一覧・固定ページ一覧の上のリンクから開く。D-173）
+        ['label' => '記事：記事案', 'route' => 'topics.index', 'blog' => true],
         // メニューの「記事」「AI」から「履歴」に移した画面（D-170）。キーは今までと同じ
         ['label' => '履歴：WordPress反映履歴', 'route' => 'push-operations.index', 'blog' => true],
         ['label' => '履歴：AI実行履歴', 'route' => 'ai.generations.index', 'blog' => true],

@@ -44,7 +44,9 @@ class MaterialCoverageTest extends TestCase
             ->assertSee('（親カテゴリに登録）')
             ->assertSee('使えない：情報を調べていない')
             ->assertSee('カテゴリ「Event」</strong>（公開中の記事 1件）', false)->assertSee('書籍 1件')
-            ->assertSee(route('materials.discover.create', ['category' => $event->id]), false);
+            // 足りないときは、教材の企画のポップアップを、このカテゴリを選んで開く（D-172-02）
+            ->assertSee('<a href="#" data-modal-open="material-discovery-modal">このカテゴリで、AIで新しい教材の候補を探す</a>', false)
+            ->assertSee('<option value="' . $event->id . '" selected>Event（1記事）</option>', false);
 
         // 種類とカテゴリの絞り込みは一緒に使える
         $this->get(route('materials.index', ['category' => $event->id, 'kind' => 'udemy']))->assertOk()->assertSee('イベント講座')->assertDontSee('JavaScript入門</a>', false);

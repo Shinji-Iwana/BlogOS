@@ -29,6 +29,7 @@ use Illuminate\Validation\ValidationException;
 class MaterialController extends Controller
 {
     use UsesSelectedBlog;
+    use \App\Http\Controllers\Concerns\BuildsMaterialDiscoveryModal;
 
     public function __construct(
         protected MaterialRepository $materials,
@@ -60,7 +61,8 @@ class MaterialController extends Controller
             }
         }
 
-        return view('materials.index', [
+        // 一覧パネルの「企画」のアイコンから開く、教材の企画のポップアップの値（教材案一覧と共通。D-172-02）
+        return view('materials.index', $this->materialDiscoveryModal($blog) + [
             'blog'             => $blog,
             'kind'             => $kind,
             // 50件ずつ。「チェックした教材を調べる」は、表示しているページのチェックした教材だけ（D-98-01）

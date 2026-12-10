@@ -1,5 +1,11 @@
 {{--
     収益用の教材（書籍・Udemy・スクール）の一覧（D-30）
+
+    絞り込みは、ほかの一覧の画面と同じ「条件」パネル（種類・カテゴリ。「検索」で送る）にまとめ、
+    「一覧」パネルの一番上に「検索条件」を出す（D-171-02。以前は種類のリンクと、選ぶとすぐ送るカテゴリの欄だった）。
+    一覧パネルは、共通の一覧パネル（partials/list/list-panel）と同じ並び：検索条件 → 全○件 → 表 → 「全○件を表示」とページ送り。
+    表の左端のチェック（AIでまとめて調べる）があるため、表示項目の設定（歯車）と DB のアイコンは置かない（アクティビティログと同じ形。D-166-03）
+    一覧パネルの題名の行には、AI（OpenAI）のアイコン「企画」を置き、教材の企画のポップアップ（AI で新しい教材の候補を探す）を開く（D-172-02）
 --}}
 
 @extends('layouts.app')
@@ -9,18 +15,21 @@
     <h1>教材一覧</h1>
 
     <p>
-        登録する：<a href="{{ route('materials.create', ['kind' => 'book']) }}">書籍</a>
-        ／<a href="{{ route('materials.create', ['kind' => 'udemy']) }}">Udemy</a>
-        ／<a href="{{ route('materials.create', ['kind' => 'school']) }}">スクール</a>
-        ／<a href="{{ route('materials.create', ['kind' => 'question_bank']) }}">問題集・オンライン教材</a>
+        {{-- 教材を登録する画面（種類は書籍を選んだ状態で開く。登録の画面で選び直せる。D-171-01） --}}
+        <a href="{{ route('materials.create') }}">教材を登録する</a>
         / <a href="{{ route('materials.programs.index') }}">アフィリエイト提携先一覧</a>
         / <a href="{{ route('materials.detected') }}">既存の記事のリンクから登録する</a>
-        / <a href="{{ route('materials.discover.create') }}">AIで新しい教材の候補を探す</a>
         / <a href="{{ route('materials.suggestions.index') }}">教材案一覧</a>（{{ $pendingSuggestions }}件）
         / <a href="{{ route('materials.reviews.index') }}">記事の教材の見直し</a>
     </p>
 
-    @include('partials.flash')
+    @php
+        $discoveryFailed = old('_form') === 'material-discovery' && $errors->any();
+    @endphp
+    {{-- 「企画」のポップアップの誤りは、ポップアップの中に出す（D-128-03 と同じ） --}}
+    @unless ($discoveryFailed)
+        @include('partials.flash')
+    @endunless
 
     @include('partials.ai-credit-notice')
 
@@ -70,33 +79,44 @@
             @endforeach
             @if ($c['unusable'] > 0) / <span class="text-warn">使えない教材 {{ $c['unusable'] }}件</span>@endif
             <br>
-            足りないとき：<a href="{{ route('materials.discover.create', ['category' => $category->id]) }}">このカテゴリで、AIで新しい教材の候補を探す</a>
+            {{-- 一覧パネルの「企画」のアイコンと同じポップアップを、このカテゴリを選んで開く（D-172-02） --}}
+            足りないとき：<a href="#" data-modal-open="material-discovery-modal">このカテゴリで、AIで新しい教材の候補を探す</a>（一覧パネルの「企画」のアイコンと同じ）
             / 情報を調べていない教材は、下の一覧でチェックして（初めから調べていない教材にチェックが入っています）「チェックした教材を調べる」
             / カテゴリの付け直しは、教材の名前から編集
-            / <a href="{{ route('materials.index', ['kind' => $kind?->value]) }}">絞り込みを外す</a>
         </div>
     @endif
 
-    <p>
-        種類：
-        <a href="{{ route('materials.index', ['category' => $category?->id]) }}">@if (! $kind)<strong>すべて</strong>@else すべて @endif</a>
-        @foreach (\App\Enums\MaterialKind::cases() as $option)
-            / <a href="{{ route('materials.index', ['kind' => $option->value, 'category' => $category?->id]) }}">@if ($kind === $option)<strong>{{ $option->label() }}</strong>@else{{ $option->label() }}@endif</a>
-        @endforeach
-    </p>
-    <form method="GET" action="{{ route('materials.index') }}" class="panel" style="margin-bottom:8px;">
-        @if ($kind)<input type="hidden" name="kind" value="{{ $kind->value }}">@endif
-        <label>カテゴリ：
-            <select name="category" onchange="this.form.submit()">
-                <option value="">すべて</option>
-                @foreach ($categories as $option)
-                    <option value="{{ $option->id }}" @selected($category?->id === $option->id)>{{ str_repeat('　', $option->depth ?? 0) }}{{ $option->name }}</option>
-                @endforeach
-            </select>
-        </label>
-        <noscript><button class="btn-secondary" type="submit">絞り込む</button></noscript>
-        @if ($category)<span class="text-muted">（親カテゴリに登録した教材も出します。記事で候補になる範囲と同じです）</span>@endif
-    </form>
+    {{-- 条件（共通の条件パネル partials/list/filter-panel と同じ見た目。D-171-02） --}}
+    <section class="panel list-filter-panel" id="materials-filter">
+        @include('partials.panel-title', ['title' => '条件'])
+        <form method="GET" action="{{ route('materials.index') }}">
+            <div class="list-filter-grid">
+                <div class="list-filter-field">
+                    <label>
+                        <span class="list-filter-label">種類</span>
+                        <select name="kind">
+                            <option value="">全て</option>
+                            @foreach (\App\Enums\MaterialKind::cases() as $option)
+                                <option value="{{ $option->value }}" @selected($kind === $option)>{{ $option->label() }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+                <div class="list-filter-field">
+                    <label>
+                        <span class="list-filter-label">カテゴリ @include('partials.tip', ['tip' => '親カテゴリに登録した教材も出します（記事で候補になる範囲と同じです）。'])</span>
+                        <select name="category">
+                            <option value="">全て</option>
+                            @foreach ($categories as $option)
+                                <option value="{{ $option->id }}" @selected($category?->id === $option->id)>{{ str_repeat('　', $option->depth ?? 0) }}{{ $option->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div class="list-filter-actions"><button type="submit" class="btn-secondary">検索</button></div>
+        </form>
+    </section>
 
     <form method="POST" action="{{ route('materials.relink') }}" style="margin-bottom:8px;">
         @csrf
@@ -105,19 +125,22 @@
         <span class="text-muted">（教材を登録・更新したときは自動で行います）</span>
     </form>
 
-    @if ($materials->isEmpty())
-        <p>教材はまだありません。まずは「既存の記事のリンクから登録する」から、記事で使っている教材を登録してください。</p>
-    @else
         <form method="POST" action="{{ route('materials.research.many') }}" onsubmit="return confirm('チェックした教材を、AIでまとめて調べますか？（API実行・料金がかかります）');">
             @csrf
             @include('partials.selected-blog-field')
 
-            {{-- 一覧のパネル（表示件数の行・表・ページ送りをパネルの中に置く。D-142-01。BLOGOS_UI 3-8） --}}
-            <section class="panel">
-            @include('partials.panel-title', ['title' => '一覧'])
-            @include('partials.history-count', ['paginator' => $materials, 'order' => '種類・名前の順'])
-            <div style="overflow-x:auto;">
-                <table class="data">
+            {{-- 一覧（共通の一覧パネル partials/list/list-panel と同じ見た目。並びは種類・名前の順。D-171-02） --}}
+            <section class="panel list-panel" id="materials-panel">
+            {{-- 題名の行の AI（OpenAI）のアイコン「企画」：教材の企画のポップアップ（教材案一覧と共通。D-172-02） --}}
+            @include('partials.panel-title', ['title' => '一覧', 'aiModal' => 'material-discovery-modal', 'aiTitle' => '企画'])
+            <p class="list-conditions-title">検索条件</p>
+            <table class="data detail-table list-conditions">
+                <tr><th>種類</th><td>{{ $kind?->label() ?? '全て' }}</td></tr>
+                <tr><th>カテゴリ</th><td>{{ $category ? $category->name . '（親カテゴリに登録した教材も出す）' : '全て' }}</td></tr>
+            </table>
+            <p class="list-count">全{{ number_format($materials->total()) }}件</p>
+            <div class="list-table-scroll" data-list-scroll>
+                <table class="data list-table">
                     <thead>
                         <tr>
                             <th><input type="checkbox" onclick="document.querySelectorAll('.material-check').forEach(c => c.checked = this.checked)"></th>
@@ -125,7 +148,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($materials as $material)
+                        @forelse ($materials as $material)
                             <tr>
                                 <td><input type="checkbox" class="material-check" name="selected[]" value="{{ $material->id }}" @checked($material->researched_at === null)></td>
                                 <td>
@@ -134,7 +157,7 @@
                                     @if ($material->previous)<br><span class="text-muted">前の版：{{ $material->previous->name }}</span>@endif
                                     @if ($programProblems[$material->id] ?? [])<br><span class="text-error">提携中でないリンク：{{ implode('／', $programProblems[$material->id]) }}</span>@endif
                                 </td>
-                                <td>{{ $material->kind->label() }}</td>
+                                <td style="white-space:nowrap;">{{ $material->kind->label() }}</td>
                                 <td>{{ $material->edition }} {{ $material->published_on?->format('Y-m-d') }}</td>
                                 <td style="max-width:260px;">
                                     {{ $material->categories->pluck('name')->implode('、') }}
@@ -147,7 +170,7 @@
                                     {{ implode('、', array_map(fn ($v) => \App\Models\Material::LEVELS[$v] ?? $v, (array) $material->levels)) }}
                                     @if ($material->scenes)<br><span class="text-muted">{{ implode('、', array_map(fn ($v) => \App\Models\Material::SCENES[$v] ?? $v, $material->scenes)) }}</span>@endif
                                 </td>
-                                <td>@if ($material->isActive()){{ $material->status->label() }}@else<span class="text-error">{{ $material->status->label() }}</span>@endif</td>
+                                <td style="white-space:nowrap;">@if ($material->isActive()){{ $material->status->label() }}@else<span class="text-error">{{ $material->status->label() }}</span>@endif</td>
                                 <td style="max-width:220px;">
                                     @if (($usability[$material->id] ?? []) === [])
                                         使える
@@ -156,20 +179,23 @@
                                     @endif
                                     @if ($material->categories->isEmpty())<br><span class="text-warn">カテゴリが未登録（どの記事の候補にもなりにくい）</span>@endif
                                 </td>
-                                <td>
+                                <td style="white-space:nowrap;">
                                     {{ $material->article_materials_count }}件
                                     @if ($needsReview[$material->id] ?? 0)<br><a href="{{ route('materials.reviews.index') }}" class="text-warn">見直し {{ $needsReview[$material->id] }}件</a>@endif
                                 </td>
                                 <td class="cell-num" style="white-space:nowrap;">{{ number_format($clicks28[$material->id] ?? 0) }} / {{ number_format($clicks90[$material->id] ?? 0) }}</td>
                                 <td>{{ $material->researched_at ?\App\Support\DisplayTime::format($material->researched_at) : '未調査' }}</td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="11">{{ ($kind || $category) ? 'ありません。' : '教材はまだありません。まずは「既存の記事のリンクから登録する」から、記事で使っている教材を登録してください。' }}</td></tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
-            {{ $materials->links() }}
+            {{ $materials->links('partials.list.pager') }}
             </section>
 
+            @unless ($materials->isEmpty())
             <section class="panel">
             <h2>チェックした教材を、AIでまとめて調べる</h2>
             @if ($api['configured'])
@@ -183,7 +209,16 @@
                 <p class="text-error">APIキーが設定されていないため、まとめて調べることはできません。教材の画面から、手動実行で1つずつ調べてください。</p>
             @endif
             </section>
+            @endunless
         </form>
-    @endif
+
+    {{-- 教材の「企画」のポップアップ（AI のモード）。カテゴリで絞り込んでいるときは、そのカテゴリを選んで開く。
+         ironman のパネルの切り抜きと、チェックした教材を調べるフォームの外に置く（D-172-02） --}}
+    @include('materials.partials.discovery-modal', ['discoverySelected' => $category?->id ?? 0])
+
+    {{-- 15行を超える分を表の中でスクロールする動き（共通の一覧パネルと同じ。表示項目のポップアップがないため、ここで読み込む） --}}
+    @once
+        <script src="{{ asset('js/list-settings.js') }}?v={{ @filemtime(public_path('js/list-settings.js')) }}" defer></script>
+    @endonce
 
 @endsection

@@ -16,10 +16,13 @@
    ------------------------------------------------
    ページを開いたときに、本文を短く浮かび上がらせる。
    ヘッダーは動かさない。
+   終わった後も効果を残す指定（both / forwards）にすると、本文が独立した重なりの層になり、
+   本文の中のポップアップ（z-index 9999）がヘッダー（z-index 100）の下に隠れるため、
+   開始前だけ効く backwards にする（D-172-04）。
    ======================================== */
 
 .site-main {
-    animation: pageLoad 0.35s ease-out both;
+    animation: pageLoad 0.35s ease-out backwards;
 }
 
 @keyframes pageLoad {

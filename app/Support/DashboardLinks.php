@@ -20,7 +20,6 @@ class DashboardLinks
         ['key' => 'articles', 'code' => 'ARTICLES', 'label' => '記事', 'links' => [
             ['label' => '投稿', 'route' => 'articles.index', 'params' => ['type' => 'posts'], 'blog' => true],
             ['label' => '固定ページ', 'route' => 'articles.index', 'params' => ['type' => 'pages'], 'blog' => true],
-            ['label' => '記事案', 'route' => 'topics.index', 'blog' => true],
             ['label' => 'カテゴリ', 'route' => 'categories.index', 'blog' => true],
             ['label' => 'タグ', 'route' => 'tags.index', 'blog' => true],
             ['label' => 'タイトル・メタディスクリプションの改善の候補', 'route' => 'articles.titles', 'blog' => true],
