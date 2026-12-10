@@ -125,7 +125,7 @@ class ThemeTest extends TestCase
     {
         // 履歴・設定の中の順（D-63-26）
         $groups = collect(\App\Support\MenuItems::GROUPS)->keyBy('key');
-        $this->assertSame(['アクティビティログ', 'ログイン履歴', 'ブログ情報の同期履歴', 'WordPressとの同期履歴', 'Googleとの同期履歴', 'PageSpeed Insightsとの同期履歴', 'OpenAI API料金表との同期履歴', '定期実行履歴'], array_column($groups['history']['links'], 'label'));
+        $this->assertSame(['アクティビティログ', 'ログイン履歴', 'ブログ情報の同期履歴', 'WordPressとの同期履歴', 'WordPress反映履歴', 'Googleとの同期履歴', 'PageSpeed Insightsとの同期履歴', 'OpenAI API料金表との同期履歴', 'AI実行履歴', 'AIまとめて実行履歴', '定期実行履歴'], array_column($groups['history']['links'], 'label'));
         $this->assertSame(['画面のテーマ', 'ブログ', 'Google', 'OpenAI', '即時実行', '定期実行'], array_column($groups['setting']['links'], 'label'));
 
         // 種類の並び：トップページの入口のパネルを、メニューバーの前に移した（D-167-01）

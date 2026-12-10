@@ -11,10 +11,6 @@
 
     <h1>WordPress反映履歴</h1>
 
-    <p>
-        <a href="{{ route('drafts.index') }}">編集案一覧</a>
-    </p>
-
     @include('partials.flash')
 
     {{-- 条件パネル：検索可にした項目だけ（1つもなければ出さない。D-153-06） --}}

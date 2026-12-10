@@ -20,7 +20,6 @@ class DashboardLinks
         ['key' => 'articles', 'code' => 'ARTICLES', 'label' => '記事', 'links' => [
             ['label' => '投稿', 'route' => 'articles.index', 'params' => ['type' => 'posts'], 'blog' => true],
             ['label' => '固定ページ', 'route' => 'articles.index', 'params' => ['type' => 'pages'], 'blog' => true],
-            ['label' => 'WordPress反映履歴', 'route' => 'push-operations.index', 'blog' => true],
             ['label' => '記事案', 'route' => 'topics.index', 'blog' => true],
             ['label' => 'カテゴリ', 'route' => 'categories.index', 'blog' => true],
             ['label' => 'タグ', 'route' => 'tags.index', 'blog' => true],
@@ -30,8 +29,6 @@ class DashboardLinks
         ]],
         ['key' => 'ai', 'code' => 'AI', 'label' => 'AI', 'links' => [
             ['label' => 'AIで新規記事の案を作る', 'route' => 'ai.generations.create', 'params' => ['mode' => 'new_article'], 'blog' => true],
-            ['label' => 'AIのまとめて実行', 'route' => 'ai.batches.index', 'blog' => true],
-            ['label' => 'AI実行記録', 'route' => 'ai.generations.index', 'blog' => true],
             ['label' => 'AIの設定', 'route' => 'ai.settings.edit', 'blog' => true],
             ['label' => 'AIの費用と残高', 'route' => 'ai.credits.index', 'blog' => true],
         ]],

@@ -28,12 +28,17 @@ class MenuItems
             // ブログ情報の同期履歴（D-63-16。以前はトップページの「管理」の「ブログ変更履歴一覧」から開いた）
             ['label' => 'ブログ情報の同期履歴', 'route' => 'blogs.histories.index'],
             ['label' => 'WordPressとの同期履歴', 'route' => 'wordpress.sync-runs.index'],
+            // WordPress反映履歴（D-170-05。以前は「記事」の中。選択中のブログの画面のため、ブログを選んでいるときだけ出す）
+            ['label' => 'WordPress反映履歴', 'route' => 'push-operations.index', 'blog' => true],
             // Googleとの同期履歴（D-63-19。以前は画面「Google連携」の取得の記録）
             ['label' => 'Googleとの同期履歴', 'route' => 'google.fetch-runs.index'],
             // PageSpeed Insightsとの同期履歴（D-78）
             ['label' => 'PageSpeed Insightsとの同期履歴', 'route' => 'pagespeed.runs.index'],
             // OpenAI API料金表との同期履歴（D-63-27。以前はAIの設定の画面の「料金表の変更の記録」）
             ['label' => 'OpenAI API料金表との同期履歴', 'route' => 'ai.prices.history'],
+            // AI実行履歴・AIまとめて実行履歴（D-170-01・D-170-03。以前は「AI」の中の「AI実行記録」「AIのまとめて実行」。ブログを選んでいるときだけ出す）
+            ['label' => 'AI実行履歴', 'route' => 'ai.generations.index', 'blog' => true],
+            ['label' => 'AIまとめて実行履歴', 'route' => 'ai.batches.index', 'blog' => true],
             ['label' => '定期実行履歴', 'route' => 'scheduled-tasks.runs'],
         ]],
         // 設定（順は D-63-26）
@@ -99,11 +104,13 @@ class MenuItems
         }
 
         foreach (self::GROUPS as $group) {
+            // blog が true の項目（選択中のブログの画面）は、ブログを選んでいるときだけ出す（D-170-01）
+            $links = array_values(array_filter($group['links'], fn (array $link) => ! ($link['blog'] ?? false) || $hasSelectedBlog));
             $groups[] = [
                 'key'   => $group['key'],
                 'code'  => $group['code'],
                 'label' => $group['label'],
-                'links' => self::links($group['links']),
+                'links' => self::links($links),
             ];
         }
 

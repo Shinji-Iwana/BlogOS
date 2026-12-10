@@ -11,7 +11,7 @@
     <h1>AIの実行：{{ $mode->label() }}</h1>
 
     <p>
-        <a href="{{ route('ai.generations.index') }}">AI実行履歴一覧</a>
+        <a href="{{ route('ai.generations.index') }}">AI実行履歴</a>
         @if ($draft) ・対象：<a href="{{ route('drafts.edit', ['id' => $draft->id]) }}">編集案 #{{ $draft->id }}「{{ $draft->title_raw }}」</a>
         @elseif ($article) ・対象：<a href="{{ route('articles.show', ['type' => $article instanceof \App\Models\Post ? 'posts' : 'pages', 'id' => $article->id]) }}">{{ $article->title_raw }}</a>
         @endif
