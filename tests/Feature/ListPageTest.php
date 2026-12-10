@@ -54,13 +54,14 @@ class ListPageTest extends TestCase
         }
         $this->actingAs(\App\Models\User::factory()->create());
 
-        // 新しい順。1ページ目は50件（図51〜図02）、2ページ目に残りの1件（図01）
+        // 新しい順。1ページ目は50件（図51〜図02）、2ページ目に残りの1件（図01）。画面の名前は「画像」（D-174-04）、
+        // 件数とページ送りは共通の一覧パネルと同じ形（D-174-03）
         $this->get(route('images.index'))->assertOk()
-            ->assertSee('<h1>画像一覧</h1>', false)
-            ->assertSee('表示件数：50件（新しい順、最大50件。全51件をページに分けて表示）')
+            ->assertSee('<h1>画像</h1>', false)
+            ->assertSee('<p class="list-count">全51件</p>', false)->assertSee('全51件中 1〜50件を表示')
             ->assertSee('図51')->assertDontSee('図01');
         $this->get(route('images.index', ['page' => 2]))->assertOk()
-            ->assertSee('表示件数：1件（新しい順、最大50件。全51件をページに分けて表示）')
+            ->assertSee('全51件中 51〜51件を表示')
             ->assertSee('図01')->assertDontSee('図02');
     }
 

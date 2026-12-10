@@ -9,7 +9,7 @@
     <h1>カテゴリごとのアイキャッチ</h1>
 
     <p>
-        <a href="{{ route('images.index') }}">画像一覧</a>
+        <a href="{{ route('images.index') }}">画像</a>
     </p>
 
     @include('partials.flash')

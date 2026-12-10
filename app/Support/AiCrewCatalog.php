@@ -113,7 +113,7 @@ class AiCrewCatalog
         ],
         'design' => [
             ['key' => 'image_design', 'mode' => 'image_design',
-                'from' => '画像一覧・画像詳細',
+                'from' => '画像・画像詳細',
                 'instructs' => '依頼について、読者の理解を助ける図（SVG か、イラストの指示文）を作る。図は人が確認してから使う',
                 'problem' => '補足の例えと図の例えがずれることがある。',
                 'proposal_role' => '初心者向け技術書の図解を担当するデザイナー',

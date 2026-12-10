@@ -2985,6 +2985,26 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 声では、今までどおり「記事：記事案」で開ける（App\Services\Voice\VoiceTools::EXTRA_SCREENS。D-165-01・D-170 と同じ）。
 * 実装：app/Support/DashboardLinks.php、app/Services/Voice/VoiceTools.php、resources/views/articles/index.blade.php。テスト：tests/Feature/TopicsLinkMoveTest.php。
 
+### 項目174：画面「画像」（アップロードのポップアップ・アップロードのアイコン・条件パネル）（2026-12-10）
+
+**D-174-01 画像の画面の「画像をアップロードする」の枠を、画像のポップアップ（新規のモード）にする**
+* 利用者の指示（2026-12-10）。題名は「画像」（新規のポップアップの題名に「～を登録」を付けない。BLOGOS_UI 4-2）、題名の左は新規（＋）のアイコン、送るボタンは「登録」（BlogOS のアイコン）と「キャンセル」。題名の右の「?」で、何を登録するかと、登録した後の作業（alt とファイル名を入れて確認済みにする）を出す。
+* 項目（種類・画像の名前・説明・ファイル）と送り先（images.store）は今までと同じ。送る前に横幅の上限を超える画像を縮める動きも同じ。
+* 誤り（ファイルがない・形式が違うなど）は、画面に戻り、ポップアップを開いたまま中に出す（D-128-03 と同じ。ファイル以外の入れた値は残し、「AI で図を作る」の欄には入れない）。
+
+**D-174-02 アップロードのアイコンを用意し、画面「画像」の「一覧」パネルの題名の行に置く**
+* 利用者の指示（2026-12-10。雲と上向きの矢印の参考の画像）。参考の画像はそのまま使わず、BlogOS で同じ意味の形（雲と、下から雲に入る上向きの矢印）を、ほかの操作のアイコンと同じ線だけの形で作った（resources/views/partials/upload-icon.blade.php）。
+* 共通のパネルの題名の行（partials/panel-title）に `$uploadModal` を足した。押すと、ポップアップを新規のモードで開く。ツールチップは「アップロード」。並びは新規（＋）の右（BLOGOS_UI 2-5）。
+
+**D-174-03 画像の種類・状態の絞り込みを「条件」パネル＋「検索」にまとめ、「一覧」パネルに「検索条件」を出す**
+* 利用者の指示（2026-12-10）。ほかの一覧と同じ共通のルール（D-153-12・D-171-02 と同じ形）。種類・状態の選ぶ欄（どちらも「全て」から選ぶ）と「検索」。
+* 一覧パネルの題名を「画像の一覧」から「一覧」にし（D-159-06 と同じ）、一番上に「検索条件」（種類・状態）、全○件、画像を並べた一覧、「全○件を表示」とページ送り（D-166-01）の並びにした。画像を並べる一覧のため、15行のスクロール・表示項目の設定・DB のアイコンは置かない。
+
+**D-174-04 画面「画像一覧」の名前を「画像」にする**
+* 利用者の指示（2026-12-10）。画像詳細・カテゴリごとのアイキャッチ・古い画像の移し替えの上のリンクも「画像」にした（D-159-07）。メニューの「画像 → 画像（図解・イラスト・アイキャッチ・スクリーンショット）」は変えない。
+* 実装（項目174）：resources/views/images/index.blade.php・images/partials/upload-modal.blade.php（新規）・images/show・eyecatches・legacy、resources/views/partials/panel-title.blade.php・partials/upload-icon.blade.php（新規）、app/Support/AiCrewCatalog.php（どこから実行するか）。
+* テスト：tests/Feature/Images/ImageListScreenTest.php（新規）・ImageTest.php・ListPageTest.php・ListPanelTest.php。
+
 
 
 | 事項 | 決める時期 |

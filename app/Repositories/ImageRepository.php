@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 class ImageRepository
 {
     /**
-     * 画像一覧（1ページ最大50件。新しい順。D-98-01・D-102-05）
+     * 画面「画像」の一覧（1ページ最大50件。新しい順。D-98-01・D-102-05）
      */
     public function listForBlog(int $blogId, ?ImageKind $kind = null, ?ImageStatus $status = null): LengthAwarePaginator
     {

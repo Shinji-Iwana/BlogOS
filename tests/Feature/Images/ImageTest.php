@@ -98,7 +98,8 @@ class ImageTest extends TestCase
 
     public function test_screenshot_upload_and_ready_requires_alt_and_filename(): void
     {
-        $this->get(route('images.index'))->assertOk()->assertSee('画像をアップロードする');
+        // アップロードは、一覧パネルのアップロードのアイコンから開く画像のポップアップ（新規のモード。D-174-01）
+        $this->get(route('images.index'))->assertOk()->assertSee('data-modal-open="image-upload-modal" data-modal-mode="create" title="アップロード"', false);
 
         $this->post(route('images.store'), $this->selected([
             'kind' => 'screenshot', 'title' => 'コンソールの表示',
