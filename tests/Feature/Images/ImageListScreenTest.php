@@ -56,9 +56,49 @@ class ImageListScreenTest extends TestCase
 
         $html = $this->get(route('images.index'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#id="image-upload-modal"[^>]*data-modal-autoopen#', $html);
-        // 入れた値はポップアップに残し、AI で図を作る欄には入れない
+        // 入れた値はポップアップに残し、図の企画のポップアップには入れない（開きもしない）
         $this->assertStringContainsString('name="title" value="ファイルなし" required placeholder="例：Chrome', $html);
-        $this->assertStringContainsString('name="title" value="" style="width:100%;" required placeholder="例：addEventListener', $html);
+        $this->assertStringContainsString('name="title" value="" required placeholder="例：addEventListener', $html);
+        $this->assertDoesNotMatchRegularExpression('#id="image-design-modal"[^>]*data-modal-autoopen#', $html);
+    }
+
+    /**
+     * D-175：「AI で図を作る」の枠は、一覧パネルの「企画」のアイコンから開く、図の企画のポップアップ（共通の AI のポップアップ）。アイコンは「企画」→「アップロード」の順
+     */
+    public function test_design_popup_opens_from_planning_icon_before_upload_icon(): void
+    {
+        $this->get(route('images.index'))->assertOk()
+            ->assertSeeInOrder([
+                '<span class="panel-title-text">一覧</span>',
+                'data-modal-open="image-design-modal" data-modal-mode="ai" title="企画"',
+                'data-modal-open="image-upload-modal" data-modal-mode="create" title="アップロード"',
+            ], false)
+            ->assertSee('<div id="image-design-modal" class="blog-switch-modal site-modal" data-modal-mode="ai"', false)
+            ->assertSee('<span class="modal-title-text">図の企画</span>', false)
+            ->assertSee('action="' . route('images.design') . '"', false)
+            ->assertSee('<input type="hidden" name="_form" value="image-design">', false)
+            ->assertSee('<select name="format">', false)
+            ->assertSee('name="target" value=""', false)
+            ->assertSee('<legend>実行方式</legend>', false)
+            // 以前の画面の中の枠はない
+            ->assertDontSee('<legend>AI で図を作る</legend>', false);
+
+        // ?target= で開いたときは、図を載せる記事を入れて、ポップアップを開いた状態にする
+        $html = $this->get(route('images.index', ['target' => 'posts:12']))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#id="image-design-modal"[^>]*data-modal-autoopen#', $html);
+        $this->assertStringContainsString('name="target" value="posts:12"', $html);
+    }
+
+    public function test_design_errors_reopen_the_popup(): void
+    {
+        $this->from(route('images.index'))->post(route('images.design'), [
+            'selected_blog_id' => $this->blog->id, '_form' => 'image-design', 'title' => '説明なし', 'format' => 'auto', 'execution_method' => 'manual',
+        ])->assertRedirect(route('images.index'));
+
+        $html = $this->get(route('images.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#id="image-design-modal"[^>]*data-modal-autoopen#', $html);
+        $this->assertDoesNotMatchRegularExpression('#id="image-upload-modal"[^>]*data-modal-autoopen#', $html);
+        $this->assertStringContainsString('name="title" value="説明なし" required placeholder="例：addEventListener', $html);
     }
 
     public function test_filters_are_in_condition_panel_and_shown_in_list_panel(): void

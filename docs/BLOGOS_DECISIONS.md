@@ -3005,6 +3005,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目174）：resources/views/images/index.blade.php・images/partials/upload-modal.blade.php（新規）・images/show・eyecatches・legacy、resources/views/partials/panel-title.blade.php・partials/upload-icon.blade.php（新規）、app/Support/AiCrewCatalog.php（どこから実行するか）。
 * テスト：tests/Feature/Images/ImageListScreenTest.php（新規）・ImageTest.php・ListPageTest.php・ListPanelTest.php。
 
+### 項目175：図の企画のポップアップ（2026-12-10）
+
+**D-175-01 画面「画像」の「AI で図を作る」の枠を、記事の企画・子カテゴリの企画・教材の企画と同じ形のポップアップ「図の企画」にする**
+* 利用者の指示（2026-12-10）。共通の AI のポップアップ（partials/ai-modal。D-150-01）で、上から画面ごとの項目（図の名前・どんな図か・形式と図を載せる記事（左右に並べる）・補足）→「実行方式」の枠（一番下に、イラストのときの画像モデルの補足）→「実行」「キャンセル」。項目と送り先（images.design）・AI に渡す値は、今までの枠と同じ。
+* 題名は「図の企画」（ほかの企画のポップアップにそろえた）。題名の右の「?」で、図解とイラストの作り方と、作った後の流れを出す。形式は、ラジオボタンから選ぶ欄にした（ポップアップの項目の形。BLOGOS_UI 4-1）。
+* 今月の費用の目安と残高の行（partials/ai-cost-line）は、ほかの企画のポップアップと同じく出さない（画面の上の AI の残高の知らせは今までどおり）。
+* 誤り（入力の誤り・実行できなかった）は、画面に戻り、ポップアップを開いたまま中に出す（D-128-03 と同じ）。`?target=` で開いたときは、図を載せる記事を入れて、ポップアップを開いた状態にする（D-156-02 の autoOpen と同じ）。
+
+**D-175-02 図の企画は、画面「画像」の「一覧」パネルの「企画」のアイコンから開く。アイコンの並びは「企画」→「アップロード」**
+* 利用者の指示（2026-12-10）。パネルの題名の行の AI（OpenAI）のアイコン（ツールチップ「企画」。D-150-02）。
+* 共通のパネルの題名の行（partials/panel-title）で、アップロードのアイコンを AI のアイコンの右に移した（D-174-02 では新規（＋）の右だった。今アップロードのアイコンがあるのは画面「画像」だけ）。
+* 実装（項目175）：resources/views/images/index.blade.php・images/partials/design-modal・design-fields（新規）、resources/views/partials/panel-title.blade.php、app/Support/AiCrewCatalog.php（どこから実行するか）。
+* テスト：tests/Feature/Images/ImageListScreenTest.php。
+
 
 
 | 事項 | 決める時期 |

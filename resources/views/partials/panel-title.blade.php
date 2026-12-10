@@ -1,12 +1,13 @@
 {{--
     パネルの題名の行（D-126-01・D-128-01。docs/BLOGOS_UI.md 2-5）。パネル（section.panel）の最初の h2 として置く。
-    題名の右端に、操作のアイコンを並べる：左からモード（新規（＋）・編集（鉛筆）・削除（ごみ箱）・AI（OpenAI））→ DB（円柱）→ 設定（歯車）の順（D-153-01。以前は DB・新規・編集・削除。D-143-03・D-150-02）。
+    題名の右端に、操作のアイコンを並べる：左からモード（新規（＋）・編集（鉛筆）・削除（ごみ箱）・AI（OpenAI）・アップロード）→ DB（円柱）→ 設定（歯車）の順（D-153-01。以前は DB・新規・編集・削除。D-143-03・D-150-02）。
     ・設定（歯車）：押すと、一覧の表示項目のポップアップを編集のモードで開く（$settingsModal。ツールチップは「表示項目」。一覧のパネルに置く。D-153-01）
     ・編集：押すと、編集のポップアップを開く（$editModal）。押したときに何を開くか（ポップアップか、画面か）は、画面ごとに決める（D-128-01）
     ・削除：押すと、共通の削除のポップアップ（partials/delete-modal）を開く（$deleteModal）
     ・新規（＋）：押すと、新規のモードでポップアップを開く（$createModal。data-modal-mode="create"。一覧のパネルの題名の行に置く。D-141-02）
     ・アップロード（雲と上向きの矢印）：押すと、ファイルを送って登録するポップアップを新規のモードで開く（$uploadModal。data-modal-mode="create"。
-      ツールチップは「アップロード」。新規（＋）の右に置く。今は画面「画像」の一覧パネルだけ。D-174-02）
+      ツールチップは「アップロード」。AI（OpenAI）の右に置く（画面「画像」で「企画」→「アップロード」の順。D-175-02。D-174-02 では新規（＋）の右だった）。
+      今は画面「画像」の一覧パネルだけ。D-174-02）
     ・DB（円柱）：押すと、DB確認の画面を開くリンク（$dbUrl。ツールチップは「DB（$dbTitle）」。例：変更履歴パネルの「DB（変更履歴一覧）」。D-134-02）。
       テーマの枠はボタンと同じ見た目（a.panel-icon-link）
     ・AI（OpenAI）：押すと、AI のモードでポップアップ（partials/ai-modal）を開く（$aiModal。data-modal-mode="ai"。ツールチップは $aiTitle。例：子カテゴリ案の「企画」。D-150-02）
@@ -25,10 +26,6 @@
             @if (! empty($createModal))
                 <button type="button" class="btn-secondary panel-icon-button" data-modal-open="{{ $createModal }}" data-modal-mode="create" title="新規" aria-label="新規"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span aria-hidden="true">&#8203;</span></button>
             @endif
-            @if (! empty($uploadModal))
-                {{-- アップロード：雲と上向きの矢印（BlogOS で用意した形。ほかのアイコンと同じ線の太さ。D-174-02） --}}
-                <button type="button" class="btn-secondary panel-icon-button" data-modal-open="{{ $uploadModal }}" data-modal-mode="create" title="アップロード" aria-label="アップロード">@include('partials.upload-icon', ['uploadIconSize' => 14])<span aria-hidden="true">&#8203;</span></button>
-            @endif
             @if (! empty($editModal))
                 <button type="button" class="btn-secondary panel-icon-button" data-modal-open="{{ $editModal }}" title="編集" aria-label="編集"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span aria-hidden="true">&#8203;</span></button>
             @endif
@@ -37,6 +34,10 @@
             @endif
             @if (! empty($aiModal))
                 <button type="button" class="btn-secondary panel-icon-button" data-modal-open="{{ $aiModal }}" data-modal-mode="ai" title="{{ $aiTitle ?? 'AI' }}" aria-label="{{ $aiTitle ?? 'AI' }}">@include('partials.openai-icon', ['openaiIconSize' => 14])<span aria-hidden="true">&#8203;</span></button>
+            @endif
+            @if (! empty($uploadModal))
+                {{-- アップロード：雲と上向きの矢印（BlogOS で用意した形。ほかのアイコンと同じ線の太さ。D-174-02）。AI（企画）の右（D-175-02） --}}
+                <button type="button" class="btn-secondary panel-icon-button" data-modal-open="{{ $uploadModal }}" data-modal-mode="create" title="アップロード" aria-label="アップロード">@include('partials.upload-icon', ['uploadIconSize' => 14])<span aria-hidden="true">&#8203;</span></button>
             @endif
             @if (! empty($dbUrl))
                 <a href="{{ $dbUrl }}" class="btn-secondary panel-icon-button panel-icon-link" title="DB（{{ $dbTitle }}）" aria-label="DB（{{ $dbTitle }}）"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span aria-hidden="true">&#8203;</span></a>
