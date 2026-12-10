@@ -33,7 +33,7 @@
                         <tr>
                             <td data-label="実行モード" style="white-space:nowrap;"><a href="{{ $sourceUrl }}">{{ $source['label'] }}</a></td>
                             <td data-label="どこから実行するか">{{ $source['from'] }}</td>
-                            <td data-label="詳細"><a href="{{ $sourceUrl }}" class="btn-secondary panel-icon-link">詳細</a></td>
+                            <td data-label="詳細" style="white-space:nowrap;"><a href="{{ $sourceUrl }}" class="btn-secondary panel-icon-link crew-source-detail">詳細</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="3">{{ $crew['key'] === \App\Support\AiCrewCatalog::REST ? 'ありません（どの役も、動いていないときはこの画像になります）。' : 'ありません。' }}</td></tr>

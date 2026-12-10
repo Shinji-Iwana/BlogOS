@@ -2188,3 +2188,9 @@ td.cell-empty::after {
     overflow-wrap: anywhere;
     font-size: 12px;
 }
+
+/* 実行元の表の「詳細」ボタン：セルの中で折り返さず、1行のボタンの形で出す（D-169-03） */
+.crew-source-detail {
+    display: inline-block;
+    white-space: nowrap;
+}

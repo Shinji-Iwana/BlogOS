@@ -2909,6 +2909,12 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Support/AiCrewCatalog.php（REST）、resources/views/ai/crew/（index・show）。
 * テスト：tests/Feature/Ai/AiCrewCatalogTest.php。
 
+**D-169-03 「AI稼働状況：○○」の実行元の表の「詳細」ボタンを、折り返さない1行のボタンにする（表示の崩れ）**
+* 利用者の指摘（2026-12-10）。表の幅が足りないとき（スマホの幅など）、「詳細」の列が狭くなり、ボタンの文字が「詳／細」と折り返して、ボタンの形（八角形の枠）が縦長に崩れていた。ボタンに使った a.panel-icon-link は、パネルの題名の行のアイコンの形で、箱（inline-block）にしていなかったため。
+* 表の中のボタンは、箱にして折り返さないようにし（.crew-source-detail）、「詳細」の列も折り返さないようにした。
+* 実装：resources/views/ai/crew/show.blade.php、public/css/blogos.css。
+* テスト：tests/Feature/Ai/AiCrewCatalogTest.php。
+
 
 
 | 事項 | 決める時期 |

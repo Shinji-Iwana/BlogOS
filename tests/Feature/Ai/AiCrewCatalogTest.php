@@ -68,7 +68,7 @@ class AiCrewCatalogTest extends TestCase
             ->assertSeeInOrder(['<th>実行モード</th>', '<th>どこから実行するか</th>', '<th>詳細</th>'], false)
             // 実行モードと「詳細」は、詳細仕様を開く
             ->assertSee('<a href="' . route('ai.crew.source', ['member' => 'plan', 'source' => 'topic_planning']) . '">記事の企画</a>', false)
-            ->assertSee('class="btn-secondary panel-icon-link">詳細</a>', false)
+            ->assertSee('class="btn-secondary panel-icon-link crew-source-detail">詳細</a>', false)
             ->assertSeeInOrder(['記事の企画', 'SEO分析', '構成作成', '管理情報の案'])
             ->assertSee('<strong aria-current="page">1</strong>', false);
 
