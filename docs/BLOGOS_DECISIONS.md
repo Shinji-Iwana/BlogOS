@@ -3089,6 +3089,21 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目180）：app/Http/Controllers/ScheduledTaskController.php（index・show）、routes/web.php、app/Support/ScheduledTasks.php（runModalId。runNowKeys はなくした）・MenuItems.php、resources/views/scheduled-tasks/index・show・run-modal・partials/*、resources/views/layouts/header.blade.php、public/css/blogos.css。
 * テスト：tests/Feature/ScheduledTaskTest.php・ThemeTest.php。
 
+### 項目181：残高・課金額のポップアップを「残高の見込み」パネルのアイコンから開く（2026-12-12）
+
+**D-181-01 課金額のポップアップは、「残高の見込み」パネルの新規のアイコンで開き、メニューの「設定 → OpenAI → 課金額を登録」はなくす**
+* 利用者の指示（2026-12-12）。画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの題名の行の右端に新規（＋）のアイコンを置き（partials/panel-title の createModal。BLOGOS_UI 2-5）、押すと課金額のポップアップ（credit-purchase-modal。新規のモード）を開く。D-62・D-63-24 のメニューの項目をなくした。
+
+**D-181-02 OpenAIの画面で見た残高のポップアップは、「残高の見込み」パネルの編集のアイコンで開き、メニューの「設定 → OpenAI → OpenAIの画面で見た残高を登録」はなくす**
+* 利用者の指示（2026-12-12）。同じ題名の行の新規のアイコンの右に編集（鉛筆）のアイコンを置き（editModal）、押すと OpenAIの画面で見た残高のポップアップ（credit-balance-modal）を開く。
+* 編集のアイコンで開くため、ポップアップのモードを新規（＋・登録）から編集（鉛筆・更新）にした（BLOGOS_UI 4-2。開発支援AIの判断。登録する中身（残高の記録を1行足す）は変えていない）。
+* メニューの「設定 → OpenAI」には「音声操作」だけが残る。お知らせ（partials/ai-credit-notice）・画面の説明の文のリンクからも、今までどおり2つのポップアップを開ける（ポップアップは全画面に置いたまま）。
+
+**D-181-03 残高のポップアップの残高の欄には、初めから今の「残高の見込み」を入れる**
+* 利用者の指示（2026-12-12）。AiCreditService::status() の balance を小数2桁で入れる（マイナスのときは 0。欄は 0 以上しか送れないため）。まだ残高を登録していないときは空。入力の誤りで戻ったときは、入力した値。
+* 実装（項目181）：resources/views/ai/credits/index.blade.php・modals.blade.php、app/Support/MenuItems.php、resources/views/partials/ai-credit-notice.blade.php、app/Services/Ai/AiApiPolicy.php（止めたときの文の案内）。
+* テスト：tests/Feature/Quality/AiCreditTest.php・ModalModeTest.php。
+
 
 
 | 事項 | 決める時期 |

@@ -61,9 +61,7 @@ class MenuItems
             ]],
             // OpenAI の設定（下の階層。D-61。名前は D-63-24）
             ['label' => 'OpenAI', 'children' => [
-                // 押すと残高・課金の登録ポップアップを開く（画面は移らない。D-62）
-                ['label' => 'OpenAIの画面で見た残高を登録', 'modal' => 'credit-balance-modal'],
-                ['label' => '課金額を登録', 'modal' => 'credit-purchase-modal'],
+                // 残高・課金の登録ポップアップ（D-62）は、画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの編集・新規のアイコンから開く（D-181-01・D-181-02。以前はここの「OpenAIの画面で見た残高を登録」「課金額を登録」）
                 // 押すと音声操作ポップアップを開く（画面は移らない）
                 ['label' => '音声操作', 'modal' => 'voice-settings-modal'],
             ]],

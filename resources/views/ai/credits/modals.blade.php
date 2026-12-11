@@ -1,28 +1,38 @@
 {{--
     残高・課金の登録ポップアップ（D-62。以前は画面「AIの費用と残高」の「登録する」の欄。D-31-04）
 
-    メニューの「設定 → OpenAI → OpenAIの画面で見た残高を登録」「課金額を登録」を押した場合に表示する
-    （data-modal-open="credit-balance-modal"・"credit-purchase-modal"。layouts/header から読み込む）。
+    画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの編集のアイコン（OpenAIの画面で見た残高。編集のモード）・新規のアイコン（課金額。新規のモード）と、
+    残高のお知らせ（partials/ai-credit-notice）のリンクで開く（data-modal-open="credit-balance-modal"・"credit-purchase-modal"。layouts/header から読み込む。D-181。
+    以前はメニューの「設定 → OpenAI → OpenAIの画面で見た残高を登録」「課金額を登録」から開いた）。
+    残高の欄には、初めから今の「残高の見込み」（AiCreditService::status() の balance。マイナスなら 0）を入れる（D-181-03）。課金額の欄は空。
     テーマ切替・音声操作のポップアップと同じ形。説明は、各項目の「?」のツールチップに出す（partials/tip）。
     日時の欄は、ポップアップを開いた時刻（日本時間）を初めから入れる（data-default-now。layouts/header の JavaScript）。
     登録した後は、開いていた画面に戻る。入力の誤りで戻ったときは、ポップアップを開いたままにして誤りを出す。
 --}}
 
 @php
+    // 今の残高の見込み（残高のポップアップの初めの額。D-181-03）
+    $creditEstimate = app(\App\Services\Ai\AiCreditService::class)->status()['balance'];
     $creditForms = [
         'balance' => [
             'title'  => 'OpenAIの画面で見た残高',
             'route'  => 'ai.credits.balance',
             'tip'    => "OpenAI の API は前払い（チャージした残高から引かれる）です。BlogOS は OpenAI の残高を直接取得できないため、OpenAI の画面で見た残高を登録し、その後のAPI実行の費用の目安を引いて、残高を見込みます。\n登録すると、残高の見込みはこの額から計算し直します（その時点の見込みとの差を記録します）。",
-            'amount' => ['label' => '残高（米ドル）', 'tip' => 'OpenAI の Billing の画面の Credit balance。'],
+            'amount' => ['label' => '残高（米ドル）', 'tip' => "OpenAI の Billing の画面の Credit balance。\n初めは、今の残高の見込みが入っています。OpenAI の画面で見た額に直してください。"],
             'at'     => '見た日時（日本時間）',
+            // 「残高の見込み」パネルの編集のアイコンで開くため、編集のモード（鉛筆・更新。D-181-02）
+            'mode'   => 'edit',
+            // 初めに入れる額：今の残高の見込み（まだ残高を登録していなければ空。D-181-03）
+            'default' => $creditEstimate !== null ? number_format(max(0.0, (float) $creditEstimate), 2, '.', '') : '',
         ],
         'purchase' => [
             'title'  => '課金額',
             'route'  => 'ai.credits.purchase',
-            'tip'    => "OpenAI で課金した額を登録すると、残高の見込みに加えます。\n課金の直後に残高も見た場合は、「OpenAIの画面で見た残高を登録」だけでもかまいません。",
+            'tip'    => "OpenAI で課金した額を登録すると、残高の見込みに加えます。\n課金の直後に残高も見た場合は、「OpenAIの画面で見た残高」（「残高の見込み」パネルの編集のアイコン）の登録だけでもかまいません。",
             'amount' => ['label' => '課金した額（米ドル）', 'tip' => '残高に加わった額（税を除く）。'],
             'at'     => '課金した日時（日本時間）',
+            'mode'   => 'create',
+            'default' => '',
         ],
     ];
     $atTip = '日本時間。初めは、このポップアップを開いた時刻が入っています。前に見た・課金した場合は、その日時に直してください（今より後は登録できません）。';
@@ -34,7 +44,7 @@
     <div
         id="credit-{{ $kind }}-modal"
         class="blog-switch-modal site-modal credit-modal"
-        data-modal-mode="create"
+        data-modal-mode="{{ $form['mode'] }}"
         @if ($creditFailed) data-modal-autoopen @endif
     >
 
@@ -65,7 +75,7 @@
                 <div class="modal-field-row">
                     <label class="modal-field">
                         <span class="modal-label">{{ $form['amount']['label'] }} @include('partials.tip', ['tip' => $form['amount']['tip']])</span>
-                        <input type="number" name="amount" step="0.01" min="0" value="{{ $creditFailed ? old('amount') : '' }}" placeholder="$" required>
+                        <input type="number" name="amount" step="0.01" min="0" value="{{ $creditFailed ? old('amount') : $form['default'] }}" placeholder="$" required>
                     </label>
                     <label class="modal-field">
                         <span class="modal-label">{{ $form['at'] }} @include('partials.tip', ['tip' => $atTip])</span>
@@ -81,8 +91,8 @@
                     class="blog-switch-actions"
                 >
 
-                    {{-- 登録（ボタンの名前はモードで決める。D-100-02） --}}
-                    @include('partials.modal-submit', ['mode' => 'create'])
+                    {{-- 登録・更新（ボタンの名前はモードで決める。D-100-02） --}}
+                    @include('partials.modal-submit', ['mode' => $form['mode']])
 
                     {{-- キャンセル --}}
                     <button

@@ -6,7 +6,7 @@
     @switch ($creditStatus['level'])
         @case ('unknown')
             <p class="text-warn">
-                OpenAI の残高が登録されていません。OpenAI の画面（Billing）の Credit balance を、<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高を登録</a>から登録してください（残高の見込みで、API実行を止めるかを判断します）。
+                OpenAI の残高が登録されていません。OpenAI の画面（Billing）の Credit balance を、<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高</a>を登録してください（残高の見込みで、API実行を止めるかを判断します）。
             </p>
             @break
         @case ('critical')

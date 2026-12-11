@@ -1,6 +1,6 @@
 {{--
     AIの費用と残高（全ブログ共通。D-31-04）：OpenAI の残高の見込み、OpenAI の画面と比べるための日ごとの記録、登録の記録
-    残高・課金の登録は、メニューの「設定 → OpenAI」のポップアップ（ai/credits/modals。D-62）
+    残高・課金の登録は、「残高の見込み」パネルの題名の行の編集のアイコン（OpenAIの画面で見た残高）と新規のアイコン（課金額）で開くポップアップ（ai/credits/modals。D-62・D-181。以前はメニューの「設定 → OpenAI」から開いた）
 --}}
 
 @extends('layouts.app')
@@ -19,16 +19,17 @@
 
     <p class="text-muted">
         OpenAI の API は前払い（チャージした残高から引かれる）です。BlogOS は OpenAI の残高を直接取得できないため、
-        OpenAI の画面で見た残高と、課金した額を登録し（メニューの「設定 → OpenAI」の
-        「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高を登録</a>」
-        「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-purchase-modal">課金額を登録</a>」）、その後のAPI実行の費用の目安を引いて、残高を見込みます。
+        OpenAI の画面で見た残高と、課金した額を登録し（「残高の見込み」パネルの右上の編集のアイコンで
+        「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高</a>」、新規のアイコンで
+        「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-purchase-modal">課金額</a>」）、その後のAPI実行の費用の目安を引いて、残高を見込みます。
         見込みが ${{ number_format($status['warning'], 2) }} 以下になったら画面で知らせ、足りなくなる見込みならAPI実行を止めます（${{ number_format($status['reserve'], 2) }} は、見込みのずれに備えて残します）。
     </p>
 
     <section class="panel">
-    <h2>残高の見込み</h2>
+    {{-- 題名の行の右端：新規（＋。課金額のポップアップ）・編集（鉛筆。OpenAIの画面で見た残高のポップアップ）の順（BLOGOS_UI 2-5。D-181） --}}
+    @include('partials.panel-title', ['title' => '残高の見込み', 'createModal' => 'credit-purchase-modal', 'editModal' => 'credit-balance-modal'])
     @if ($status['base'] === null)
-        <p>まだ残高が登録されていません。メニューの「設定 → OpenAI →<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高を登録</a>」から登録してください。</p>
+        <p>まだ残高が登録されていません。右上の編集のアイコン（「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高</a>」）から登録してください。</p>
     @else
         <table class="data">
             <tr><th>最後に登録した残高</th><td>${{ number_format($status['base']->amount, 2) }}（{{ \App\Support\DisplayTime::format($status['base']->occurred_at) }}）</td></tr>

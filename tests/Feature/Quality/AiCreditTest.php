@@ -170,18 +170,29 @@ class AiCreditTest extends TestCase
     }
     public function test_balance_and_purchase_are_registered_from_menu_popups(): void
     {
-        // メニューの「設定 → OpenAI」に2つの項目があり、それぞれポップアップを開く。日時の欄には今が入っている（D-62）
+        // 2つのポップアップは、どの画面にも置く。日時の欄には今が入っている（D-62）
         $this->travelTo(now()->setTime(12, 34));
         $home = $this->get(route('home'))->assertOk()
-            ->assertSee('data-modal-open="credit-balance-modal"', false)
-            ->assertSee('data-modal-open="credit-purchase-modal"', false)
             ->assertSee('id="credit-balance-modal"', false)
             ->assertSee('id="credit-purchase-modal"', false)
             ->getContent();
         $this->assertStringContainsString('value="' . now(config('blogos.display_timezone'))->format('Y-m-d\TH:i') . '"', $home);
-        // メニューの名前は「OpenAI」「課金額を登録」（D-63-24）。ポップアップの題名は「～を登録」を外した「課金額」（D-100-04）
-        $this->assertMatchesRegularExpression('/<summary>OpenAI<\/summary>.*?data-modal-open="credit-purchase-modal" >課金額を登録<\/a>/s', $home);
+        // メニューの「設定 → OpenAI」の「OpenAIの画面で見た残高を登録」「課金額を登録」はなくした（D-181-01・D-181-02）
+        $this->assertStringNotContainsString('>OpenAIの画面で見た残高を登録</a>', $home);
+        $this->assertStringNotContainsString('>課金額を登録</a>', $home);
+        $this->assertSame(['音声操作'], array_column(collect(\App\Support\MenuItems::GROUPS)->keyBy('key')['setting']['links'][3]['children'], 'label'));
+        // ポップアップの題名は「～を登録」を外した「課金額」（D-100-04）
         $this->assertMatchesRegularExpression('/id="credit-purchase-modal".*?<h2 class="modal-title">.*?<span class="modal-title-text">課金額<\/span>/s', $home);
+        // 残高のポップアップは編集のモード（更新）、課金額は新規のモード（登録）。まだ残高がないときは、残高の欄は空（D-181-02・D-181-03）
+        $this->assertMatchesRegularExpression('/id="credit-balance-modal"\s+class="[^"]*"\s+data-modal-mode="edit"/', $home);
+        $this->assertMatchesRegularExpression('/id="credit-purchase-modal"\s+class="[^"]*"\s+data-modal-mode="create"/', $home);
+        $this->assertMatchesRegularExpression('/id="credit-balance-modal".*?name="amount" step="0.01" min="0" value=""/s', $home);
+
+        // 画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの題名の行に、新規（課金額）・編集（残高）のアイコン（D-181-01・D-181-02）
+        $credits = $this->get(route('ai.credits.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<h2 class="panel-title-row">\s*<span class="panel-title-text">残高の見込み<\/span>\s*<span class="panel-title-icons">\s*'
+            . '<button type="button" class="btn-secondary panel-icon-button" data-modal-open="credit-purchase-modal" data-modal-mode="create" title="新規"[^>]*>.*?<\/button>\s*'
+            . '<button type="button" class="btn-secondary panel-icon-button" data-modal-open="credit-balance-modal" title="編集"/s', $credits);
         // 額と日時は、左右に並べる（D-106）
         foreach (['credit-balance-modal' => '見た日時', 'credit-purchase-modal' => '課金した日時'] as $id => $at) {
             $this->assertMatchesRegularExpression('/id="' . $id . '".*?<div class="modal-field-row">\s*<label class="modal-field">.*?name="amount".*?' . $at . '.*?name="occurred_at"[^>]*>\s*<\/label>\s*<\/div>/s', $home);
@@ -195,6 +206,11 @@ class AiCreditTest extends TestCase
         $this->from(route('drafts.index'))->post(route('ai.credits.purchase'), $this->selected(['_form' => 'credit-purchase', 'amount' => 5]))
             ->assertRedirect(route('drafts.index'));
         $this->assertSame([AiCreditEntryType::Balance, AiCreditEntryType::Purchase], AiCreditEntry::orderBy('id')->pluck('type')->all());
+
+        // 残高のポップアップの残高の欄には、初めから今の残高の見込み（$20 ＋ 課金 $5）が入る。課金額の欄は空（D-181-03）
+        $html = $this->get(route('ai.credits.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/id="credit-balance-modal".*?name="amount" step="0.01" min="0" value="25.00"/s', $html);
+        $this->assertMatchesRegularExpression('/id="credit-purchase-modal".*?name="amount" step="0.01" min="0" value=""/s', $html);
 
         // 日時は日本時間として読み、今より後は断る
         $this->post(route('ai.credits.balance'), $this->selected(['amount' => 1, 'occurred_at' => now(config('blogos.display_timezone'))->addMinutes(5)->format('Y-m-d\TH:i')]))

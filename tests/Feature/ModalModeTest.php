@@ -40,7 +40,8 @@ class ModalModeTest extends TestCase
         $html = $this->get(route('scheduled-tasks.runs'))->assertOk()->getContent();
 
         $expected = [
-            'credit-balance-modal'      => 'create',
+            // 残高は「残高の見込み」パネルの編集のアイコンで開くため、編集のモード（D-181-02）
+            'credit-balance-modal'      => 'edit',
             'credit-purchase-modal'     => 'create',
             'blog-register-modal'       => 'create',
             'voice-settings-modal'      => 'edit',
