@@ -54,6 +54,8 @@ class DashboardLinks
             ['label' => 'ブログ', 'route' => 'blogs.index', 'blog' => false],
             // AI稼働状況（役ごとの画像・実行元・詳細仕様。D-169-01）
             ['label' => 'AI稼働状況', 'route' => 'ai.crew.index', 'blog' => false],
+            // PageSpeed Insights情報（D-78。サイト全体のまとめ・多い問題・記事ごとの最新の結果）。以前はメニューの「情報」の最後（D-179-03）
+            ['label' => 'PageSpeed Insights情報', 'route' => 'pagespeed.index', 'blog' => false],
             // 取り込んだWordPressのデータ（DB確認）の画面はなくした（D-154-01。BlogOS の DB の画面で見る）
             // サイト内検索は、API確認画面の一覧（WordPress情報のパネル「API」）から開く（D-115-01・D-176-01）
         ]],

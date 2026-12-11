@@ -66,12 +66,13 @@
         $checked = fn (string $name) => ($at = $voicePrices->checkedAt($name)) ? \App\Support\DisplayTime::format($at) : '-';
     @endphp
     <div style="overflow-x:auto;">
+    {{-- モデルの列は折り返さない（上の文章・画像のモデルの表と同じく、モデル名を1行で出す。BLOGOS_UI 3-5。D-179-02） --}}
     <table class="data">
-        <thead><tr><th>モデル</th><th>使い道</th><th>料金</th><th>公式のページと照合した日時</th></tr></thead>
+        <thead><tr><th class="cell-nowrap">モデル</th><th>使い道</th><th>料金</th><th>公式のページと照合した日時</th></tr></thead>
         <tbody>
             @foreach (\App\Services\Voice\VoicePrices::transcribeModels() as $name)
                 <tr>
-                    <td>{{ $name }}</td>
+                    <td class="cell-nowrap">{{ $name }}</td>
                     <td>聞き取り（話した声を文字にする）{{ $inUse($name === $voice['transcribe_model'], 'A') }}{{ $inUse($name === $voice['realtime']['transcription_model'], 'B・C の会話の文字') }}</td>
                     <td>1分 ${{ $voicePrices->transcribePerMinute($name) }}</td>
                     <td>{{ $checked($name) }}</td>
@@ -80,7 +81,7 @@
             @foreach (\App\Services\Voice\VoicePrices::ttsModels() as $name)
                 @php $tts = $voicePrices->tts($name); @endphp
                 <tr>
-                    <td>{{ $name }}</td>
+                    <td class="cell-nowrap">{{ $name }}</td>
                     <td>返事の声（文字を声にする）{{ $inUse($name === $voice['tts_model'], 'A') }}</td>
                     <td>
                         文字の入力 ${{ $tts['text_input'] }} / 音声の出力 ${{ $tts['audio_output'] }}（1Mトークンあたり）<br>
@@ -92,7 +93,7 @@
             @foreach (\App\Services\Voice\VoicePrices::realtimeModels() as $name)
                 @php $price = $voicePrices->realtime($name); @endphp
                 <tr>
-                    <td>{{ $name }}</td>
+                    <td class="cell-nowrap">{{ $name }}</td>
                     <td>リアルタイム会話（聞き取り・判断・返事の声）{{ $inUse($name === $voice['realtime']['models']['d'], 'B') }}{{ $inUse($name === $voice['realtime']['models']['e'], 'C') }}</td>
                     <td>
                         音声：入力 ${{ $price['audio_input'] }} / キャッシュ済みの入力 ${{ $price['audio_cached_input'] }} / 出力 ${{ $price['audio_output'] }}<br>

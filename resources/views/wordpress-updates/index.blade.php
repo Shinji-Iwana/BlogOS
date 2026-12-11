@@ -35,7 +35,12 @@
          表は、ほかのパネルと同じ見た目。最初は決まった並び（見出し「名前」に ↑。D-177-01） --}}
     <section class="panel" id="api">
     <h2>API</h2>
-    <p>対象のブログ：{{ $blog->display_name }}（{{ \App\Support\UrlLink::html($blog->home) }}）</p>
+    {{-- 対象のブログは、2列の表（項目名と値）で出す（D-179-01。以前は「対象のブログ：…」の文） --}}
+    <table class="data">
+        <tbody>
+            <tr><th>対象のブログ</th><td>{{ $blog->display_name }}（{{ \App\Support\UrlLink::html($blog->home) }}）</td></tr>
+        </tbody>
+    </table>
     @include('partials.list.sortable-table', [
         'list'    => $apiList,
         'columns' => [['heading' => '名前', 'key' => 'name'], ['heading' => 'パス', 'key' => 'path']],

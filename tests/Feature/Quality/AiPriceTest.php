@@ -232,6 +232,8 @@ class AiPriceTest extends TestCase
             ->assertDontSee('トップページに戻る')
             ->assertSee('文字の入力 $0.6 / 音声の出力 $16', false)
             ->assertSee('<h2>音声の操作のモデル <span class="tip"', false)
+            // 音声の操作のモデルの表のモデルの列は、折り返さない（D-179-02）
+            ->assertSeeInOrder(['<h2>音声の操作のモデル', '<th class="cell-nowrap">モデル</th>', '<td class="cell-nowrap">gpt-transcribe</td>'], false)
             ->getContent();
         $this->assertMatchesRegularExpression('/>WordPress情報<\/a><\/li>\s*<li><a href="' . preg_quote(route('ai.prices.index'), '/') . '"\s*>OpenAI API料金表情報<\/a>/', $html);
 

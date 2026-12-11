@@ -3056,6 +3056,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目178）：resources/views/server/index.blade.php・database.blade.php・partials/table-row.blade.php（新規）・partials/environment-row.blade.php（コメント）、app/Http/Controllers/ServerStatusController.php。
 * テスト：tests/Feature/ServerStatusTest.php・SortableTablesTest.php・EnvironmentCheckTest.php・ListPanelTest.php（閉じた欄の例外をなくした）、tests/TestCase.php（ページの引数）。
 
+### 項目179：WordPress情報の対象のブログ・音声の操作のモデルの列・PageSpeed Insights情報のメニュー（2026-12-11）
+
+**D-179-01 WordPress情報のパネル「API」の対象のブログは、2列の表で出す**
+* 利用者の指示（2026-12-11）。「対象のブログ：{ブログ名}（{URL}）」の文を、項目名「対象のブログ」と値「{ブログ名}（{URL}）」の2列の表にした（URL はリンク）。
+
+**D-179-02 OpenAI API料金表情報の「音声の操作のモデル」の表の「モデル」の列は折り返さない**
+* 利用者の指示（2026-12-11）。「文章・画像のモデルと Web 検索」の表と同じく、モデル名を1行で出す。見出しと値のセルに `.cell-nowrap` を付けた（BLOGOS_UI 3-5 の「短い決まった値の列で、折り返さないと決めたもの」）。
+
+**D-179-03 「PageSpeed Insights情報」は、メニューの「情報」から「管理」の「AI稼働状況」の下に移す**
+* 利用者の指示（2026-12-11）。D-71-06・D-78 の「情報」の最後の項目を、「管理」（App\Support\DashboardLinks）の「AI稼働状況」の下に移した。メニューの「情報」は、XServer情報・WordPress情報・OpenAI API料金表情報になる。
+* 「管理」の項目はトップページの入口（管理のパネル）と音声の「画面を開く」にも使うため、そこからも PageSpeed Insights情報を開けるようになった（以前は、どちらにもなかった）。ブログを選んでいなくても出す（以前のメニューと同じ。画面は「ブログが選択されていません」を出す）。
+* 実装（項目179）：resources/views/wordpress-updates/index.blade.php、resources/views/ai/prices/index.blade.php、app/Support/MenuItems.php・DashboardLinks.php。
+* テスト：tests/Feature/ThemeTest.php・Quality/AiPriceTest.php。
+
 
 
 | 事項 | 決める時期 |
