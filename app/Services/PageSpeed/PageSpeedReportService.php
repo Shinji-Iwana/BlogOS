@@ -6,7 +6,6 @@ use App\Models\Page;
 use App\Models\PageSpeedRun;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
@@ -147,17 +146,17 @@ class PageSpeedReportService
     }
 
     /**
-     * 記事ごとの最新の結果の一覧（並びの列の昇順。点数の低い記事から見るため）
+     * 記事ごとの最新の結果（パフォーマンスの低い順。点数の低い記事から見るため）。
+     * 画面では、見出しで並べ替えてページに分ける（App\Support\SortableList。D-177-01。以前の「並び：」のリンクと sort の引数はなくした）
+     *
+     * @return Collection<int, PageSpeedRun>
      */
-    public function articles(int $blogId, string $strategy, string $sort, int $perPage): LengthAwarePaginator
+    public function articles(int $blogId, string $strategy): Collection
     {
-        $sort = array_key_exists($sort, self::CATEGORIES) ? $sort : 'performance_score';
-
         return $this->latestArticleRuns($blogId, $strategy)
             ->with(['post:id,title_raw', 'page:id,title_raw'])
-            ->orderBy($sort)
+            ->orderBy('performance_score')
             ->orderBy('id')
-            ->paginate($perPage)
-            ->withQueryString();
+            ->get();
     }
 }

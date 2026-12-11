@@ -3029,6 +3029,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目176）：resources/views/wordpress-updates/index.blade.php、app/Http/Controllers/WordPressUpdateController.php、app/Http/Controllers/WordPressApi/ResourceController.php（home をなくした）、resources/views/wordpress-api/home.blade.php（削除）・show.blade.php、routes/web.php、app/Support/MenuItems.php・DashboardLinks.php（コメント）。
 * テスト：tests/Feature/ThemeTest.php・WordPressApiListTest.php・PagesSmokeTest.php・Quality/AiPriceTest.php。
 
+### 項目177：画面で集めた行の表を、共通の一覧パネルの見た目にする（2026-12-11）
+
+**D-177-01 WordPress情報・XServer情報・PageSpeed Insights情報のパネルの表を、共通の一覧パネルと同じ見た目にし、見出しで並べ替える**
+* 利用者の指示（2026-12-11）。対象：WordPress情報の「WordPress 本体」「プラグイン」「テーマ」「API」、XServer情報の「サーバー環境の点検」「バックアップ」「古い記録の削除」「ファイル」、PageSpeed Insights情報の「多い問題」「記事ごとの最新の結果」。
+* 「表示件数：○件（○の順）」の行をやめ、表の上に「全○件」、表は15行分の高さで、15行を超える分は表の中でスクロール（見出しは上に残る）、表の下に「全○件を表示」（ページが複数なら「全○件中 a〜b件を表示」）とページ送り（BLOGOS_UI 3-8 と同じ。1ページ50件）。
+* 見出しを押すと、昇順 → 降順 → 解除（BLOGOS_UI 3-9 と同じ）。最初の並びは、見出しに ↑・↓ を出す：本体・プラグイン・テーマは「名前」↑、バックアップは「作った日時」↓（新しい順）、多い問題は「記事の数」↓、記事ごとの最新の結果は「パフォーマンス」↑（低い順）。
+* 並べ替えの項目のない決まった順（サーバー環境の点検の対象、古い記録の削除の記録、ファイルのフォルダ、API の並び）は、最初の列（「対象」「記録」「フォルダ」「名前」）の見出しに ↑ を出し、その順を並べ替えの値にした（↓ はその逆）（Claude の判断。要確認）。
+* 中身が文章・いくつもの値のまとまりの列（お知らせ・すること・説明・バックアップのファイル）は、並べ替えない。
+* 行は、1つの DB のテーブルの一覧ではない（設定の値・集計・ファイルなど）ため、表示項目の設定（ListDefinition）は使わず、設定（歯車）と DB のアイコンは置かない（アクティビティログと同じ。D-166-03）。部品は App\Support\SortableList と partials/list/sortable-table（新規）。
+* PageSpeed Insights情報の「記事ごとの最新の結果」の「並び：パフォーマンス / ユーザー補助 / …」のリンク（URL の sort）は、見出しの並べ替えに置き換えてなくした。
+* XServer情報の DB の「テーブルごとの件数と容量」（閉じた欄の中）は、指示の対象外のため、今のまま（表示件数の行）。
+* 実装（項目177）：app/Support/SortableList.php・resources/views/partials/list/sortable-table.blade.php（新規）、resources/views/wordpress-updates/index.blade.php・partials（新規）、resources/views/server/index.blade.php・partials（新規）、resources/views/pagespeed/index.blade.php・partials（新規）、app/Http/Controllers/WordPressUpdateController.php・ServerStatusController.php・PageSpeedController.php、app/Services/PageSpeed/PageSpeedReportService.php（articles は全件を返す）。
+* テスト：tests/Unit/SortableListTest.php・tests/Feature/SortableTablesTest.php（新規）、PageSpeedTest.php・ThemeTest.php・WordPressApiListTest.php。
+
 
 
 | 事項 | 決める時期 |

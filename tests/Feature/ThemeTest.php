@@ -183,8 +183,8 @@ class ThemeTest extends TestCase
         $this->get(route('wordpress-updates.index'))->assertOk()->assertSee('<h1>WordPress情報 <span class="tip"', false)->assertSee('<h2>WordPress 本体</h2>', false)->assertSee('<h2>プラグイン</h2>', false)->assertSee('<h2>テーマ</h2>', false);
         // WordPress情報の一番下のパネル「API」：対象のブログと、API確認画面の名前（リンク）とパスの2列の表（D-176-01）
         $this->get(route('wordpress-updates.index'))->assertOk()
-            ->assertSeeInOrder(['<h2>テーマ</h2>', '<section class="panel" id="api">', '<h2>API</h2>', '<p>対象のブログ：Example Blog（', '<th>名前</th><th>パス</th>',
-                '<td><a href="' . route('wp-api.resources.index', 'root') . '">API Root</a></td>', '<td>/wp-json/</td>'], false);
+            ->assertSeeInOrder(['<h2>テーマ</h2>', '<section class="panel" id="api">', '<h2>API</h2>', '<p>対象のブログ：Example Blog（', '>名前<span class="list-sort-icon" aria-label="昇順">↑</span></a></th>', '>パス</a></th>',
+                '<td data-label="名前"><a href="' . route('wp-api.resources.index', 'root') . '">API Root</a></td>', '<td data-label="パス">/wp-json/</td>'], false);
 
         // トップページの「管理」には、WordPress情報・定期実行履歴の入口を出さない（メニューから開く。D-63-11）
         $routes = array_column(array_merge(...array_column(\App\Support\DashboardLinks::GROUPS, 'links')), 'route');

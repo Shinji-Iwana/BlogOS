@@ -54,7 +54,7 @@ class WordPressApiListTest extends TestCase
 
         // WordPress情報のパネル「API」の表の最後に、ほかと同じ書き方（名前のリンクと、パス）で出す（D-176-01）。トップの管理パネルには出さない
         $this->get(route('wordpress-updates.index'))->assertOk()
-            ->assertSeeInOrder(['タクソノミー', '<td><a href="' . route('wp-api.resources.index', 'search') . '">サイト内検索</a></td>', '<td>/wp-json/wp/v2/search</td>'], false);
+            ->assertSeeInOrder(['タクソノミー', '<td data-label="名前"><a href="' . route('wp-api.resources.index', 'search') . '">サイト内検索</a></td>', '<td data-label="パス">/wp-json/wp/v2/search</td>'], false);
         $this->get(route('home'))->assertOk()->assertDontSee(route('wp-api.resources.index', 'search'), false);
         $this->assertNotContains('サイト内検索', array_column(array_merge(...array_column(\App\Support\DashboardLinks::GROUPS, 'links')), 'label'));
 

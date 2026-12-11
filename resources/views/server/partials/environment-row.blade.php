@@ -1,0 +1,18 @@
+{{-- XServer情報の「サーバー環境の点検」の表の1行（partials/list/sortable-table から。$row は App\Models\EnvironmentCheck） --}}
+<td data-label="対象">{{ $row->label }}</td>
+<td data-label="今の版">{{ $row->current_version ?? '-' }}</td>
+<td data-label="同じ系列の最新">{{ $row->latest_version ?? '-' }}</td>
+<td data-label="サポートの終わり" style="white-space:nowrap;">{{ $row->support_until?->format('Y-m-d') ?? '-' }}</td>
+<td data-label="状態" style="white-space:nowrap;">
+    <span class="{{ ['security' => 'text-error', 'support' => 'text-warn', 'unknown' => 'text-warn', 'info' => 'text-muted'][$row->level] ?? '' }}">{{ $row->levelLabel() }}</span>
+</td>
+<td data-label="すること・説明" style="max-width:420px;">
+    {!! nl2br(e($row->message ?? '')) !!}
+    @if (! empty($row->details['advisories']))
+        <ul>
+            @foreach ($row->details['advisories'] as $advisory)
+                <li>{{ $advisory['package'] }}（{{ $advisory['severity'] ?? '不明' }}）：{{ $advisory['title'] }}@if ($advisory['cve']) {{ $advisory['cve'] }}@endif</li>
+            @endforeach
+        </ul>
+    @endif
+</td>

@@ -232,7 +232,16 @@ class PageSpeedTest extends TestCase
             ->assertSeeInOrder(['画像要素に [alt] 属性が指定されていません', 'ユーザー補助 / SEO', '2件'])
             // 記事ごとの最新の結果は、点数の低い順
             ->assertSeeInOrder(['記事2', '記事1'])
-            ->assertSee(route('articles.show', ['type' => 'posts', 'id' => $first->id]));
+            ->assertSee(route('articles.show', ['type' => 'posts', 'id' => $first->id]))
+            // 多い問題・記事ごとの最新の結果は、共通の一覧パネルと同じ見た目。最初の並びは見出しに ↑ ↓（D-177-01）。以前の「並び：」のリンクはなくした
+            ->assertDontSee('表示件数：')
+            ->assertDontSee('並び：')
+            ->assertSeeInOrder(['<h2>多い問題', '<p class="list-count">全1件</p>', '>記事の数<span class="list-sort-icon" aria-label="降順">↓</span>', '全1件を表示',
+                '<h2>記事ごとの最新の結果', '<p class="list-count">全2件</p>', '>パフォーマンス<span class="list-sort-icon" aria-label="昇順">↑</span>', '記事2', '記事1', '全2件を表示'], false);
+
+        // パフォーマンスの降順（高い順）に並べ替える
+        $this->get(route('pagespeed.index', ['articles_sort' => 'performance', 'articles_dir' => 'desc']))->assertOk()
+            ->assertSeeInOrder(['>パフォーマンス<span class="list-sort-icon" aria-label="降順">↓</span>', '記事1', '記事2'], false);
 
         // デスクトップに切り替える
         $this->get(route('pagespeed.index', ['strategy' => 'desktop']))->assertOk()

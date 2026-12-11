@@ -7,7 +7,7 @@ use App\Repositories\ArticleRepository;
 use App\Repositories\BlogRepository;
 use App\Services\PageSpeed\PageSpeedReportService;
 use App\Services\PageSpeed\PageSpeedService;
-use App\Support\ListPage;
+use App\Support\SortableList;
 use App\Support\ListSettings\Definitions\PageSpeedRunList;
 use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
@@ -24,17 +24,34 @@ class PageSpeedController extends Controller
     {
         $blog = $blogRepository->findSelected();
         $strategy = array_key_exists((string) $request->query('strategy'), PageSpeedRun::STRATEGIES) ? (string) $request->query('strategy') : 'mobile';
-        $sort = array_key_exists((string) $request->query('sort'), PageSpeedReportService::CATEGORIES) ? (string) $request->query('sort') : 'performance_score';
+        // 多い問題・記事ごとの最新の結果の表（共通の一覧パネルと同じ見た目。見出しで並べ替え。D-177-01）。
+        // 多い問題は記事の数の多い順（↓）、記事ごとの最新の結果はパフォーマンスの低い順（↑。以前の「並び：」のリンクと sort の引数はなくした）
+        $failures = new SortableList($blog ? $report->frequentFailures($blog->id, $strategy) : [], 'failures', [
+            'title'      => 'title',
+            'categories' => fn ($failure) => implode(' / ', array_map(fn ($key) => PageSpeedReportService::AUDIT_CATEGORIES[$key] ?? $key, $failure['categories'])),
+            'count'      => 'count',
+        ], ['count', 'desc']);
+        $articles = new SortableList($blog ? $report->articles($blog->id, $strategy) : [], 'articles', [
+            'target'      => fn ($run) => $run->targetLabel(),
+            'performance' => 'performance_score',
+            'accessibility' => 'accessibility_score',
+            'best'        => 'best_practices_score',
+            'seo'         => 'seo_score',
+            'lcp'         => 'lcp_ms',
+            'cls'         => fn ($run) => $run->cls !== null ? (float) $run->cls : null,
+            'tbt'         => 'tbt_ms',
+            'field'       => fn ($run) => $run->field_category ? (PageSpeedRun::FIELD_CATEGORIES[$run->field_category] ?? $run->field_category) : null,
+            'at'          => 'started_at',
+        ], ['performance', 'asc']);
 
         return view('pagespeed.index', [
             'blog'       => $blog,
             'strategy'   => $strategy,
-            'sort'       => $sort,
             'configured' => $service->isConfigured(),
             'home'       => $blog ? $report->latestForHome($blog->id, $strategy) : null,
             'summary'    => $blog ? $report->summary($blog->id, $strategy) : null,
-            'failures'   => $blog ? $report->frequentFailures($blog->id, $strategy) : [],
-            'articles'   => $blog ? $report->articles($blog->id, $strategy, $sort, ListPage::PER_PAGE) : null,
+            'failures'   => $failures,
+            'articles'   => $articles,
             'latest'     => $blog ? PageSpeedRun::where('blog_id', $blog->id)->latest('started_at')->latest('id')->first() : null,
         ]);
     }

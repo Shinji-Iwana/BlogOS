@@ -37,7 +37,6 @@
         <section class="panel">
         <h2>表示条件</h2>
         <form method="GET" action="{{ route('pagespeed.index') }}">
-            <input type="hidden" name="sort" value="{{ $sort }}">
             <table class="form-grid">
                 <tbody>
                     <tr>
@@ -113,80 +112,25 @@
 
         {{-- 多い問題 --}}
         <section class="panel">
-        <h2>多い問題（{{ $strategyLabel }}）@include('partials.tip', ['tip' => "記事ごとの最新の結果で、合格しなかった記事の数の多い順です（上位20件）。\n多くの記事に出る問題は、記事ごとではなく、テーマ・プラグイン・サーバーの設定で直せることが多いです。"])</h2>
-        @if ($failures === [])
-            <p>ありません。</p>
-        @else
-            @php $failurePage = \App\Support\ListPage::of($failures, 'failure_page')->fragment('failures'); @endphp
-            <a id="failures"></a>
-            @include('partials.history-count', ['paginator' => $failurePage, 'order' => '記事の数の多い順'])
-            <div style="overflow-x:auto;">
-                <table class="data">
-                    <thead><tr><th>項目</th><th>区分</th><th>記事の数</th></tr></thead>
-                    <tbody>
-                        @foreach ($failurePage as $failure)
-                            <tr>
-                                <td>{{ $failure['title'] }}</td>
-                                <td style="white-space:nowrap;">{{ implode(' / ', array_map(fn ($key) => $report::AUDIT_CATEGORIES[$key] ?? $key, $failure['categories'])) }}</td>
-                                <td>{{ number_format($failure['count']) }}件</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            {{ $failurePage->links() }}
-        @endif
+        <h2>多い問題（{{ $strategyLabel }}）@include('partials.tip', ['tip' => "記事ごとの最新の結果で、合格しなかった記事の数の多い問題の上位20件です（最初は、記事の数の多い順。見出しを押すと並べ替えます）。\n多くの記事に出る問題は、記事ごとではなく、テーマ・プラグイン・サーバーの設定で直せることが多いです。"])</h2>
+        {{-- 表は、共通の一覧パネルと同じ見た目。見出しで並べ替え、最初は記事の数の多い順（D-177-01） --}}
+        @include('partials.list.sortable-table', [
+            'list'    => $failures,
+            'columns' => [['heading' => '項目', 'key' => 'title'], ['heading' => '区分', 'key' => 'categories'], ['heading' => '記事の数', 'key' => 'count']],
+            'row'     => 'pagespeed.partials.failure-row',
+        ])
         </section>
 
-        {{-- 記事ごとの最新の結果（点数の低い順） --}}
+        {{-- 記事ごとの最新の結果。表は、共通の一覧パネルと同じ見た目。見出しで並べ替え、最初はパフォーマンスの低い順（D-177-01。以前の「並び：」のリンクはなくした） --}}
         <section class="panel">
         <h2>記事ごとの最新の結果（{{ $strategyLabel }}）</h2>
-        @include('partials.history-count', ['paginator' => $articles, 'order' => $report::CATEGORIES[$sort] . 'の低い順'])
-        <p>
-            並び：
-            @foreach ($report::CATEGORIES as $column => $label)
-                @if ($column === $sort)
-                    <strong>{{ $label }}</strong>
-                @else
-                    <a href="{{ route('pagespeed.index', ['strategy' => $strategy, 'sort' => $column]) }}">{{ $label }}</a>
-                @endif
-                @if (! $loop->last) / @endif
-            @endforeach
-        </p>
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead>
-                    <tr><th>記事</th><th>パフォーマンス</th><th>ユーザー補助</th><th>おすすめの方法</th><th>SEO</th><th>LCP</th><th>CLS</th><th>TBT</th><th>実際の利用者</th><th>測定日時</th></tr>
-                </thead>
-                <tbody>
-                    @forelse ($articles as $run)
-                        <tr>
-                            <td>
-                                @if ($run->post_id)
-                                    <a href="{{ route('articles.show', ['type' => 'posts', 'id' => $run->post_id]) }}">{{ $run->targetLabel() }}</a>
-                                @elseif ($run->page_id)
-                                    <a href="{{ route('articles.show', ['type' => 'pages', 'id' => $run->page_id]) }}">{{ $run->targetLabel() }}</a>
-                                @else
-                                    {{ $run->targetLabel() }}
-                                @endif
-                            </td>
-                            <td>{{ $run->performance_score }}</td>
-                            <td>{{ $run->accessibility_score }}</td>
-                            <td>{{ $run->best_practices_score }}</td>
-                            <td>{{ $run->seo_score }}</td>
-                            <td style="white-space:nowrap;">{{ $run->lcp_ms !== null ? number_format($run->lcp_ms / 1000, 1) . '秒' : '' }}</td>
-                            <td>{{ $run->cls !== null ? number_format($run->cls, 3) : '' }}</td>
-                            <td style="white-space:nowrap;">{{ $run->tbt_ms !== null ? number_format($run->tbt_ms) . 'ms' : '' }}</td>
-                            <td style="white-space:nowrap;">{{ $run->field_category ? (\App\Models\PageSpeedRun::FIELD_CATEGORIES[$run->field_category] ?? $run->field_category) : '' }}</td>
-                            <td style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($run->started_at, 'Y-m-d H:i') }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="10">まだ測っていません。</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        {{ $articles->links() }}
+        @include('partials.list.sortable-table', [
+            'list'    => $articles,
+            'columns' => [['heading' => '記事', 'key' => 'target'], ['heading' => 'パフォーマンス', 'key' => 'performance'], ['heading' => 'ユーザー補助', 'key' => 'accessibility'], ['heading' => 'おすすめの方法', 'key' => 'best'], ['heading' => 'SEO', 'key' => 'seo'],
+                ['heading' => 'LCP', 'key' => 'lcp'], ['heading' => 'CLS', 'key' => 'cls'], ['heading' => 'TBT', 'key' => 'tbt'], ['heading' => '実際の利用者', 'key' => 'field'], ['heading' => '測定日時', 'key' => 'at']],
+            'row'     => 'pagespeed.partials.article-row',
+            'empty'   => 'まだ測っていません。',
+        ])
         </section>
 
     @endif
