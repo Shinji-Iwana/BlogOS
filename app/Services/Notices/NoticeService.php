@@ -195,7 +195,7 @@ class NoticeService
         if ($backup['failed'] !== null || $backup['stale'] !== null || $backup['never'] || $backup['not_downloaded'] !== []) {
             $message = 'バックアップ：'
                 . ($backup['failed'] !== null ? 'バックアップの作成に失敗しました（' . $backup['failed'] . '）。' : '')
-                . ($backup['never'] && $backup['failed'] === null ? 'まだバックアップを作っていません（メニューの「設定 → 即時実行 → バックアップの作成」で作れます）。' : '')
+                . ($backup['never'] && $backup['failed'] === null ? 'まだバックアップを作っていません（メニューの「設定 → 定期実行」の「バックアップの作成」の「即時実行」で作れます）。' : '')
                 // 日数は毎日変わるため、文には基準の日数を出す（内容の印を変えず、毎日新しいお知らせにしない）
                 . ($backup['stale'] !== null ? '最後に作れてから' . config('blogos.backup.stale_days') . '日以上たっています（定期実行が止まっていないか、確認してください）。' : '')
                 . ($backup['not_downloaded'] !== [] ? '最新のバックアップを、作ってから' . config('blogos.backup.download_days') . '日たってもダウンロードしていません（' . implode('、', $backup['not_downloaded']) . '）。' : '');

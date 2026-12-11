@@ -110,7 +110,7 @@ class SyncScreensTest extends TestCase
             ->get(route('home'))
             ->assertOk()
             ->assertSee('手動同期')
-            // 「今すぐ同期」のボタンは置かない（メニューの「設定 → 即時実行」から。D-168-02）
+            // 「今すぐ同期」のボタンは置かない（メニューの「設定 → 定期実行」の「即時実行」から。D-168-02）
             ->assertDontSee('今すぐ同期')
             ->assertSee('WordPressとの同期');
     }

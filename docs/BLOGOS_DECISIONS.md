@@ -3070,6 +3070,25 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目179）：resources/views/wordpress-updates/index.blade.php、resources/views/ai/prices/index.blade.php、app/Support/MenuItems.php・DashboardLinks.php。
 * テスト：tests/Feature/ThemeTest.php・Quality/AiPriceTest.php。
 
+### 項目180：定期実行の一覧・詳細の画面と、即時実行の確認のポップアップ（2026-12-12）
+
+**D-180-01 画面「定期実行」（一覧）と詳細の画面を作り、メニューの「設定 → 定期実行」は一覧を開く**
+* 利用者の指示（2026-12-11。確認画面 mock-schedule-screens で決めた）。D-63-10 でなくした画面「定期実行」を、一覧と詳細の2画面で戻した。メニューの「設定 → 定期実行」の下の階層（定期実行ごとの設定のポップアップ。D-63）はなくし、押すと一覧（/scheduled-tasks）を開く。
+* 一覧：13個の定期実行を、共通の一覧の表（partials/list/sortable-table。全○件・15行でスクロール・見出しで並べ替え・ページ送り。D-177-01）で出す。列は 定期実行（詳細へのリンク）・有効・いつ・次回実行・前回実行・即時実行。最初は以前のメニューと同じ順（ScheduledTasks::MENU。見出し「定期実行」に ↑）。無効の行は、「即時実行」の列のほかを薄くする。一覧には編集のアイコンを出さない。画面の名前は「定期実行」（「一覧」を付けない。利用者の指定）。
+* 詳細（/scheduled-tasks/{key}。名前は「定期実行：{名前}」。上のリンクは「定期実行 / 定期実行履歴」）：「詳細」パネルに、定期実行・内容・有効・いつ・次回実行・前回実行・数える件数・即時実行の2列の表を、パネルの幅いっぱいで出す。題名の行の右端の編集のアイコンで、今の設定のポップアップ（scheduled-tasks/modal・記事の再評価は ai/settings/reevaluation-modal）を開く。
+* 有効：教材情報の同期・記事の再評価は選択中のブログの設定で、ブログの名前を添える。古い記録の削除は「（止められません）」を添える。無効のものの次回実行は「無効」。
+
+**D-180-02 即時実行は、一覧・詳細の「即時実行」ボタンから、BlogOS の確認のポップアップを出してから送る。メニューの「設定 → 即時実行」はなくす**
+* 利用者の指示（2026-12-11）。D-63-09 のメニューの「即時実行」（ブラウザの確認（window.confirm）を出してから送る）をなくし、メニューの、押すと処理を送る項目（MenuItems の post・confirm、layouts/header の data-menu-post）もなくした。
+* 一覧の表の右端と、詳細の「詳細」パネルの表の下の右端に「即時実行」ボタンを置く。料金がかかるため今すぐ実行できないもの（教材情報の同期・記事の再評価）は、一覧では「-」、詳細ではボタンを出さない（表の「即時実行」は「できない（料金がかかるため。定期実行だけで動きます）」）。
+* 確認のポップアップ（scheduled-tasks/run-modal）：題名「即時実行」、「今すぐ実行しますか？」、定期実行・内容の2列の表、「Queue に登録して、順番に実行します（画面を閉じても動きます）。」、送るボタン「即時実行」（BlogOS のアイコン。BLOGOS_UI 4-4）とキャンセル。送り先は今までと同じ scheduled-tasks.run（開いていた画面に戻る）。
+* 「設定 → 即時実行」を案内していた説明（?）や文は、「メニューの「設定 → 定期実行」の「○○」の「即時実行」」などに書き換えた。
+
+**D-180-03 即時実行の確認のポップアップは、題名の左にアイコンを付けない**
+* 利用者の指示（2026-12-11）。BLOGOS_UI 4-2 のモードのアイコン（情報：i）と種類のアイコン（定期実行：カレンダーと時計）を付けない。ポップアップに data-modal-mode を付けない（モードのないポップアップは、アイコンを出さない）。BLOGOS_UI 4-2 の例外として書いた。
+* 実装（項目180）：app/Http/Controllers/ScheduledTaskController.php（index・show）、routes/web.php、app/Support/ScheduledTasks.php（runModalId。runNowKeys はなくした）・MenuItems.php、resources/views/scheduled-tasks/index・show・run-modal・partials/*、resources/views/layouts/header.blade.php、public/css/blogos.css。
+* テスト：tests/Feature/ScheduledTaskTest.php・ThemeTest.php。
+
 
 
 | 事項 | 決める時期 |

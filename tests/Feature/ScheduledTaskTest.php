@@ -10,6 +10,7 @@ use App\Models\ScheduledTaskRun;
 use App\Models\User;
 use App\Services\Schedule\ScheduledTaskService;
 use App\Services\Sync\SyncService;
+use App\Support\ScheduledTasks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -51,8 +52,9 @@ class ScheduledTaskTest extends TestCase
         // 毎月（バックアップの作成。毎月1日 5:10。D-89）
         $this->assertSame('10 5 1 * *', $events['backup:create']);
 
-        // 画面「定期実行」はなくした（設定はメニューの「設定 → 定期実行」、今すぐ実行は「設定 → 即時実行」。D-63-10）
-        $this->get('/scheduled-tasks')->assertNotFound();
+        // 画面「定期実行」（一覧）を、メニューの「設定 → 定期実行」から開く（D-180-01。以前はなくしていた。D-63-10）
+        $this->assertSame(url('/scheduled-tasks'), route('scheduled-tasks.index'));
+        $this->get(route('scheduled-tasks.index'))->assertOk()->assertDontSee('順番の注意');
         $this->get(route('home'))->assertOk()->assertDontSee('順番の注意');
 
         // 同期を 4:10 にし、WordPress の更新の確認を無効にする
@@ -162,8 +164,8 @@ class ScheduledTaskTest extends TestCase
     }
     public function test_sync_schedule_can_be_changed_from_menu_popup(): void
     {
-        // メニューの「設定 → 定期実行 → WordPressとの同期」で、ポップアップを開く。今すぐ実行のボタンはない（D-63）
-        $html = $this->get(route('home'))->assertOk()
+        // 画面「定期実行」の「WordPressとの同期」の詳細の、「詳細」パネルの編集のアイコンで、ポップアップを開く。今すぐ実行のボタンはない（D-63・D-180-01）
+        $html = $this->get(route('scheduled-tasks.show', ['key' => 'blogs:sync']))->assertOk()
             ->assertSee('data-modal-open="scheduled-blogs-sync-modal"', false)
             ->assertSee('id="scheduled-blogs-sync-modal"', false)
             ->getContent();
@@ -183,16 +185,17 @@ class ScheduledTaskTest extends TestCase
     }
     public function test_menu_has_popups_for_scheduled_tasks(): void
     {
-        // メニューの「設定 → 定期実行」に6つ（D-63）。料金がかかる2つと、提携先のリンクの確認は、まだ出さない
+        // 定期実行ごとの設定のポップアップ（D-63）。どの画面にも置き、各定期実行の詳細の画面の編集のアイコンで開く（D-180-01）。
+        // メニューの「設定 → 定期実行」の下の階層はなくした（押すと一覧の画面を開く）
         $html = $this->get(route('home'))->assertOk()->getContent();
-        foreach (['blogs-sync' => 'WordPressとの同期', 'model-prune' => '古い記録の削除', 'ai-check-prices' => 'OpenAI API料金表との同期',
-            'wordpress-check-updates' => 'WordPressの更新確認', 'google-fetch' => 'Googleとの同期', 'google-inspect-index' => 'Googleのインデックス確認'] as $id => $label) {
-            $this->assertStringContainsString("data-modal-open=\"scheduled-{$id}-modal\" >{$label}</a>", $html);
-            $this->assertStringContainsString("id=\"scheduled-{$id}-modal\"", $html);
+        foreach (ScheduledTasks::MENU as $key) {
+            $id = ScheduledTasks::modalId($key);
+            $this->assertStringContainsString("id=\"{$id}\"", $html);
+            $this->assertStringNotContainsString("data-modal-open=\"{$id}\"", $html, $key);
+            $this->get(route('scheduled-tasks.show', ['key' => $key]))->assertOk()->assertSee("data-modal-open=\"{$id}\"", false);
         }
-        // 記事の再評価は、専用のポップアップ（D-64）。アフィリエイト提携先との同期・教材情報の同期の下（D-63-25）
-        $this->assertMatchesRegularExpression('/data-modal-open="scheduled-affiliate-check-links-modal" >アフィリエイト提携先との同期<\/a>.*?>教材情報の同期<\/a>'
-            . '.*?data-modal-open="scheduled-ai-auto-reevaluate-modal" >記事の再評価<\/a>/s', $html);
+        // 記事の再評価は、専用のポップアップ（D-64）
+        $this->assertMatchesRegularExpression('/id="scheduled-ai-auto-reevaluate-modal".*?<span class="modal-title-text">記事の再評価<\/span>/s', $html);
         // 題名に「（定期実行）」を付けず、モードのアイコンの右に定期実行のアイコンを出す（D-103-01）
         $this->assertStringNotContainsString('（定期実行）</span>', $html);
         $this->assertMatchesRegularExpression('/id="scheduled-affiliate-check-links-modal".*?<span class="modal-kind-icon" title="定期実行" aria-hidden="true">.*?<span class="modal-title-text">アフィリエイト提携先との同期<\/span>/s', $html);
@@ -212,9 +215,9 @@ class ScheduledTaskTest extends TestCase
     {
         $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
 
-        // メニューの「定期実行」の「アフィリエイト提携先との同期」の下に「教材情報の同期」（教材の定期チェック）。有効は、選択中のブログの設定（D-63-03・D-63-25）
+        // 画面「定期実行」の一覧の「アフィリエイト提携先との同期」の下に「教材情報の同期」（教材の定期チェック）。有効は、選択中のブログの設定（D-63-03・D-63-25・D-180-01）
+        $this->assertMatchesRegularExpression('/>OpenAI API料金表との同期<\/a>.*?>アフィリエイト提携先との同期<\/a>.*?>教材情報の同期<\/a>/s', $this->get(route('scheduled-tasks.index'))->assertOk()->getContent());
         $html = $this->get(route('home'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/>OpenAI API料金表との同期<\/a>.*?>アフィリエイト提携先との同期<\/a>.*?>教材情報の同期<\/a>/s', $html);
         preg_match('/id="scheduled-materials-check-modal".*?<\/form>/s', $html, $modal);
         $this->assertStringContainsString(route('scheduled-tasks.update-blog', ['key' => 'materials:check']), $modal[0]);
         $this->assertStringContainsString('name="enabled" value="1" > 有効（Example Blog）', $modal[0]);
@@ -310,33 +313,80 @@ class ScheduledTaskTest extends TestCase
         $this->assertStringContainsString("form.querySelectorAll('[data-enabled-by]').forEach((area) => switchableFields(area).forEach((field) => { field.disabled = false; }));", $html);
     }
 
-    public function test_run_now_menu_runs_the_same_as_the_screen_button(): void
+    public function test_list_and_detail_screens_run_now_with_confirm_popup(): void
     {
         Queue::fake();
+        $all = ['WordPressとの同期', 'WordPressの更新確認', 'Googleとの同期', 'Googleのインデックス確認', 'PageSpeed Insightsとの同期', 'OpenAI API料金表との同期', 'アフィリエイト提携先との同期', '教材情報の同期', '記事の再評価', '古い記録の削除', 'DBの使用量の計算', 'サーバー環境の点検', 'バックアップの作成'];
 
-        // メニューの「設定 → 即時実行 → WordPressの更新確認」：確認してから、今すぐ実行と同じ処理を送る（D-63-09）
-        $html = $this->get(route('home'))->assertOk()->getContent();
+        // メニューの「設定 → 定期実行」は、画面「定期実行」（一覧）を開く。下の階層と「即時実行」のメニューはなくした（D-180-01・D-180-02）
+        $home = $this->get(route('home'))->assertOk()->getContent();
+        $this->assertStringContainsString('<li><a href="' . route('scheduled-tasks.index') . '" >定期実行</a></li>', $home);
+        $this->assertStringNotContainsString('>即時実行</summary>', $home);
+        $this->assertStringNotContainsString('>定期実行</summary>', $home);
+        $this->assertStringNotContainsString('data-menu-post', $home);
+        $this->assertStringNotContainsString('window.confirm', $home);
+
+        // 一覧：13個を、メニューの以前の順（ScheduledTasks::MENU）で、共通の一覧の表に出す（全○件・見出しで並べ替え。D-177-01）
+        $html = $this->get(route('scheduled-tasks.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('<h1>定期実行 ', $html);
+        $this->assertStringContainsString('全13件', $html);
+        preg_match_all('/<td data-label="定期実行" class="[^"]*"><a href="[^"]+">([^<]+)<\/a><\/td>/', $html, $labels);
+        $this->assertSame($all, $labels[1]);
+        $this->assertStringContainsString('<a href="' . route('scheduled-tasks.show', ['key' => 'blogs:sync']) . '">WordPressとの同期</a>', $html);
+        $this->assertMatchesRegularExpression('/<th class="list-sortable"><a [^>]*>定期実行<span class="list-sort-icon" aria-label="昇順">↑<\/span><\/a><\/th>/', $html);
+        foreach (['有効', 'いつ', '次回実行', '前回実行', '即時実行'] as $heading) {
+            $this->assertMatchesRegularExpression('/<th( class="list-sortable"><a [^>]*)?>' . $heading . '</', $html, $heading);
+        }
+        // 右端の「即時実行」：今すぐ実行できるもの（11個）は、確認のポップアップを開くボタン。料金がかかる2つは「-」
+        $this->assertSame(11, substr_count($html, '-run-modal">即時実行</button>'));
+        $this->assertSame(11, substr_count($html, 'class="blog-switch-modal site-modal schedule-run-modal"'));
+        $this->assertMatchesRegularExpression('/>記事の再評価<\/a><\/td>.*?<td data-label="即時実行" class="cell-nowrap">\s*-\s*<\/td>/s', $html);
+        $this->assertStringContainsString('<button type="button" class="btn-secondary" data-modal-open="scheduled-wordpress-check-updates-run-modal">即時実行</button>', $html);
+        $this->assertStringNotContainsString('id="scheduled-ai-auto-reevaluate-run-modal"', $html);
+        // 一覧には編集のアイコンを出さない
+        $this->assertStringNotContainsString('panel-icon-edit', $html);
+
+        // 確認のポップアップ：ほかのポップアップと同じ形。題名の左にアイコンは付けない（モードを付けない。D-180-03）。
+        // 「今すぐ実行しますか？」と、定期実行・内容の2列の表。送るボタンは BlogOS のアイコン
+        preg_match('/<div\s+id="scheduled-wordpress-check-updates-run-modal"\s+class="blog-switch-modal site-modal schedule-run-modal"\s*>.*?<\/form>/s', $html, $modal);
+        $this->assertNotEmpty($modal);
+        $this->assertStringNotContainsString('data-modal-mode', $modal[0]);
+        $this->assertStringNotContainsString('modal-kind-icon', $modal[0]);
+        $this->assertStringContainsString('<span class="modal-title-text">即時実行</span>', $modal[0]);
+        $this->assertStringContainsString('<p>今すぐ実行しますか？</p>', $modal[0]);
+        $this->assertStringContainsString('<tr><th>定期実行</th><td>WordPressの更新確認</td></tr>', $modal[0]);
+        $this->assertStringContainsString('<tr><th>内容</th><td>' . e(ScheduledTasks::get('wordpress:check-updates')['description']) . '</td></tr>', $modal[0]);
+        $this->assertStringNotContainsString('次回実行', $modal[0]);
+        $this->assertStringNotContainsString('定期実行履歴', $modal[0]);
         $url = route('scheduled-tasks.run', ['key' => 'wordpress:check-updates']);
-        $this->assertMatchesRegularExpression('/>即時実行<\/summary>.*?data-menu-post="' . preg_quote($url, '/') . '" data-menu-confirm="「WordPressの更新確認」を今すぐ実行しますか？">WordPressの更新確認<\/a>.*?>定期実行<\/summary>/s', $html);
+        $this->assertStringContainsString('action="' . $url . '"', $modal[0]);
+        $this->assertMatchesRegularExpression('/<button type="submit"><span class="button-icon" data-button-icon="blogos"[^>]*>.*?<\/span>即時実行<\/button>/s', $modal[0]);
 
-        // 今すぐ実行のある定期実行を全て、メニューの「定期実行」と同じ順に出す（料金がかかる2つは出さない）
-        preg_match('/>即時実行<\/summary>(.*?)<\/ul>/s', $html, $runNow);
-        preg_match_all('/data-menu-confirm="[^"]*">([^<]+)<\/a>/', $runNow[1], $labels);
-        $this->assertSame(['WordPressとの同期', 'WordPressの更新確認', 'Googleとの同期', 'Googleのインデックス確認', 'PageSpeed Insightsとの同期', 'OpenAI API料金表との同期', 'アフィリエイト提携先との同期', '古い記録の削除', 'DBの使用量の計算', 'サーバー環境の点検', 'バックアップの作成'], $labels[1]);
+        // 詳細：「詳細」パネルに2列の表（パネルの幅いっぱい）。編集のアイコンで設定のポップアップ、表の下の右端に「即時実行」
+        $detail = $this->get(route('scheduled-tasks.show', ['key' => 'wordpress:check-updates']))->assertOk()->getContent();
+        $this->assertStringContainsString('<h1>定期実行：WordPressの更新確認</h1>', $detail);
+        $this->assertStringContainsString('<a href="' . route('scheduled-tasks.index') . '">定期実行</a> / <a href="' . route('scheduled-tasks.runs') . '">定期実行履歴</a>', $detail);
+        $this->assertStringContainsString('<table class="data detail-table" style="width:100%;">', $detail);
+        preg_match_all('/<tr><th>([^<]+)<\/th><td>/', explode('class="blog-switch-modal', explode('<section class="panel">', $detail, 2)[1], 2)[0], $rows);
+        $this->assertSame(['定期実行', '内容', '有効', 'いつ', '次回実行', '前回実行', '数える件数', '即時実行'], $rows[1]);
+        $this->assertStringContainsString('data-modal-open="scheduled-wordpress-check-updates-modal"', $detail);
+        $this->assertMatchesRegularExpression('/<div class="panel-actions">\s*<button type="button" class="btn-secondary" data-modal-open="scheduled-wordpress-check-updates-run-modal">即時実行<\/button>/', $detail);
+        $this->assertStringContainsString('id="scheduled-wordpress-check-updates-run-modal"', $detail);
 
-        // メニューの「定期実行」の順（D-63-25）
-        preg_match('/>定期実行<\/summary>(.*?)<\/ul>/s', $html, $schedule);
-        preg_match_all('/data-modal-open="scheduled-[^"]*" >([^<]+)<\/a>/', $schedule[1], $labels);
-        $this->assertSame(['WordPressとの同期', 'WordPressの更新確認', 'Googleとの同期', 'Googleのインデックス確認', 'PageSpeed Insightsとの同期', 'OpenAI API料金表との同期', 'アフィリエイト提携先との同期', '教材情報の同期', '記事の再評価', '古い記録の削除', 'DBの使用量の計算', 'サーバー環境の点検', 'バックアップの作成'], $labels[1]);
+        // 料金がかかるものの詳細：「即時実行」のボタンとポップアップはない
+        $paid = $this->get(route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate']))->assertOk()->getContent();
+        $this->assertStringContainsString('<tr><th>即時実行</th><td>できない（料金がかかるため。定期実行だけで動きます）</td></tr>', $paid);
+        $this->assertStringNotContainsString('-run-modal', $paid);
+        $this->get(route('scheduled-tasks.show', ['key' => 'unknown:task']))->assertNotFound();
 
-        // 開いていた画面に戻り、Queue に登録する
-        $this->from(route('drafts.index'))->post($url)->assertRedirect(route('drafts.index'))
+        // 送ると、開いていた画面に戻り、Queue に登録する
+        $this->from(route('scheduled-tasks.index'))->post($url)->assertRedirect(route('scheduled-tasks.index'))
             ->assertSessionHas('status', fn ($status) => str_contains($status, '「WordPressの更新確認」を Queue に登録しました'));
         Queue::assertPushed(RunScheduledTaskJob::class, fn ($job) => $job->taskKey === 'wordpress:check-updates');
 
-        // 実行中なら、トップページに理由を出す
+        // 実行中なら、開いていた画面に理由を出す
         ScheduledTaskRun::create(['task_key' => 'wordpress:check-updates', 'trigger' => 'manual', 'status' => 'running', 'started_at' => now()]);
-        $this->from(route('home'))->post($url)->assertRedirect(route('home'));
-        $this->get(route('home'))->assertSee('は実行中です。終わってから実行してください。');
+        $this->from(route('scheduled-tasks.show', ['key' => 'wordpress:check-updates']))->post($url)->assertRedirect(route('scheduled-tasks.show', ['key' => 'wordpress:check-updates']));
+        $this->get(route('scheduled-tasks.show', ['key' => 'wordpress:check-updates']))->assertSee('は実行中です。終わってから実行してください。');
     }
 }

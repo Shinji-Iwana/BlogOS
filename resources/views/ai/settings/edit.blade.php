@@ -1,6 +1,6 @@
 {{--
     AIの設定：API実行の料金表の値下がり（確認待ち。全ブログ共通。D-31-03。料金表は画面「OpenAI API料金表情報」。D-63-28）と、自動の再評価の今日の対象（D-25）
-    条件による自動の再評価の設定は、メニューの「設定 → 定期実行 → 記事の再評価」のポップアップ（ai/settings/reevaluation-modal。D-64）
+    条件による自動の再評価の設定は、画面「定期実行」の「記事の再評価」の詳細の編集のアイコンで開くポップアップ（D-180-01）（ai/settings/reevaluation-modal。D-64）
 --}}
 
 @extends('layouts.app')
@@ -19,7 +19,7 @@
     @include('partials.ai-credit-notice')
 
     <p class="text-muted">
-        条件による自動の再評価の設定（有効・モデル・診断の後の編集案の作成・時刻）は、メニューの「設定 → 定期実行 →
+        条件による自動の再評価の設定（有効・モデル・診断の後の編集案の作成・時刻）は、メニューの「設定 → 定期実行」の「
         <a href="{{ route('ai.settings.edit') }}" data-modal-open="scheduled-ai-auto-reevaluate-modal">記事の再評価</a>」にあります。
     </p>
 

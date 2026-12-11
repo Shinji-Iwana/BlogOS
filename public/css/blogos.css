@@ -1356,6 +1356,11 @@ details.sync-run[open] > summary {
     color: #c00;
 }
 
+/* 画面「定期実行」の一覧の、無効の定期実行の行（「即時実行」の列のほかを薄くする。D-180-01） */
+.schedule-row-disabled {
+    opacity: 0.55;
+}
+
 /* 未確認のお知らせのポップアップ（notices/popup。D-74） */
 .notice-popup-list {
     margin: 8px 0;

@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * ブログごとのAIの設定（条件による自動の再評価の有効・無効と、使うモデル。D-25）。
- * 設定は、メニューの「設定 → 定期実行 → 記事の再評価」のポップアップ（ai/settings/reevaluation-modal）から保存する。
+ * 設定は、画面「定期実行」の「記事の再評価」の詳細の編集のアイコンで開くポップアップ（D-180-01）（ai/settings/reevaluation-modal）から保存する。
  * 画面「AIの設定」は、API実行の料金表と、自動の再評価の今日の対象を出す（D-64）。
  */
 class AiSettingsController extends Controller

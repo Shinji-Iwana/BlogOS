@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  *
  * Googleアカウントの接続と、選択中のブログの対応先は、メニューの「設定 → Google」のポップアップ（google/modals）で行う。
  * 保存・解除の後は、開いていた画面に戻り、同じポップアップを開いて結果を出す（session の google_modal。D-63-19）。
- * 取得は、定期実行とメニューの「設定 → 即時実行 → Googleとの同期」で行う（D-63-18）。
+ * 取得は、定期実行とメニューの「設定 → 定期実行」の「Googleとの同期」の「即時実行」で行う（D-63-18）。
  */
 class GoogleSettingsController extends Controller
 {

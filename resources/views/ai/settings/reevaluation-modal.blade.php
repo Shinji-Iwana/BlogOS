@@ -1,7 +1,7 @@
 {{--
     記事の再評価のポップアップ（D-64。以前は画面「AIの設定」の「条件による自動の再評価」の欄。D-25）
 
-    メニューの「設定 → 定期実行 → 記事の再評価」を押した場合に表示する（data-modal-open="scheduled-ai-auto-reevaluate-modal"。
+    画面「定期実行」の「記事の再評価」の詳細の編集のアイコンを押した場合に表示する（D-180-01）（data-modal-open="scheduled-ai-auto-reevaluate-modal"。
     layouts/header が、App\Support\ScheduledTasks の modal_view で読み込む）。テーマ切替・定期実行のポップアップと同じ形。
     いつ（全ブログ共通の定期実行の時刻）と、選択中のブログの設定（有効・モデル・診断の後の編集案の作成）を、まとめて保存する（ai.settings.update）。
     説明は、各項目の「?」のツールチップに出す。保存した後は、開いていた画面に戻る。入力の誤りで戻ったときは、ポップアップを開いたままにする。

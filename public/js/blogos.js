@@ -787,7 +787,7 @@
             showPageLoading();
         });
 
-        // form.submit() は submit を起こさないため、送る前に出す（メニューの即時実行・選ぶ欄を変えたら送るものなど）
+        // form.submit() は submit を起こさないため、送る前に出す（選ぶ欄を変えたら送るものなど）
         const submit = HTMLFormElement.prototype.submit;
         HTMLFormElement.prototype.submit = function () {
             const target = this.getAttribute('target');

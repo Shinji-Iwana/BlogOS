@@ -47,7 +47,7 @@ class WordPressUpdateTest extends TestCase
             };
         });
 
-        // 確認は、定期実行（メニューの「設定 → 即時実行」も同じ）で行う。画面の「今すぐ確認する」はなくした（D-63-10）
+        // 確認は、定期実行（メニューの「設定 → 定期実行」の「即時実行」も同じ）で行う。画面の「今すぐ確認する」はなくした（D-63-10）
         $result = app(WordPressUpdateCheckService::class)->check($blog);
         $this->assertSame([2, 1], [$result['updates'], $result['closed']]);
 

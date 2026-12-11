@@ -194,7 +194,7 @@ class ScheduledTaskService
     }
 
     /**
-     * コマンドが登録する処理の契機（同期・Google の取得の記録に残す）。メニューの即時実行なら手動、それ以外は定期（D-63-18）
+     * コマンドが登録する処理の契機（同期・Google の取得の記録に残す）。画面「定期実行」の即時実行なら手動、それ以外は定期（D-63-18）
      */
     public function syncTrigger(): SyncTrigger
     {
@@ -202,7 +202,7 @@ class ScheduledTaskService
     }
 
     /**
-     * メニューの即時実行を送った人（定期実行なら null）
+     * 画面「定期実行」の即時実行を送った人（定期実行なら null）
      */
     public function requestedBy(): ?int
     {

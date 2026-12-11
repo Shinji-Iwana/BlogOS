@@ -112,9 +112,11 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::post('/pagespeed/measure', [\App\Http\Controllers\PageSpeedController::class, 'measure'])->middleware(EnsureSelectedBlog::class)->name('pagespeed.measure');
 
     // 定期実行（D-44）。ブログ全体の処理のため、選択中のブログの照合はしない
-    // 画面「定期実行」はなくした（設定・今すぐ実行はメニュー。D-63-10）
-    // 定期実行履歴（メニューの「履歴 → 定期実行履歴」。D-63-08）
+    // 定期実行の一覧（メニューの「設定 → 定期実行」）と詳細（D-180-01。以前は画面をなくし、メニューから設定・今すぐ実行した。D-63-10）
+    Route::get('/scheduled-tasks', [ScheduledTaskController::class, 'index'])->name('scheduled-tasks.index');
+    // 定期実行履歴（メニューの「履歴 → 定期実行履歴」。D-63-08）。詳細の {key} より前に置く
     Route::get('/scheduled-tasks/runs', [ScheduledTaskController::class, 'runs'])->name('scheduled-tasks.runs');
+    Route::get('/scheduled-tasks/{key}', [ScheduledTaskController::class, 'show'])->where('key', '[a-z:-]+')->name('scheduled-tasks.show');
     Route::put('/scheduled-tasks/{key}', [ScheduledTaskController::class, 'update'])->where('key', '[a-z:-]+')->name('scheduled-tasks.update');
     Route::post('/scheduled-tasks/{key}/run', [ScheduledTaskController::class, 'run'])->where('key', '[a-z:-]+')->name('scheduled-tasks.run');
 

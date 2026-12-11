@@ -141,7 +141,7 @@ class DashboardStatusTest extends TestCase
             // 入口（ARTICLES など）は、ヘッダーのメニューバーに出す（D-167-01）
             ->assertSee('<span class="site-menu-code">ARTICLES</span>', false)
             ->assertDontSee('hud-link-panel', false)
-            // 同期のパネルに「今すぐ同期」のボタンは置かない（メニューの「設定 → 即時実行」から。D-168-02）
+            // 同期のパネルに「今すぐ同期」のボタンは置かない（メニューの「設定 → 定期実行」の「即時実行」から。D-168-02）
             ->assertSee('id="sync-state"', false)
             ->assertDontSee('今すぐ同期')
             // アークリアクターから全てのパネルへ線を引く範囲（D-73-03）

@@ -9,7 +9,7 @@ namespace App\Support;
  * - frequency：daily（毎日）・weekly（毎週。weekday の曜日）・monthly（毎月。monthday の日。毎月のものは、毎日・毎週に変えられない。D-89）
  * - after：この定期実行の前に終わっていてほしい定期実行（時刻の順番の注意に使う）
  * - can_disable：画面で無効にできるか（古い記録の削除は止めると DB が増え続けるため不可。料金がかかる2つは AI の設定で有効・無効を決める）
- * - manual：画面の「今すぐ実行」を出すか（料金がかかるものは出さない）
+ * - manual：画面「定期実行」の「即時実行」ボタンを出すか（料金がかかるものは出さない。D-180-02）
  * - blog_setting：有効・無効を、ブログごとの AI の設定（blog_ai_settings）のこの列で決める（教材の定期チェック。D-63-03）
  * - menu_label：メニューとポップアップの題名での名前（label と違う名前にする場合だけ。利用者の指定。D-63）
  * - modal_view：設定のポップアップの View（なければ scheduled-tasks/modal。記事の再評価は ai/settings/reevaluation-modal。D-64）
@@ -145,22 +145,11 @@ class ScheduledTasks
     }
 
     /**
-     * メニューの「設定 → 定期実行」に出す定期実行（この順。押すと、いつ・有効の設定のポップアップを開く。D-63）。
+     * 画面「定期実行」（メニューの「設定 → 定期実行」。D-180-01）の一覧に出す定期実行（この順。以前はメニューの下の階層の順。D-63・D-63-25）。
+     * 詳細の画面の編集のアイコンで、いつ・有効の設定のポップアップを開く（D-63）。
      * 教材の定期チェックの有効・無効は、選択中のブログの設定（blog_setting）。自動の再評価（記事の再評価）は、専用のポップアップ（modal_view）。
-     * 「設定 → 即時実行」も、この順（D-63-25）
      */
     public const MENU = ['blogs:sync', 'wordpress:check-updates', 'google:fetch', 'google:inspect-index', 'pagespeed:measure', 'ai:check-prices', 'affiliate:check-links', 'materials:check', 'ai:auto-reevaluate', 'model:prune', 'database:measure-usage', 'environment:check', 'backup:create'];
-
-    /**
-     * メニューの「設定 → 即時実行」に出す定期実行（押すと、確認してから今すぐ Queue に登録する。D-63-09）。
-     * 今すぐ実行できる定期実行（manual）全て。並びは、メニューの「設定 → 定期実行」と同じ（MENU の順）
-     *
-     * @return list<string>
-     */
-    public static function runNowKeys(): array
-    {
-        return array_values(array_filter(self::MENU, fn (string $key) => self::TASKS[$key]['manual']));
-    }
 
     /**
      * 設定のポップアップの id（例：blogs:sync → scheduled-blogs-sync-modal）
@@ -168,6 +157,14 @@ class ScheduledTasks
     public static function modalId(string $key): string
     {
         return 'scheduled-' . str_replace(':', '-', $key) . '-modal';
+    }
+
+    /**
+     * 即時実行の確認のポップアップの id（例：blogs:sync → scheduled-blogs-sync-run-modal。D-180-02）
+     */
+    public static function runModalId(string $key): string
+    {
+        return 'scheduled-' . str_replace(':', '-', $key) . '-run-modal';
     }
 
     /**

@@ -555,13 +555,13 @@ class GoogleIntegrationTest extends TestCase
         \Illuminate\Support\Facades\Queue::fake();
         $this->configureAll($this->connectAccount());
 
-        // 取得の欄はない（メニューの「設定 → 即時実行 → Googleとの同期」で取得する。D-63-18）。Googleとの同期履歴は、取得の記録と行数だけ（D-63-19）
+        // 取得の欄はない（メニューの「設定 → 定期実行」の「Googleとの同期」の「即時実行」で取得する。D-63-18）。Googleとの同期履歴は、取得の記録と行数だけ（D-63-19）
         $this->actingAs($this->user)->get(route('google.fetch-runs.index'))->assertOk()
             ->assertSee('<h1>Googleとの同期履歴 <span class="tip"', false)->assertSee('<span class="panel-title-text">一覧</span>', false)->assertDontSee('今すぐ取得する')->assertDontSee('このブログの対応先');
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('google.fetch'));
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('google.settings'));
 
-        // メニューの即時実行は、取得の記録の契機が手動（送った人も残す）。定期実行は定期
+        // 画面「定期実行」の即時実行は、取得の記録の契機が手動（送った人も残す）。定期実行は定期
         $recorder = app(\App\Services\Schedule\ScheduledTaskService::class);
         $recorder->run('google:fetch', 'manual', $this->user->id);
         \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\GoogleFetchJob::class, fn ($job) => $job->blogId === $this->blog->id && $job->trigger === SyncTrigger::Manual && $job->userId === $this->user->id);

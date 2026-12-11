@@ -4,7 +4,7 @@
     受け取る値：$panel（App\Services\Dashboard\DashboardStatusService::panels の1つ）
     state：ok（青）／warn（金）／error（赤）／none（判定しない）
     同期のパネルは、値に id="sync-state" を付ける（partials/sync-poll が実行中の表示を更新する）。
-    「今すぐ同期」のボタンは置かない（メニューの「設定 → 即時実行」から同期できるため。D-168-02）。
+    「今すぐ同期」のボタンは置かない（メニューの「設定 → 定期実行」の「即時実行」から同期できるため。D-168-02）。
 --}}
 @php($stateText = ['ok' => 'NORMAL', 'warn' => 'CAUTION', 'error' => 'ALERT', 'none' => 'STANDBY'][$panel['state']])
 <section class="hud-panel hud-status-panel" data-state="{{ $panel['state'] }}">
