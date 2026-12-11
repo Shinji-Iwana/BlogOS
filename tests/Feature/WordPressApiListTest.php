@@ -52,15 +52,15 @@ class WordPressApiListTest extends TestCase
             ], 200, ['X-WP-Total' => '3', 'X-WP-TotalPages' => '1']),
         ]);
 
-        // WordPress API情報の一覧の最後に、ほかと同じ書き方で出す。トップの管理パネルには出さない
-        $this->get(route('wp-api.home'))->assertOk()
-            ->assertSeeInOrder(['タクソノミー', '<a href="' . route('wp-api.resources.index', 'search') . '">サイト内検索</a>', '（/wp-json/wp/v2/search）'], false);
+        // WordPress情報のパネル「API」の表の最後に、ほかと同じ書き方（名前のリンクと、パス）で出す（D-176-01）。トップの管理パネルには出さない
+        $this->get(route('wordpress-updates.index'))->assertOk()
+            ->assertSeeInOrder(['タクソノミー', '<td><a href="' . route('wp-api.resources.index', 'search') . '">サイト内検索</a></td>', '<td>/wp-json/wp/v2/search</td>'], false);
         $this->get(route('home'))->assertOk()->assertDontSee(route('wp-api.resources.index', 'search'), false);
         $this->assertNotContains('サイト内検索', array_column(array_merge(...array_column(\App\Support\DashboardLinks::GROUPS, 'links')), 'label'));
 
         $html = $this->get(route('wp-api.resources.index', ['resource' => 'search', 'search' => 'CORS', 'type' => 'post']))->assertOk()
             ->assertSee('<h1>WordPress API情報：サイト内検索</h1>', false)
-            ->assertSee('WordPress API情報に戻る')
+            ->assertSee('<a href="' . route('wordpress-updates.index') . '#api">WordPress情報に戻る</a>', false)->assertDontSee('WordPress API情報に戻る')
             ->assertSee('<select name="type" id="api-type">', false)
             ->assertSee('<input type="text" name="subtype" id="api-subtype"', false)
             ->assertDontSee('<option value="edit"', false)

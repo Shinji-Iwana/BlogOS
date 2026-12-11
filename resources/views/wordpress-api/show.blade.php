@@ -13,7 +13,8 @@
     <h1>WordPress API情報：{{ $definition['label'] }}@if ($id)：{{ $detailName }}@endif</h1>
 
     <p>
-        <a href="{{ route('wp-api.home') }}">WordPress API情報に戻る</a>
+        {{-- 一覧は、WordPress情報のパネル「API」（以前の画面「WordPress API情報」はなくした。D-176-01） --}}
+        <a href="{{ route('wordpress-updates.index') }}#api">WordPress情報に戻る</a>
         @if ($id)
             ／ <a href="{{ route('wp-api.resources.index', $resource) }}">{{ $definition['label'] }}の一覧に戻る</a>
         @endif

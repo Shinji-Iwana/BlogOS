@@ -24,6 +24,8 @@ class WordPressUpdateController extends Controller
             // 最後の確認（定期実行・即時実行の「WordPressの更新確認」の、一番新しい実行）
             'latestRun'  => \App\Models\ScheduledTaskRun::where('task_key', 'wordpress:check-updates')->latest('started_at')->latest('id')->first(),
             'adminUrl'   => rtrim($blog->home, '/') . '/wp-admin/update-core.php',
+            // パネル「API」：API確認画面の一覧（以前の画面「WordPress API情報」の中身。D-176-01）
+            'apiResources' => \App\Services\WordPressApi\ApiInspectionService::RESOURCES,
         ]);
     }
 

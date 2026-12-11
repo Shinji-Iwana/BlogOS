@@ -49,13 +49,13 @@ class DashboardLinks
         ]],
         ['key' => 'system', 'code' => 'SYSTEM', 'label' => '管理', 'links' => [
             // 画面「設定」はなくした（D-63-23。以前はヘッダーの「BlogOS」の横にあった。D-60）
-            // WordPress情報はメニューの「情報 → WordPress情報」、定期実行履歴は「履歴 → 定期実行履歴」から開く（D-63-11）。WordPress API情報は「情報 → WordPress API情報」（D-63-12）、ブログ情報の同期履歴は「履歴 → ブログ情報の同期履歴」（D-63-16）
+            // WordPress情報はメニューの「情報 → WordPress情報」、定期実行履歴は「履歴 → 定期実行履歴」から開く（D-63-11）。API確認画面は WordPress情報のパネル「API」から（D-176-01。以前の「情報 → WordPress API情報」はなくした）、ブログ情報の同期履歴は「履歴 → ブログ情報の同期履歴」（D-63-16）
             // ブログの登録は、メニューの「設定 → ブログを登録」のポップアップ（D-63-21）
             ['label' => 'ブログ', 'route' => 'blogs.index', 'blog' => false],
             // AI稼働状況（役ごとの画像・実行元・詳細仕様。D-169-01）
             ['label' => 'AI稼働状況', 'route' => 'ai.crew.index', 'blog' => false],
             // 取り込んだWordPressのデータ（DB確認）の画面はなくした（D-154-01。BlogOS の DB の画面で見る）
-            // サイト内検索は、WordPress API情報の一覧から開く（D-115-01）
+            // サイト内検索は、API確認画面の一覧（WordPress情報のパネル「API」）から開く（D-115-01・D-176-01）
         ]],
     ];
 }

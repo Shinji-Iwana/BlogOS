@@ -3019,6 +3019,16 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目175）：resources/views/images/index.blade.php・images/partials/design-modal・design-fields（新規）、resources/views/partials/panel-title.blade.php、app/Support/AiCrewCatalog.php（どこから実行するか）。
 * テスト：tests/Feature/Images/ImageListScreenTest.php。
 
+### 項目176：WordPress情報のパネル「API」（2026-12-11）
+
+**D-176-01 画面「WordPress API情報」の中身を、画面「WordPress情報」の一番下のパネル「API」に移し、画面「WordPress API情報」とメニューの「情報 → WordPress API情報」はなくす**
+* 利用者の指示（2026-12-11）。D-63-12 の画面「WordPress API情報」（`wp-api.home`・/wordpress-api）を置き換える。
+* パネル「API」の中は、先頭に「対象のブログ：{ブログ名}（{URL}）」（以前のパネルの題名）、その下に2列の表（名前・パス）。名前は今までどおり API確認画面へのリンク（API Root・Settings・投稿 … サイト内検索）で、WordPress情報から開く。パスは以前の（）の中（/wp-json/ など）。
+* API確認画面（一覧・詳細）はそのまま残す。上のリンクの「WordPress API情報に戻る」は、「WordPress情報に戻る」（パネル「API」の位置 #api へ）にした。画面の題名の「WordPress API情報：○○」は、指示の対象外のため変えていない（要確認）。
+* メニューの「情報」の並びは、XServer情報・WordPress情報・OpenAI API料金表情報・PageSpeed Insights情報になる（D-71-06 の並びから WordPress API情報を除いたもの）。
+* 実装（項目176）：resources/views/wordpress-updates/index.blade.php、app/Http/Controllers/WordPressUpdateController.php、app/Http/Controllers/WordPressApi/ResourceController.php（home をなくした）、resources/views/wordpress-api/home.blade.php（削除）・show.blade.php、routes/web.php、app/Support/MenuItems.php・DashboardLinks.php（コメント）。
+* テスト：tests/Feature/ThemeTest.php・WordPressApiListTest.php・PagesSmokeTest.php・Quality/AiPriceTest.php。
+
 
 
 | 事項 | 決める時期 |

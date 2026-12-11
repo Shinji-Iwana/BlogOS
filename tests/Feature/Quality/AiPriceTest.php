@@ -225,7 +225,7 @@ class AiPriceTest extends TestCase
             ->assertDontSee('今すぐ公式のページと照合する');
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('ai.prices.check'));
 
-        // 料金表は、画面「OpenAI API料金表情報」（D-63-28）。ブログを選んでいなくても開ける。メニューの「情報」の「WordPress API情報」の下
+        // 料金表は、画面「OpenAI API料金表情報」（D-63-28）。ブログを選んでいなくても開ける。メニューの「情報」の「WordPress情報」の下（「WordPress API情報」はなくした。D-176-01）
         $this->blog->update(['is_selected' => false]);
         $html = $this->get(route('ai.prices.index'))->assertOk()
             ->assertSee('<h1>OpenAI API料金表情報 <span class="tip"', false)
@@ -233,7 +233,7 @@ class AiPriceTest extends TestCase
             ->assertSee('文字の入力 $0.6 / 音声の出力 $16', false)
             ->assertSee('<h2>音声の操作のモデル <span class="tip"', false)
             ->getContent();
-        $this->assertMatchesRegularExpression('/>WordPress API情報<\/a><\/li>\s*<li><a href="' . preg_quote(route('ai.prices.index'), '/') . '"\s*>OpenAI API料金表情報<\/a>/', $html);
+        $this->assertMatchesRegularExpression('/>WordPress情報<\/a><\/li>\s*<li><a href="' . preg_quote(route('ai.prices.index'), '/') . '"\s*>OpenAI API料金表情報<\/a>/', $html);
 
         // 変更の記録は、画面「OpenAI API料金表との同期履歴」（D-63-27）。ブログを選んでいなくても開ける
         $this->get(route('ai.prices.history'))->assertOk()

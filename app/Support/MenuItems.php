@@ -77,8 +77,7 @@ class MenuItems
             // XServer情報（D-71。以前の名前は「サーバー情報」。サーバーの基本情報・DB・古い記録の削除・キュー・ファイルの容量）
             ['label' => 'XServer情報', 'route' => 'server.index'],
             ['label' => 'WordPress情報', 'route' => 'wordpress-updates.index'],
-            // WordPress API情報（D-63-12。以前は設定の画面とトップページの「管理」から開いた）
-            ['label' => 'WordPress API情報', 'route' => 'wp-api.home'],
+            // 「WordPress API情報」はなくした。API確認画面は、WordPress情報のパネル「API」から開く（D-176-01）
             // OpenAI API料金表情報（D-63-28。以前はAIの設定の画面の「API実行の料金表」）
             ['label' => 'OpenAI API料金表情報', 'route' => 'ai.prices.index'],
             // PageSpeed Insights情報（D-78。並びの最後。サイト全体のまとめ・多い問題・記事ごとの最新の結果）

@@ -173,14 +173,18 @@ class ThemeTest extends TestCase
         $html = $this->get(route('scheduled-tasks.runs'))->getContent();
         $this->assertMatchesRegularExpression('/HISTORY<\/span>\s*<span class="site-menu-label">履歴<\/span>.*?href="' . preg_quote(route('wordpress.sync-runs.index'), '/') . '"\s*>WordPressとの同期履歴<\/a>.*?SETTING<\/span>/s', $html);
         // 「設定」の右に「情報」。その中の「WordPress情報」で、WordPress情報の画面を開く（D-63-11・D-63-15）
-        $this->assertMatchesRegularExpression('/SETTING<\/span>.*?INFO<\/span>\s*<span class="site-menu-label">情報<\/span>.*?href="' . preg_quote(route('wordpress-updates.index'), '/') . '"\s*>WordPress情報<\/a>\s*<\/li>\s*<li><a href="' . preg_quote(route('wp-api.home'), '/') . '"\s*>WordPress API情報<\/a>/s', $html);
-        // 設定の画面には、WordPress API情報の欄を出さない（D-63-12）
-        $this->assertStringNotContainsString(route('wp-api.home'), explode('<main', $html, 2)[1] ?? '');
+        $this->assertMatchesRegularExpression('/SETTING<\/span>.*?INFO<\/span>\s*<span class="site-menu-label">情報<\/span>.*?href="' . preg_quote(route('wordpress-updates.index'), '/') . '"\s*>WordPress情報<\/a>\s*<\/li>\s*<li><a href="' . preg_quote(route('ai.prices.index'), '/') . '"\s*>OpenAI API料金表情報<\/a>/s', $html);
+        // 「WordPress API情報」の画面とメニューはなくした（API確認画面は WordPress情報のパネル「API」から開く。D-176-01）
+        $this->assertStringNotContainsString('WordPress API情報', $html);
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('wp-api.home'));
+        $this->get('/wordpress-api')->assertNotFound();
         \App\Models\Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
         $this->get(route('wordpress.sync-runs.index'))->assertOk()->assertSee('<h1>WordPressとの同期履歴 <span class="tip"', false);
         $this->get(route('wordpress-updates.index'))->assertOk()->assertSee('<h1>WordPress情報 <span class="tip"', false)->assertSee('<h2>WordPress 本体</h2>', false)->assertSee('<h2>プラグイン</h2>', false)->assertSee('<h2>テーマ</h2>', false);
-        $this->get(route('wp-api.home'))->assertOk()->assertSee('<h1>WordPress API情報</h1>', false)
-            ->assertDontSee('トップページに戻る')->assertDontSee('設定ページに戻る');
+        // WordPress情報の一番下のパネル「API」：対象のブログと、API確認画面の名前（リンク）とパスの2列の表（D-176-01）
+        $this->get(route('wordpress-updates.index'))->assertOk()
+            ->assertSeeInOrder(['<h2>テーマ</h2>', '<section class="panel" id="api">', '<h2>API</h2>', '<p>対象のブログ：Example Blog（', '<th>名前</th><th>パス</th>',
+                '<td><a href="' . route('wp-api.resources.index', 'root') . '">API Root</a></td>', '<td>/wp-json/</td>'], false);
 
         // トップページの「管理」には、WordPress情報・定期実行履歴の入口を出さない（メニューから開く。D-63-11）
         $routes = array_column(array_merge(...array_column(\App\Support\DashboardLinks::GROUPS, 'links')), 'route');

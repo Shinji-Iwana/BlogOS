@@ -20,12 +20,7 @@ class ResourceController extends Controller
     ) {
     }
 
-    public function home()
-    {
-        return view('wordpress-api.home', [
-            'resources' => ApiInspectionService::RESOURCES,
-        ]);
-    }
+    // API確認画面の一覧は、WordPress情報のパネル「API」に出す（以前の画面「WordPress API情報」はなくした。D-176-01）
 
     public function index(Request $request, string $resource)
     {

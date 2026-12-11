@@ -63,4 +63,24 @@
     </section>
     @endforeach
 
+    {{-- API：選択中のブログの WordPress API を、その場で呼んで確かめる画面（API確認画面）の入口。
+         以前の画面「WordPress API情報」（メニューの「情報 → WordPress API情報」）の中身を、一番下のこのパネルに移した（D-176-01） --}}
+    <section class="panel" id="api">
+    <h2>API</h2>
+    <p>対象のブログ：{{ $blog->display_name }}（{{ \App\Support\UrlLink::html($blog->home) }}）</p>
+    <div style="overflow-x:auto;">
+        <table class="data">
+            <thead><tr><th>名前</th><th>パス</th></tr></thead>
+            <tbody>
+                @foreach ($apiResources as $key => $definition)
+                    <tr>
+                        <td><a href="{{ route('wp-api.resources.index', $key) }}">{{ $definition['label'] }}</a></td>
+                        <td>{{ $definition['endpoint'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    </section>
+
 @endsection

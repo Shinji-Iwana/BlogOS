@@ -229,7 +229,7 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/database/wordpress-db/{schema}/{table}/{id}', [DatabaseWordPressDbController::class, 'show'])->name('database.wordpress-db.show');
 
     // API確認画面（D-11-02、ARCHITECTURE 21-2）
-    Route::get('/wordpress-api', [WordPressApiResourceController::class, 'home'])->name('wp-api.home');
+    // 一覧（以前の画面「WordPress API情報」。/wordpress-api）はなくし、WordPress情報のパネル「API」から開く（D-176-01）
     Route::get('/wordpress-api/{resource}', [WordPressApiResourceController::class, 'index'])->name('wp-api.resources.index');
     Route::get('/wordpress-api/{resource}/{id}', [WordPressApiResourceController::class, 'show'])->name('wp-api.resources.show');
     // サイト内検索は、API確認画面の1つ（/wordpress-api/search。D-115-01）
