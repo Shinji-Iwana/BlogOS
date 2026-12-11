@@ -1,23 +1,36 @@
 {{--
     XServer情報の DB の欄（BlogOS の DB と、WordPress の DB で共通。D-71）。
-    $wordpressTables（BlogOS の DB だけで渡す）があれば、取り込んだ WordPress のデータのテーブルを、名前（テーブル名）のリンクと WordPress側で削除済みの件数で出す（D-71-07。リンクは BlogOS の DB のテーブルの一覧。D-131-01）。
+    上から、2列の表（サイトの URL（WordPress の DB だけ）・データベース（名前と版）・使用率・データと索引・ブログごとの内訳）→ テーブルごとの件数と容量の表（D-178-01）。
+    テーブルの表は、共通の一覧パネルと同じ見た目（全○件 → 15行でスクロールする表 → 全○件を表示とページ送り。見出しで並べ替え、最初は容量の大きい順。D-177-01・D-178-01）。
+    列は「テーブル」「件数」「容量（データと索引）」（以前の BlogOS の DB の「うちWordPress側で削除済み」とブログごとの件数／容量の列はなくした。D-178-01）。
+    $wordpressTables（BlogOS の DB だけで渡す）があれば、取り込んだ WordPress のデータのテーブルを、名前（テーブル名）のリンクで出す（D-71-07。リンクは BlogOS の DB のテーブルの一覧。D-131-01）。
     BlogOS の DB のほかのテーブルも「日本語名（テーブル名）」で出し、全テーブルの一覧へつなぐ（D-80）。
     $wordpressDb（WordPress の DB で渡す）があれば、テーブルを WordPress の DB の一覧へつなぐ（本体のテーブルは「日本語名（テーブル名）」。D-81）
-    $breakdown（BlogOS の DB だけで渡す。定期実行で計算した最新の結果）があれば、ブログごとの内訳（使用率の表の行と、テーブルごとの件数／容量の列）を出す（容量は見積もり。D-71-08・09）。$blogosDb は BlogOS の DB の欄か（まだ計算していなければ、そう出す）
+    $siteUrl・$siteNote（任意。WordPress の DB で渡す）があれば、2列の表の先頭に「サイトの URL」を出す。
+    $breakdown（BlogOS の DB だけで渡す。定期実行で計算した最新の結果）があれば、2列の表にブログごとの内訳を出す（容量は見積もり。D-71-08・09）。$blogosDb は BlogOS の DB の欄か（まだ計算していなければ、そう出す）
 --}}
 @php
     $wordpressTables ??= [];
     $wordpressDb ??= false;
     $breakdown ??= null;
     $blogosDb ??= false;
+    $siteUrl ??= null;
+    $siteNote ??= null;
     $wp = $wordpressDb ? app(\App\Support\WordPressDatabaseTables::class) : null;
-    // テーブルの一覧は50件ずつ。この欄は BlogOS の DB と WordPress の DB で2回出すため、DB ごとにページの名前を分ける（D-98-01）
-    $tablePageName = 'tables_' . preg_replace('/\W/', '_', $database['name']);
-    $tablePage = \App\Support\ListPage::of($database['tables'], $tablePageName)->fragment($tablePageName);
+    // テーブルの表。この欄は BlogOS の DB と WordPress の DB で何回か出すため、DB ごとに表の名前（URL の引数・位置）を分ける（D-98-01）
+    $tableListName = 'tables_' . preg_replace('/\W/', '_', $database['name']);
+    $tableList = new \App\Support\SortableList($database['tables'], $tableListName, [
+        'name'  => 'name',
+        'rows'  => 'rows',
+        'bytes' => 'bytes',
+    ], ['bytes', 'desc']);
 @endphp
-<p>{{ $database['name'] }}（{{ $database['version'] }}） / {{ count($database['tables']) }}テーブル</p>
 <table class="data">
     <tbody>
+        @if ($siteUrl)
+            <tr><th>サイトの URL</th><td>{{ \App\Support\UrlLink::html($siteUrl) }}{{ $siteNote }}</td></tr>
+        @endif
+        <tr><th>データベース</th><td>{{ $database['name'] }}（{{ $database['version'] }}）</td></tr>
         <tr>
             <th>使用率 @include('partials.tip', ['tip' => "データと索引の合計を上限で割って計算します（XServer のサーバーパネル（データベース → MySQL設定）の値とほぼ同じです）。\n上限は MySQL から読み取れないため、サーバーパネルの値（" . (config('blogos.server.db_capacity_mb') ?: '-') . " MB）を設定に入れています。\n記録を削除しても、MySQL の管理情報の容量はすぐには小さくならないことがあります。"])</th>
             <td>
@@ -63,60 +76,10 @@
         @endif
     </tbody>
 </table>
-<details id="{{ $tablePageName }}" @if (request()->filled($tablePageName)) open @endif>
-    <summary>テーブルごとの件数と容量（容量の大きい順）</summary>
-    @include('partials.history-count', ['paginator' => $tablePage, 'order' => '容量の大きい順'])
-    <div style="overflow-x:auto;">
-    <table class="data">
-        <thead>
-            <tr>
-                <th>テーブル</th><th>件数</th>@if ($wordpressTables !== [])<th>うちWordPress側で削除済み</th>@endif<th>容量（データと索引）</th>
-                {{-- ブログごとの件数と容量（容量は見積もり。D-71-08） --}}
-                @if ($breakdown)
-                    @foreach ($breakdown['buckets'] as $bucket)
-                        <th>{{ $bucket['label'] }}<br><span class="text-muted">件数／容量</span></th>
-                    @endforeach
-                @endif
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($tablePage as $table)
-                @php
-                    $wordpressTable = $wordpressTables[$table['name']] ?? null;
-                @endphp
-                <tr>
-                    @if ($wordpressTable)
-                        {{-- ほかのテーブルと同じく、BlogOS の DB のテーブルの一覧へつなぐ（D-131-01） --}}
-                        <td><a href="{{ route('database.blogos-db.index', ['table' => $table['name']]) }}">{{ $wordpressTable['label'] }}</a>（{{ $table['name'] }}）</td>
-                    @elseif ($wordpressTables !== [])
-                        {{-- BlogOS の DB のほかのテーブルも「日本語名（テーブル名）」で、日本語名を一覧へのリンクにする（日本語名がなければテーブル名のリンク。D-80） --}}
-                        <td><a href="{{ route('database.blogos-db.index', ['table' => $table['name']]) }}">{{ \App\Support\DatabaseTables::label($table['name']) ?? $table['name'] }}</a>@if (\App\Support\DatabaseTables::label($table['name']))（{{ $table['name'] }}）@endif</td>
-                    @elseif ($wp)
-                        @php
-                            $wpLabel = $wp->label($database['name'], $table['name']);
-                        @endphp
-                        <td><a href="{{ route('database.wordpress-db.index', ['schema' => $database['name'], 'table' => $table['name']]) }}">{{ $wpLabel ?? $table['name'] }}</a>@if ($wpLabel)（{{ $table['name'] }}）@endif</td>
-                    @else
-                        <td>{{ $table['name'] }}</td>
-                    @endif
-                    <td class="cell-num">{{ number_format($table['rows']) }}</td>
-                    @if ($wordpressTables !== [])
-                        <td class="cell-num">{{ $wordpressTable ? number_format($wordpressTable['deleted']) : '' }}</td>
-                    @endif
-                    <td class="cell-num">{{ $size($table['bytes']) }}</td>
-                    @if ($breakdown)
-                        @foreach ($breakdown['buckets'] as $bucket)
-                            @php
-                                $share = $breakdown['tables'][$table['name']][$bucket['key']] ?? null;
-                            @endphp
-                            {{-- 行がなければ空にする --}}
-                            <td class="cell-num" style="white-space:nowrap;">@if ($share){{ number_format($share['rows']) }}／{{ $size($share['bytes']) }}@endif</td>
-                        @endforeach
-                    @endif
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-    </div>
-    {{ $tablePage->links() }}
-</details>
+{{-- テーブルごとの件数と容量（以前は閉じた欄の中。D-178-01） --}}
+@include('partials.list.sortable-table', [
+    'list'    => $tableList,
+    'columns' => [['heading' => 'テーブル', 'key' => 'name'], ['heading' => '件数', 'key' => 'rows'], ['heading' => '容量（データと索引）', 'key' => 'bytes']],
+    'row'     => 'server.partials.table-row',
+    'rowWith' => ['database' => $database, 'wordpressTables' => $wordpressTables, 'wp' => $wp, 'size' => $size],
+])

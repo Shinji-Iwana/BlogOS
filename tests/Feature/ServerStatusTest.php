@@ -27,7 +27,7 @@ class ServerStatusTest extends TestCase
             ->assertOk()
             ->assertSee('<h1>XServer情報 <span class="tip"', false)
             ->assertSee('最後の読み取り：')
-            ->assertSee('サーバーの基本情報')
+            ->assertSee('<h2>基本情報</h2>', false)->assertDontSee('サーバーの基本情報')
             ->assertDontSee('サーバーの負荷')
             ->assertSee('scheduled_task_runs')
             ->assertSee('default 1件');
@@ -80,7 +80,8 @@ class ServerStatusTest extends TestCase
         $this->serverPageWithAllTables()
             ->assertSee(\App\Support\DisplayTime::format($measurement->measured_at, 'Y-m-d H:i') . ' 時点')
             ->assertSee('うち ブログA')->assertSee('うち 共通（ブログに属さない）')
-            ->assertSee('ブログB（アーカイブ）<br><span class="text-muted">件数／容量</span>', false)
+            // テーブルの表の列は、テーブル・件数・容量の3つ（ブログごとの件数／容量の列はなくした。D-178-01）
+            ->assertDontSee('<span class="text-muted">件数／容量</span>', false)
             // 新しいテーブルも、日本語名（テーブル名）で全テーブルの一覧へつなぐ
             ->assertSee('DBの使用量の計算</a>（database_usage_measurements）', false);
         $this->get(route('database.blogos-db.show', ['table' => 'database_usage_measurements', 'id' => $measurement->id]))->assertOk()
@@ -132,13 +133,19 @@ class ServerStatusTest extends TestCase
         \App\Models\Tag::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'name' => 'A', 'slug' => 'a']);
         \App\Models\Tag::create(['blog_id' => $blog->id, 'wordpress_id' => 2, 'name' => 'B', 'slug' => 'b', 'wordpress_deleted_at' => now()]);
 
-        // 取り込んだ WordPress のデータのテーブルは「名前（テーブル名）」のリンクと、WordPress側で削除済みの件数を、件数と容量の間に出す（D-71-07）。
+        // 取り込んだ WordPress のデータのテーブルは「名前（テーブル名）」のリンクで出す（D-71-07）。
         // リンクは、ほかのテーブルと同じ BlogOS の DB のテーブルの一覧（D-131-01）
         // テーブルの一覧は50件ずつのため、全ページをつないで見る（D-98-01）
         $this->actingAs(User::factory()->create());
+        $database = DB::connection()->getDatabaseName();
+        $this->get(route('server.index'))->assertOk()
+            // 2列の表の先頭に、データベース（名前と版）。「/ ○テーブル」は出さない。テーブルの表は閉じた欄の外で、
+            // 列はテーブル・件数・容量の3つ（WordPress側で削除済みの列はなくした）。最初は容量の大きい順（↓）（D-178-01）
+            ->assertSeeInOrder(['<h2>DB（BlogOS）</h2>', '<tr><th>データベース</th><td>' . $database . '（', '使用率', '<p class="list-count">全',
+                '>テーブル</a></th>', '>件数</a></th>', '>容量（データと索引）<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', '件を表示'], false)
+            ->assertDontSee('テーブルごとの件数と容量')->assertDontSee('うちWordPress側で削除済み')->assertDontSee('テーブル</p>', false);
         $this->serverPageWithAllTables()
-            ->assertSeeInOrder(['<h2>DB（BlogOS）</h2>', '<th>テーブル</th><th>件数</th><th>うちWordPress側で削除済み</th><th>容量（データと索引）</th>'], false)
-            ->assertSeeInOrder(['<a href="' . route('database.blogos-db.index', ['table' => 'tags']) . '">タグ</a>（tags）</td>', '>2</td>', '>1</td>'], false)
+            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'tags']) . '">タグ</a>（tags）</td>', false)
             // ほかのテーブルも「日本語名（テーブル名）」で、全テーブルの一覧へつなぐ（D-80）
             ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'scheduled_task_runs']) . '">定期実行の記録</a>（scheduled_task_runs）', false);
     }
@@ -191,6 +198,9 @@ class ServerStatusTest extends TestCase
 
             // 読むだけで、WordPress の DB を変えない
             $this->actingAs(User::factory()->create())->get(route('server.index'))->assertOk()->assertSee('WordPress：' . $blog->display_name)
+                // 2列の表の先頭に、サイトの URL（リンク）→ データベース（名前と版）。以前の表の上の文は出さない（D-178-01）
+                ->assertSeeInOrder(['WordPress：' . $blog->display_name, '<tr><th>サイトの URL</th><td><a href="https://blog.example.test"', '<tr><th>データベース</th><td>' . $schema . '（', '使用率', '<p class="list-count">全1件</p>'], false)
+                ->assertDontSee('サイトの URL：')
                 // WordPress の DB のテーブルは、WordPress の DB の一覧へつなぐ（BlogOS の DB の一覧へのリンクにしない。D-81）
                 ->assertSee('<a href="' . route('database.wordpress-db.index', ['schema' => $schema, 'table' => 'wp_options']) . '">サイトの設定</a>（wp_options）', false)
                 ->assertDontSee(route('database.blogos-db.index', ['table' => 'wp_options']), false);

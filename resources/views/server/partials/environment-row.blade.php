@@ -1,4 +1,4 @@
-{{-- XServer情報の「サーバー環境の点検」の表の1行（partials/list/sortable-table から。$row は App\Models\EnvironmentCheck） --}}
+{{-- XServer情報の「環境点検」の表の1行（partials/list/sortable-table から。$row は App\Models\EnvironmentCheck） --}}
 <td data-label="対象">{{ $row->label }}</td>
 <td data-label="今の版">{{ $row->current_version ?? '-' }}</td>
 <td data-label="同じ系列の最新">{{ $row->latest_version ?? '-' }}</td>

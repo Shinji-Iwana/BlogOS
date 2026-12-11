@@ -81,16 +81,15 @@ class ServerStatusController extends Controller
     }
 
     /**
-     * DB（BlogOS）のうち、取り込んだ WordPress のデータのテーブル（テーブル名 => 名前・WordPress側で削除済みの件数）。
-     * 件数は全ブログの分（D-71-07）
+     * DB（BlogOS）のうち、取り込んだ WordPress のデータのテーブル（テーブル名 => 名前。D-71-07）。
+     * 以前の WordPress側で削除済みの件数は、テーブルの表の列をテーブル・件数・容量の3つにしたため数えない（D-178-01）
      *
-     * @return array<string, array{label: string, deleted: int}>
+     * @return array<string, array{label: string}>
      */
     protected function wordpressTables(): array
     {
         return collect(\App\Support\DatabaseTables::wordpress())->map(fn (array $definition) => [
-            'label'   => $definition['label'],
-            'deleted' => $definition['model']::whereNotNull('wordpress_deleted_at')->count(),
+            'label' => $definition['label'],
         ])->all();
     }
 }

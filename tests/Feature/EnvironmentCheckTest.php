@@ -95,7 +95,7 @@ class EnvironmentCheckTest extends TestCase
         $this->assertSame('error', $notice->level);
         $this->assertStringContainsString('すぐ対応が必要なものがあります', $notice->message);
         $this->get(route('server.index'))->assertOk()
-            ->assertSee('サーバー環境の点検')
+            ->assertSee('<h2>環境点検 <span class="tip"', false)
             ->assertSee('すぐ対応')
             ->assertSee('TokenGuard bypass');
     }

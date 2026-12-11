@@ -46,7 +46,8 @@ class PageLoadingTest extends TestCase
      */
     public function test_download_link_has_download_attribute(): void
     {
-        $view = file_get_contents(resource_path('views/server/index.blade.php'));
-        $this->assertStringContainsString("<a href=\"{{ route('server.backups.download', ['backup' => \$backup->id, 'key' => \$file['key']]) }}\" download>", $view);
+        // バックアップの表の1行は、部品 server/partials/backup-row（D-177-01）
+        $view = file_get_contents(resource_path('views/server/partials/backup-row.blade.php'));
+        $this->assertStringContainsString("<a href=\"{{ route('server.backups.download', ['backup' => \$row->id, 'key' => \$file['key']]) }}\" download>", $view);
     }
 }

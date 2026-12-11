@@ -3041,7 +3041,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * PageSpeed Insights情報の「記事ごとの最新の結果」の「並び：パフォーマンス / ユーザー補助 / …」のリンク（URL の sort）は、見出しの並べ替えに置き換えてなくした。
 * XServer情報の DB の「テーブルごとの件数と容量」（閉じた欄の中）は、指示の対象外のため、今のまま（表示件数の行）。
 * 実装（項目177）：app/Support/SortableList.php・resources/views/partials/list/sortable-table.blade.php（新規）、resources/views/wordpress-updates/index.blade.php・partials（新規）、resources/views/server/index.blade.php・partials（新規）、resources/views/pagespeed/index.blade.php・partials（新規）、app/Http/Controllers/WordPressUpdateController.php・ServerStatusController.php・PageSpeedController.php、app/Services/PageSpeed/PageSpeedReportService.php（articles は全件を返す）。
-* テスト：tests/Unit/SortableListTest.php・tests/Feature/SortableTablesTest.php（新規）、PageSpeedTest.php・ThemeTest.php・WordPressApiListTest.php。
+* テスト：tests/Unit/SortableListTest.php・tests/Feature/SortableTablesTest.php（新規）、PageSpeedTest.php・ThemeTest.php・WordPressApiListTest.php・PageLoadingTest.php（バックアップのダウンロードのリンクは行の部品に移った）。
+
+### 項目178：XServer情報のパネルの名前と、DB の欄（2026-12-11）
+
+**D-178-01 XServer情報のパネルの名前・次回の作成・DB の欄の形**
+* 利用者の指示（2026-12-11）。
+* パネルの名前：「サーバーの基本情報」→「基本情報」、「サーバー環境の点検」→「環境点検」。バックアップのパネルの「次の作成：」→「次回の作成：」。
+* DB の欄（DB（BlogOS）・DB（WordPress：○○））：
+  * 表の上の「{DB名}（{版}） / {数}テーブル」の行をなくし、2列の表（使用率・データと索引など）の先頭に「データベース」の行（{DB名}（{版}））を足した（「/ ○テーブル」は出さない。テーブルの数は、下の表の「全○件」で分かる）。項目名「データベース」は Claude の判断（要確認）。
+  * WordPress の DB は、表の上の「サイトの URL：…」の文をなくし、2列の表の一番上に「サイトの URL」の行を足した（その下が「データベース」）。URL はリンク（別のタブ。BLOGOS_UI 1-1）。BlogOS に登録していないサイトは、今までどおり「（BlogOS に登録していないサイト）」を付ける。
+  * 「テーブルごとの件数と容量（容量の大きい順）」の閉じた欄（アコーディオン）をなくし、表を2列の表の下に出した。表は D-177-01 と同じ見た目（全○件・15行でスクロール・見出しで並べ替え・全○件を表示とページ送り）で、最初は容量の大きい順（見出し「容量（データと索引）」に ↓）。ページの引数は「tables_{DB名}_page」（以前は「tables_{DB名}」）。
+  * 列は、どちらの DB も「テーブル」「件数」「容量（データと索引）」の3つ。BlogOS の DB の「うちWordPress側で削除済み」（D-71-07）と、ブログごとの「件数／容量」の列（D-71-08）はなくした（利用者の指示で「一旦」3つ。ブログごとの内訳は、2列の表の「ブログごとの内訳」の行に残る）。削除済みの件数は数えなくした。
+* 実装（項目178）：resources/views/server/index.blade.php・database.blade.php・partials/table-row.blade.php（新規）・partials/environment-row.blade.php（コメント）、app/Http/Controllers/ServerStatusController.php。
+* テスト：tests/Feature/ServerStatusTest.php・SortableTablesTest.php・EnvironmentCheckTest.php・ListPanelTest.php（閉じた欄の例外をなくした）、tests/TestCase.php（ページの引数）。
 
 
 

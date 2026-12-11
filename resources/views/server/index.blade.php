@@ -35,7 +35,7 @@
     @include('partials.history-last', ['label' => '最後の読み取り', 'at' => now(), 'result' => '成功'])
 
     <section class="panel">
-    <h2>サーバーの基本情報</h2>
+    <h2>基本情報</h2>
     <table class="data">
         <tbody>
             <tr><th>サーバー番号 @include('partials.tip', ['tip' => 'ホスト名の先頭（例：sv12345.xserver.jp の sv12345）から読みます。'])</th><td>{{ $machine['server_number'] ?? '読み取れない' }}</td></tr>
@@ -48,7 +48,7 @@
 
     {{-- サーバー環境の点検（D-88）。知らせるのは「すぐ対応」と「計画して対応」だけ（ただの新しい版は知らせない） --}}
     <section class="panel" id="environment">
-    <h2>サーバー環境の点検 @include('partials.tip', ['tip' => "毎日、定期実行で確かめます（すぐ確かめるときは、メニューの「設定 → 即時実行 → サーバー環境の点検」）。料金はかかりません。\nすぐ対応：セキュリティの修正が入っていない、または BlogOS の部品に脆弱性がある。\n計画して対応：サポート（セキュリティの修正）の終わりまで6か月以内。\n新しい版が出ただけでは知らせません（同じ系列のセキュリティの修正は入れ、大きな版はサポートの終わりの前に計画して上げる）。\nPHP の Web 側の版は、BlogOS のトップページかこの画面を開いたときに記録した版です（WordPress も同じ PHP で動きます）。"])</h2>
+    <h2>環境点検 @include('partials.tip', ['tip' => "毎日、定期実行で確かめます（すぐ確かめるときは、メニューの「設定 → 即時実行 → サーバー環境の点検」）。料金はかかりません。\nすぐ対応：セキュリティの修正が入っていない、または BlogOS の部品に脆弱性がある。\n計画して対応：サポート（セキュリティの修正）の終わりまで6か月以内。\n新しい版が出ただけでは知らせません（同じ系列のセキュリティの修正は入れ、大きな版はサポートの終わりの前に計画して上げる）。\nPHP の Web 側の版は、BlogOS のトップページかこの画面を開いたときに記録した版です（WordPress も同じ PHP で動きます）。"])</h2>
     @include('partials.history-last', ['label' => '最後の点検', 'at' => $environmentRun?->started_at ?? $environment->max('checked_at'), 'result' => $environmentRun?->statusLabel() ?? ($environment->isNotEmpty() ? '成功' : null)])
     {{-- 表は、共通の一覧パネルと同じ見た目。見出しで並べ替え、最初は決まった対象の順（D-177-01） --}}
     @include('partials.list.sortable-table', [
@@ -63,7 +63,7 @@
     <section class="panel" id="backup">
     <h2>バックアップ @include('partials.tip', ['tip' => "毎月、定期実行でサーバーの中（BlogOS の storage。ブラウザから直接は開けない場所）に作り、新しいものから" . config('blogos.backup.keep') . "回分を残します（すぐ作るときは、メニューの「設定 → 即時実行 → バックアップの作成」）。料金はかかりません。\nXServer に何かあったときのために、作ったらここからパソコンにダウンロードしてください（作ってから" . config('blogos.backup.download_days') . "日たってもダウンロードしていないと、お知らせが出ます）。\n秘密の情報（BlogOS の .env・WordPress の wp-config.php・Basic 認証のパスワードのファイル）は、パスワード付きの zip（AES-256）です。7-Zip などで、.env の BLOGOS_BACKUP_PASSPHRASE に決めたパスワード（パスワード管理アプリの控え）を入れて開きます。\n戻す手順は docs/BLOGOS_DEPLOYMENT.md の「バックアップから戻す」にあります。"])</h2>
     @include('partials.history-last', ['label' => '最後の作成', 'at' => $backupRun?->started_at ?? $backups->max('started_at'), 'result' => $backupRun?->statusLabel() ?? $backups->first()?->statusLabel()])
-    <p class="text-muted">次の作成：{{ $backupNextRunAt ? \App\Support\DisplayTime::format($backupNextRunAt, 'Y-m-d H:i') : '定期実行が無効です' }}</p>
+    <p class="text-muted">次回の作成：{{ $backupNextRunAt ? \App\Support\DisplayTime::format($backupNextRunAt, 'Y-m-d H:i') : '定期実行が無効です' }}</p>
     {{-- 表は、共通の一覧パネルと同じ見た目。見出しで並べ替え、最初は作った日時の新しい順（D-177-01）。列の並び：作った日時（作成日に当たる）は右端（D-139-01） --}}
     @include('partials.list.sortable-table', [
         'list'    => $backupList,
@@ -88,11 +88,10 @@
                 <span class="text-muted">選択中のブログ</span>
             @endif
         </h2>
-        @if ($other['home'])
-            <p class="text-muted">サイトの URL：{{ $other['home'] }}{{ $other['blog'] ? '' : '（BlogOS に登録していないサイト）' }}</p>
-        @endif
-        {{-- @include は画面の変数を引き継ぐため、BlogOS の DB のテーブルの情報（リンク・削除済みの件数）は空にして渡す。テーブルは WordPress の DB の画面へつなぐ（D-81） --}}
-        @include('server.database', ['database' => $other['database'], 'wordpressTables' => [], 'wordpressDb' => true, 'breakdown' => null, 'size' => $size])
+        {{-- @include は画面の変数を引き継ぐため、BlogOS の DB のテーブルの情報（リンク）は空にして渡す。テーブルは WordPress の DB の画面へつなぐ（D-81）。
+             サイトの URL は、2列の表の先頭に出す（D-178-01。以前は表の上の文） --}}
+        @include('server.database', ['database' => $other['database'], 'wordpressTables' => [], 'wordpressDb' => true, 'breakdown' => null, 'size' => $size,
+            'siteUrl' => $other['home'], 'siteNote' => $other['blog'] ? null : '（BlogOS に登録していないサイト）'])
         </section>
     @empty
         <section class="panel">

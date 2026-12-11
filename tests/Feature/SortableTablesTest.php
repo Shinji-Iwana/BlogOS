@@ -58,8 +58,8 @@ class SortableTablesTest extends TestCase
         // （DB の「テーブルごとの件数と容量」は、今回の対象外のため表示件数の行のまま）
         $this->get(route('server.index'))->assertOk()
             // サーバー環境の点検（0件）・バックアップ（作った日時の新しい順）・古い記録の削除・ファイル
-            ->assertSeeInOrder(['サーバー環境の点検', '<p class="list-count">全0件</p>', $this->sortedHead('対象', '↑'), 'まだ点検していません。', '全0件を表示'], false)
-            ->assertSeeInOrder(['バックアップ', '<p class="list-count">全2件</p>', $this->sortedHead('作った日時', '↓'), '20 B', '10 B', '全2件を表示'], false)
+            ->assertSeeInOrder(['<h2>環境点検', '<p class="list-count">全0件</p>', $this->sortedHead('対象', '↑'), 'まだ点検していません。', '全0件を表示'], false)
+            ->assertSeeInOrder(['バックアップ', '次回の作成：', '<p class="list-count">全2件</p>', $this->sortedHead('作った日時', '↓'), '20 B', '10 B', '全2件を表示'], false)
             ->assertSeeInOrder(['古い記録の削除', '<p class="list-count">全', $this->sortedHead('記録', '↑'), '件を表示'], false)
             ->assertSeeInOrder(['<h2>ファイル', '<p class="list-count">全', $this->sortedHead('フォルダ', '↑'), 'ログ', '件を表示'], false);
 

@@ -25,7 +25,6 @@ class ListPanelTest extends TestCase
         'images/legacy-replace.blade.php'                  => 1, // 古い画像の置き換え
         'materials/detected.blade.php'                     => 1, // 既存の記事のリンクから教材を登録する
         'materials/index.blade.php'                        => 1, // 教材一覧の「カテゴリごとの、記事で紹介に使える教材の数」（閉じた欄の中）
-        'server/database.blade.php'                        => 1, // XServer情報の「テーブルごとの件数と容量」（閉じた欄の中）
     ];
 
     /**
