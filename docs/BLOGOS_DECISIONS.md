@@ -3104,6 +3104,19 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目181）：resources/views/ai/credits/index.blade.php・modals.blade.php、app/Support/MenuItems.php、resources/views/partials/ai-credit-notice.blade.php、app/Services/Ai/AiApiPolicy.php（止めたときの文の案内）。
 * テスト：tests/Feature/Quality/AiCreditTest.php・ModalModeTest.php。
 
+### 項目182：AIの費用と残高（OpenAI）の「登録の記録」を共通の一覧パネルに（2026-12-12）
+
+**D-182-01 「登録の記録」の表は、共通の一覧パネル（表示項目の設定）で出す**
+* 利用者の指示（2026-12-12）。一覧の表の共通のルール（全○件・見出しで並べ替え・最初の並びの見出しに ↑・↓・ページ送り・15行を超えたら表の中でスクロール）に合わせた。1つの DB のテーブル（ai_credit_entries）の一覧のため、D-177-01 の画面で集めた行の表（SortableList）ではなく、BLOGOS_UI 3-8 の D-160-03 のとおり共通の一覧パネル（partials/list/list-panel ＋ App\Support\ListSettings\Definitions\AiCreditEntryList）にした（DB のアイコンと表示項目（歯車）のアイコンも付く。条件パネルは置かない）。
+* 最初の並びは日時の新しい順（見出し「日時」に ↓）。列は ID・日時・種類・金額・その時点の BlogOS の見込み・差（計算した項目。並べ替えはできない）・メモ・登録した人。行ごとの「削除」は右端の「操作」の列（今までと同じ確認）。
+* 金額の「＋」（課金の印）は付けない（種類の列で分かるため。金額で並べ替えられるよう、数の項目のまま出す）。以前の表の AiCreditService::history() はなくした。
+* 表示項目のポップアップの題名は「AIの費用と残高（OpenAI）登録の記録表示項目」（画面名＋パネル名。D-153-14。詳細の画面の中の一覧と同じく「一覧」を付けない）。
+
+**D-182-02 パネルの名前から「（新しい順）」を外す**
+* 利用者の指示（2026-12-12）。並びは見出しの ↓ で分かるため、パネルの名前は「登録の記録」にした。
+* 実装（項目182）：app/Support/ListSettings/Definitions/AiCreditEntryList.php・ListDefinitions.php、app/Http/Controllers/Ai/AiCreditController.php、app/Services/Ai/AiCreditService.php、resources/views/ai/credits/index.blade.php・partials/entry-actions.blade.php。
+* テスト：tests/Feature/Quality/AiCreditTest.php・ListSettingsTest.php。
+
 
 
 | 事項 | 決める時期 |

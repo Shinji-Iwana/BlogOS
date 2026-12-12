@@ -7,7 +7,6 @@ use App\Models\AiCreditEntry;
 use App\Repositories\AiGenerationRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 
 /**
  * OpenAI の残高（前払いのクレジット）の見込み（D-31-04）。
@@ -107,14 +106,6 @@ class AiCreditService
         $spent = $this->generations->apiCostAfter($base->occurred_at) - $this->generations->apiCostAfter($at);
 
         return round($base->amount + $purchases - $spent, 4);
-    }
-
-    /**
-     * @return Collection<int, AiCreditEntry>
-     */
-    public function history(): Collection
-    {
-        return AiCreditEntry::with('creator:id,name')->latest('occurred_at')->latest('id')->get();
     }
 
     /**

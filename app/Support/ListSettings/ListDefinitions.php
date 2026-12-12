@@ -29,6 +29,8 @@ final class ListDefinitions
         'ai-generations'         => Definitions\AiGenerationList::class,
         'ai-batches'             => Definitions\AiBatchList::class,
         'ai-price-changes'       => Definitions\AiPriceChangeList::class,
+        // AIの費用と残高（OpenAI）の「登録の記録」パネル（D-182-01）
+        'ai-credit-entries'      => Definitions\AiCreditEntryList::class,
         'blogs'                  => Definitions\BlogList::class,
         'blog-histories'         => Definitions\BlogHistoryList::class,
         'blog-setting-histories' => Definitions\BlogSettingHistoryList::class,

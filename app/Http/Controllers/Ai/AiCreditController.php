@@ -10,6 +10,8 @@ use App\Services\Voice\VoiceSettings;
 use App\Repositories\AiGenerationRepository;
 use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiCreditService;
+use App\Support\ListSettings\Definitions\AiCreditEntryList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -38,7 +40,8 @@ class AiCreditController extends Controller
 
         return view('ai.credits.index', [
             'status'     => $this->credits->status(),
-            'history'    => ListPage::of($this->credits->history(), 'history_page'),
+            // 「登録の記録」パネルは、共通の一覧パネル（表示項目の設定。D-182-01。以前は ListPage の表）
+            'history'    => new ListTable(app(AiCreditEntryList::class), $request),
             'usage'      => $usage = $this->generations->apiUsageByDay($from, $to),
             'usagePage'  => ListPage::of($usage, 'usage_page'),
             'byPurpose'  => $this->usageByPurpose($from, $to),

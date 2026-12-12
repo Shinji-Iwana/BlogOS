@@ -151,43 +151,14 @@
     {{ $usagePage->links() }}
     </section>
 
-    <section class="panel">
-    <h2>登録の記録（新しい順）</h2>
-    @if ($history->isEmpty())
-        <p>まだ登録はありません。</p>
-    @else
-        @include('partials.history-count', ['paginator' => $history])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead><tr><th>日時</th><th>種類</th><th>金額</th><th>その時点の BlogOS の見込み・差</th><th>メモ</th><th>登録した人</th><th></th></tr></thead>
-                <tbody>
-                    @foreach ($history as $entry)
-                        <tr>
-                            <td>{{ \App\Support\DisplayTime::format($entry->occurred_at) }}</td>
-                            <td>{{ $entry->type->label() }}</td>
-                            <td>{{ $entry->type === \App\Enums\AiCreditEntryType::Purchase ? '＋' : '' }}${{ number_format($entry->amount, 2) }}</td>
-                            <td>
-                                @if ($entry->estimated_balance !== null)
-                                    ${{ number_format($entry->estimated_balance, 2) }}（差 {{ sprintf('%+.2f', $entry->amount - $entry->estimated_balance) }}）
-                                @else - @endif
-                            </td>
-                            <td>{{ $entry->note }}</td>
-                            <td>{{ $entry->creator?->name ?? '-' }}</td>
-                            <td>
-                                <form method="POST" action="{{ route('ai.credits.destroy', ['id' => $entry->id]) }}" onsubmit="return confirm('この記録を削除しますか？（登録の誤りを直すとき）');">
-                                    @csrf
-                                    @method('DELETE')
-                                    @include('partials.selected-blog-field')
-                                    <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])削除</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $history->links() }}
-    @endif
-    </section>
+    {{-- 登録の記録：共通の一覧パネル（全○件・見出しで並べ替え（最初は日時の新しい順で、見出しに ↓）・15行でスクロール・ページ送り・DB と表示項目のアイコン。
+         パネルの題名から「（新しい順）」を外した（見出しの ↓ で分かるため）。行ごとの「削除」は右端。D-182-01・D-182-02） --}}
+    @include('partials.list.list-panel', [
+        'list'       => $history,
+        'title'      => '登録の記録',
+        'dbUrl'      => route('database.blogos-db.index', ['table' => 'ai_credit_entries']),
+        'dbTitle'    => 'AIのクレジットの記録一覧',
+        'rowActions' => ['heading' => '操作', 'view' => 'ai.credits.partials.entry-actions'],
+    ])
 
 @endsection

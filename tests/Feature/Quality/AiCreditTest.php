@@ -103,7 +103,27 @@ class AiCreditTest extends TestCase
         $this->assertSame(14.50, app(AiCreditService::class)->status()['balance']);
 
         // 画面：見込みと、OpenAI の画面と比べるための日ごとの記録
-        $this->get(route('ai.credits.index'))->assertOk()->assertSee('$14.50')->assertSee('gpt-6-luna')->assertSee('差 -0.18');
+        $html = $this->get(route('ai.credits.index'))->assertOk()->assertSee('$14.50')->assertSee('gpt-6-luna')->assertSee('差 -0.18')->getContent();
+
+        // 「登録の記録」は共通の一覧パネル（D-182-01）。題名に「（新しい順）」を付けず、全○件・見出しで並べ替え（最初は日時の降順で ↓）・15行のスクロール・ページ送り・DB と表示項目のアイコン
+        $this->assertStringNotContainsString('登録の記録（新しい順）', $html);
+        $this->assertMatchesRegularExpression('/<section class="panel list-panel" id="[^"]*-panel">\s*<h2 class="panel-title-row">\s*<span class="panel-title-text">登録の記録<\/span>/', $html);
+        preg_match('/<span class="panel-title-text">登録の記録<\/span>.*?<\/section>/s', $html, $panel);
+        $this->assertStringContainsString('<p class="list-count">全3件</p>', $panel[0]);
+        $this->assertStringContainsString('<div class="list-table-scroll" data-list-scroll>', $panel[0]);
+        $this->assertMatchesRegularExpression('/<th class="list-sortable"><a [^>]*>日時<span class="list-sort-icon" aria-label="降順">↓<\/span><\/a><\/th>/', $panel[0]);
+        foreach (['種類', '金額', 'メモ', '登録した人'] as $heading) {
+            $this->assertMatchesRegularExpression('/<th class="list-sortable"><a [^>]*>' . $heading . '<\/a><\/th>/', $panel[0], $heading);
+        }
+        $this->assertStringContainsString('全3件を表示', $panel[0]);
+        $this->assertStringContainsString(route('database.blogos-db.index', ['table' => 'ai_credit_entries']), $panel[0]);
+        $this->assertStringContainsString('title="表示項目"', $panel[0]);
+        // 行：新しい順（最後の残高の確認 → 課金 → 最初の残高の確認）。金額・種類・見込みと差・右端の削除
+        preg_match_all('/<td data-label="種類">([^<]+)<\/td>/', $panel[0], $types);
+        $this->assertSame(['残高の確認', '課金', '残高の確認'], $types[1]);
+        $this->assertStringContainsString('<td data-label="金額" class="cell-num">$10.00</td>', $panel[0]);
+        $this->assertStringContainsString('$14.68（差 -0.18）', $panel[0]);
+        $this->assertSame(3, substr_count($panel[0], 'この記録を削除しますか？'));
     }
 
     public function test_usage_is_broken_down_by_purpose_and_trigger(): void
