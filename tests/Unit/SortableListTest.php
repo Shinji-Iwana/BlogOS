@@ -63,4 +63,19 @@ class SortableListTest extends TestCase
         $this->assertSame(51, $list->rows()->total());
         $this->assertSame(['n051'], $list->rows()->pluck('name')->all());
     }
+
+    /**
+     * 項目の名前が PHP の関数の名前（count・url）と同じでも、行の項目の値で並べる（D-183-03）
+     */
+    public function test_string_sorters_are_field_names_even_if_they_name_functions(): void
+    {
+        $rows = [(object) ['url' => '/b', 'count' => 2], (object) ['url' => '/c', 'count' => 10], (object) ['url' => '/a', 'count' => 1]];
+        $request = Request::create('http://localhost/x', 'GET', ['items_sort' => 'url', 'items_dir' => 'asc']);
+        $this->app->instance('request', $request);
+        $this->assertSame(['/a', '/b', '/c'], (new SortableList($rows, 'items', ['url' => 'url', 'count' => 'count'], ['count', 'desc'], $request))->rows()->pluck('url')->all());
+
+        $request = Request::create('http://localhost/x', 'GET', ['items_sort' => 'count', 'items_dir' => 'asc']);
+        $this->app->instance('request', $request);
+        $this->assertSame([1, 2, 10], (new SortableList($rows, 'items', ['url' => 'url', 'count' => 'count'], ['url', 'asc'], $request))->rows()->pluck('count')->all());
+    }
 }

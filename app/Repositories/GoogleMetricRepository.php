@@ -269,11 +269,11 @@ class GoogleMetricRepository
     }
 
     /**
-     * 記事に対応付けられなかったURLのうち、指標の大きいもの（照合の漏れや、記事以外のページを確認するため）
+     * 記事に対応付けられなかったURL（照合の漏れや、記事以外のページを確認するため）。GA4 の表示回数の多い順の全件（D-183-02。以前は上位30件）
      *
      * @return Collection<int, object{url: string, value: int}>
      */
-    public function unresolvedUrls(int $blogId, Carbon $from, Carbon $to, int $limit = 30): Collection
+    public function unresolvedUrls(int $blogId, Carbon $from, Carbon $to): Collection
     {
         return DB::table('google_analytics_page_daily')
             ->where('blog_id', $blogId)
@@ -283,7 +283,6 @@ class GoogleMetricRepository
             ->groupBy('page_path_hash', 'page_path')
             ->selectRaw('page_path as url, sum(screen_page_views) as value')
             ->orderByDesc('value')
-            ->limit($limit)
             ->get();
     }
 

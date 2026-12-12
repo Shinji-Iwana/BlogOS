@@ -3117,6 +3117,24 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目182）：app/Support/ListSettings/Definitions/AiCreditEntryList.php・ListDefinitions.php、app/Http/Controllers/Ai/AiCreditController.php、app/Services/Ai/AiCreditService.php、resources/views/ai/credits/index.blade.php・partials/entry-actions.blade.php。
 * テスト：tests/Feature/Quality/AiCreditTest.php・ListSettingsTest.php。
 
+### 項目183：分析の「記事ごと」「記事に対応付けられなかったページ」を共通の一覧の表に（2026-12-12）
+
+**D-183-01 「記事ごと」の表は、見出しで並べ替える共通の一覧の表にする**
+* 利用者の指示（2026-12-12）。パネルの中の「並べ替え：表示回数（GA4） クリック（Search Console） 検索での表示回数 収益（AdSense）」のリンクと sort の引数をなくし、表の見出しで並べ替えるようにした。表は一覧の表の共通のルール（全○件・15行を超えたら表の中でスクロール・「全○件中 a〜b件を表示」とページ送り）にした。
+* GA4・Search Console・AdSense の数字を記事ごとに集計した表（1つの DB のテーブルの一覧ではない）のため、D-177-01 の画面で集めた行の表（partials/list/sortable-table・App\Support\SortableList）にした（設定と DB のアイコンは置かない）。
+* 最初の並びは表示回数の多い順（見出し「表示回数」に ↓）。全ての列（記事・表示回数・クリック・検索での表示回数・CTR・平均掲載順位・収益）で並べ替えられる。記事の列はタイトルで並べるため、全件の記事を先に読むようにした。値がない行（CTR・平均掲載順位がない記事）は、昇順・降順のどちらでも後ろ。
+* 期間（7日・28日・90日・365日）のリンクは、表の並べ替えをそのままにし、ページを1ページ目に戻す。
+
+**D-183-02 「記事に対応付けられなかったページ」を、箇条書きから共通の一覧の表にする**
+* 利用者の指示（2026-12-12）。D-183-01 と同じ表（全○件・15行でスクロール・ページ送り・見出しで並べ替え）にした。列は「ページ」（URL。リンク）と「表示回数（GA4）」。最初の並びは表示回数の多い順（見出し「表示回数（GA4）」に ↓）。
+* 以前の上位30件の上限をなくし、全件を出す（ページ送りがあるため）。
+* 並びは見出しの ↓ で分かるため、パネルの名前から「（GA4の表示回数の多い順）」を外した（D-182-02 と同じ考え。GA4 の数字であることは列の見出しに書いた。開発支援AIの判断）。
+
+**D-183-03 SortableList の並べ替えの項目の文字列は、いつも行の項目の名前として読む**
+* 開発支援AIの判断（2026-12-12。D-183-02 の確かめで見つけた不具合）。以前は文字列が PHP の関数の名前と同じだと関数として呼んでいたため、「ページ」（url）で並べ替えると画面がエラーになった。同じ理由で、PageSpeed Insights情報の「多い問題」の「記事の数」（count）の並べ替えも、記事の数で並んでいなかった（D-177-01 からの不具合）。行から値を取り出す関数は fn（Closure）で渡す。
+* 実装（項目183）：app/Http/Controllers/Analytics/AnalyticsController.php、app/Repositories/GoogleMetricRepository.php（unresolvedUrls() の件数の上限をなくした）、app/Support/SortableList.php、resources/views/analytics/index.blade.php・partials/article-row.blade.php・partials/unresolved-row.blade.php。
+* テスト：tests/Feature/Google/GoogleIntegrationTest.php、tests/Unit/SortableListTest.php。
+
 
 
 | 事項 | 決める時期 |

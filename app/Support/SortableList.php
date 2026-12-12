@@ -34,13 +34,14 @@ class SortableList
     /**
      * @param  iterable<mixed>  $items  決まった並びに並べた行
      * @param  string  $name  画面の中の表の名前（URL の引数の頭・ページの名前・表の位置 #{name}）
-     * @param  array<string, callable|string>  $sorters  並べ替えできる項目（キー => 行から値を取り出す関数か、行の項目の名前）
+     * @param  array<string, \Closure|string>  $sorters  並べ替えできる項目（キー => 行から値を取り出す関数（fn）か、行の項目の名前）
      * @param  array{0: string, 1: string}  $default  決まった並び（[キー, 'asc'|'desc']）。行はこの並びで渡す
      */
     public function __construct(iterable $items, protected string $name, array $sorters, protected array $default, ?Request $request = null)
     {
         $request ??= request();
-        $this->sorters = array_map(fn ($sorter) => is_callable($sorter) ? \Closure::fromCallable($sorter) : fn ($row) => data_get($row, $sorter), $sorters);
+        // 文字列はいつも行の項目の名前として読む（'count'・'url' などが PHP の関数として呼ばれないように。D-183-03）
+        $this->sorters = array_map(fn ($sorter) => $sorter instanceof \Closure ? $sorter : fn ($row) => data_get($row, $sorter), $sorters);
 
         $key = (string) $request->query($name . '_sort', '');
         $dir = (string) $request->query($name . '_dir', '');

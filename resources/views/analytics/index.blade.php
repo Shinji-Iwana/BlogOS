@@ -17,7 +17,8 @@
             @if ($period === $days)
                 <strong>{{ $period }}日</strong>
             @else
-                <a href="{{ route('analytics.index', ['days' => $period, 'sort' => $sort]) }}">{{ $period }}日</a>
+                {{-- 表の並べ替えはそのままにし、ページは1ページ目に戻す --}}
+                <a href="{{ request()->fullUrlWithQuery(['days' => $period, 'articles_page' => null, 'unresolved_page' => null]) }}">{{ $period }}日</a>
             @endif
         @endforeach
         （{{ $from->toDateString() }}〜{{ $to->toDateString() }}）
@@ -65,61 +66,27 @@
     </table>
     </section>
 
+    {{-- 記事ごと。表は、共通の一覧パネルと同じ見た目。見出しで並べ替え、最初は表示回数の多い順（D-183-01。以前の「並べ替え：」のリンクはなくした） --}}
     <section class="panel">
     <h2>記事ごと</h2>
-    <p>
-        並べ替え：
-        @foreach (['views' => '表示回数（GA4）', 'clicks' => 'クリック（Search Console）', 'impressions' => '検索での表示回数', 'earnings' => '収益（AdSense）'] as $key => $label)
-            @if ($key === $sort)
-                <strong>{{ $label }}</strong>
-            @else
-                <a href="{{ route('analytics.index', ['days' => $days, 'sort' => $key]) }}">{{ $label }}</a>
-            @endif
-        @endforeach
-    </p>
-
-    @include('partials.history-count', ['paginator' => $articles, 'order' => '並べ替えの順'])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>記事</th><th>表示回数</th><th>クリック</th><th>検索での表示回数</th><th>CTR</th><th>平均掲載順位</th><th>収益</th></tr></thead>
-            <tbody>
-                @forelse ($articles as $row)
-                    @php
-                        $article = $row->post_id ? ($posts[$row->post_id] ?? null) : ($pages[$row->page_id] ?? null);
-                    @endphp
-                    <tr>
-                        <td>
-                            @if ($article)
-                                <a href="{{ route('articles.show', ['type' => $row->post_id ? 'posts' : 'pages', 'id' => $article->id]) }}">{{ $article->title_raw ?: '（タイトルなし）' }}</a>
-                                @if ($article->wordpress_deleted_at)（削除済み）@endif
-                            @endif
-                        </td>
-                        <td>{{ number_format($row->views) }}</td>
-                        <td>{{ number_format($row->clicks) }}</td>
-                        <td>{{ number_format($row->impressions) }}</td>
-                        <td>{{ $row->impressions > 0 ? round($row->clicks / $row->impressions * 100, 2) . '%' : '-' }}</td>
-                        <td>{{ $row->position !== null ? round($row->position, 1) : '-' }}</td>
-                        <td>{{ $row->earnings > 0 ? number_format($row->earnings, 2) : '-' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7">データがありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $articles->links() }}
+    @include('partials.list.sortable-table', [
+        'list'    => $articles,
+        'columns' => [['heading' => '記事', 'key' => 'title'], ['heading' => '表示回数', 'key' => 'views'], ['heading' => 'クリック', 'key' => 'clicks'], ['heading' => '検索での表示回数', 'key' => 'impressions'],
+            ['heading' => 'CTR', 'key' => 'ctr'], ['heading' => '平均掲載順位', 'key' => 'position'], ['heading' => '収益', 'key' => 'earnings']],
+        'row'     => 'analytics.partials.article-row',
+        'empty'   => 'データがありません。',
+    ])
     </section>
 
+    {{-- 記事に対応付けられなかったページ。全件を共通の一覧の表で出し、最初は GA4 の表示回数の多い順（D-183-02。以前は上位30件の箇条書き） --}}
     <section class="panel">
-    <h2>記事に対応付けられなかったページ（GA4の表示回数の多い順）</h2>
+    <h2>記事に対応付けられなかったページ</h2>
     <p>トップページ・カテゴリのページなど、記事以外のページもここに表示されます。</p>
-    <ul>
-        @forelse ($unresolved as $row)
-            <li>{{ \App\Support\UrlLink::html($row->url) }}：{{ number_format($row->value) }}</li>
-        @empty
-            <li>ありません。</li>
-        @endforelse
-    </ul>
+    @include('partials.list.sortable-table', [
+        'list'    => $unresolved,
+        'columns' => [['heading' => 'ページ', 'key' => 'url'], ['heading' => '表示回数（GA4）', 'key' => 'value']],
+        'row'     => 'analytics.partials.unresolved-row',
+    ])
     </section>
 
 @endsection

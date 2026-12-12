@@ -535,8 +535,20 @@ class GoogleIntegrationTest extends TestCase
         $post = $this->createArticles();
         app(GoogleFetchService::class)->run($this->blog, SyncTrigger::Manual, null, null, Carbon::parse('2026-09-10'), Carbon::parse('2026-09-10'));
 
-        $this->actingAs($this->user)->get(route('analytics.index'))->assertOk()->assertSee('記事100')->assertSee('12.50 JPY');
-        $this->actingAs($this->user)->get(route('analytics.index', ['days' => 7, 'sort' => 'earnings']))->assertOk();
+        // 記事ごと・記事に対応付けられなかったページは共通の一覧の表（全○件・見出しで並べ替え・最初の並びの見出しに ↓。D-183-01・D-183-02）
+        $analytics = $this->actingAs($this->user)->get(route('analytics.index'))->assertOk()->assertSee('記事100')->assertSee('12.50 JPY')
+            ->assertDontSee('並べ替え：')->assertDontSee('（GA4の表示回数の多い順）')
+            ->assertSeeInOrder(['<h2>記事ごと</h2>', '<p class="list-count">全', '表示回数<span class="list-sort-icon" aria-label="降順">↓</span>',
+                '<h2>記事に対応付けられなかったページ</h2>', '<p class="list-count">全', '表示回数（GA4）<span class="list-sort-icon" aria-label="降順">↓</span>'], false)
+            ->getContent();
+        $this->assertSame(2, substr_count($analytics, 'class="list-table-scroll" data-list-scroll'));
+        $this->assertStringContainsString('<td data-label="表示回数" class="cell-num cell-nowrap">', $analytics);
+        $this->actingAs($this->user)->get(route('analytics.index', ['days' => 7, 'articles_sort' => 'earnings', 'articles_dir' => 'desc']))->assertOk()
+            ->assertSee('収益<span class="list-sort-icon" aria-label="降順">↓</span>', false)
+            ->assertDontSee('表示回数<span class="list-sort-icon"', false);
+        // ページの URL でも並べ替えられる（url は PHP の関数の名前と同じ。D-183-03）
+        $this->actingAs($this->user)->get(route('analytics.index', ['unresolved_sort' => 'url', 'unresolved_dir' => 'asc']))->assertOk()
+            ->assertSee('ページ<span class="list-sort-icon" aria-label="昇順">↑</span>', false);
         $this->actingAs($this->user)->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))
             ->assertOk()
             ->assertSee('php 入門')
