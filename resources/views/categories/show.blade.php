@@ -12,7 +12,7 @@
 
     「詳細」パネルの下の「関連記事」パネルに、このカテゴリが付いた投稿の一覧を出す（D-145-02）。
     一覧パネルと同じ部品（partials/list/list-panel）で、「検索条件」（カテゴリ：このカテゴリ）・見出しでの並べ替え・ページ送り・設定（歯車）のアイコンを出す。
-    表は表示項目の設定で決める（一覧の定義は App\Support\ListSettings\Definitions\CategoryArticleList。条件パネル・DB のアイコン・変更履歴パネルは出さない。D-154-02）
+    表は表示項目の設定で決める（一覧の定義は App\Support\ListSettings\Definitions\CategoryArticleList。条件パネル・DB のアイコン・履歴パネルは出さない。D-154-02）
 --}}
 
 @extends('layouts.app')

@@ -11,14 +11,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 一覧の変更履歴パネルの一覧（一覧の下に出す。D-153-12。docs/BLOGOS_UI.md 3-8・3-9）。
+ * 一覧の履歴パネルの一覧（一覧の下に出す。D-153-12。docs/BLOGOS_UI.md 3-8・3-9）。
  *
  * 行：一覧（元の一覧）の検索条件に合う行の、変更履歴のテーブル（DatabaseTables::history）の行。元の一覧の条件をそのまま使う（この一覧の条件パネルはない）。
  * 「検索条件」の表は、元の一覧と同じものを出す。並べ替えていないときは、更新日時（changed_at）の新しい順。
  * 外せない項目は、ID（履歴の詳細を開くリンク）と更新日時（リンクにしない）。設定は元の一覧ごと（キーは「元の一覧のキー.histories」）。
  * 最初の設定（⑦）：ID・更新日時・元の行の名前・項目・変更前・変更後（計算した項目）・変更元・利用者
  *
- * DB確認の画面（/database/ の中）でない画面の変更履歴パネルは、更新日時が直近7日（今日を含む7日。日本時間の日付）の行だけを出し、
+ * DB確認の画面（/database/ の中）でない画面の履歴パネルは、更新日時が直近7日（今日を含む7日。日本時間の日付）の行だけを出し、
  * 「検索条件」の表の最後に「更新日時：a〜b」を出す。DB のアイコンで開く DB確認の一覧にも、この更新日時の条件を引き継ぐ。
  * 全ての履歴は DB確認の画面で見る（D-162-01）
  */
@@ -30,7 +30,7 @@ final class HistoryList extends ListDefinition
     /** 更新日時の列（外せない項目） */
     public const CHANGED_AT = 'changed_at';
 
-    /** DB確認の画面でない画面の変更履歴パネルに出す日数（今日を含む。D-162-01） */
+    /** DB確認の画面でない画面の履歴パネルに出す日数（今日を含む。D-162-01） */
     public const RECENT_DAYS = 7;
 
     /** 「検索条件」の表の、更新日時の見出し */
@@ -68,11 +68,11 @@ final class HistoryList extends ListDefinition
     }
 
     /**
-     * 「画面の名前 + パネルの名前」（例：カテゴリ変更履歴。表示項目のポップアップの題名は、これに「表示項目」を付ける。D-153-14）
+     * 「画面の名前 + パネルの名前」（例：カテゴリ履歴。表示項目のポップアップの題名は、これに「表示項目」を付ける。D-153-14。パネルの名前は「履歴」。D-184-01）
      */
     public function title(): string
     {
-        return preg_replace('/一覧$/u', '', $this->parent->title()) . '変更履歴';
+        return preg_replace('/一覧$/u', '', $this->parent->title()) . '履歴';
     }
 
     public function table(): string
@@ -126,7 +126,7 @@ final class HistoryList extends ListDefinition
     }
 
     /**
-     * 更新日時の条件（日本時間の日付。['from' => 今日の6日前, 'to' => 今日]）。DB確認の画面（/database/ の中）の変更履歴パネルは、全ての履歴を出すため null（D-162-01）
+     * 更新日時の条件（日本時間の日付。['from' => 今日の6日前, 'to' => 今日]）。DB確認の画面（/database/ の中）の履歴パネルは、全ての履歴を出すため null（D-162-01）
      *
      * @return array{from: string, to: string}|null
      */
@@ -214,6 +214,6 @@ final class HistoryList extends ListDefinition
 
     public function emptyText(): string
     {
-        return '変更履歴はありません。';
+        return '履歴はありません。';
     }
 }

@@ -60,8 +60,8 @@ class ArticleListsTest extends TestCase
         $this->assertStringContainsString('WordPress側で完全に削除されたものは含みません。', $html);
         // 条件パネル：タイトル・ステータス・作業状態
         $this->assertSame(['タイトル', 'ステータス', '作業状態'], array_column($list->filterFields(), 'heading'));
-        // 下に、投稿の変更履歴パネル（設定のポップアップは「投稿変更履歴表示項目」）
-        $this->assertStringContainsString('投稿変更履歴表示項目', $html);
+        // 下に、投稿の履歴パネル（設定のポップアップは「投稿履歴表示項目」。D-184-01）
+        $this->assertStringContainsString('投稿履歴表示項目', $html);
 
         // タイトルで検索
         $this->assertSame([$old->id], collect($this->get(route('articles.index', ['type' => 'posts', 'f' => ['base.title_raw' => '古い']]))->viewData('list')->rows()->items())->pluck('__id')->all());
@@ -98,7 +98,7 @@ class ArticleListsTest extends TestCase
     }
 
     /**
-     * WordPress反映履歴一覧：新しい順（ID に ↓）。結果が確定していない記録の行は赤。変更履歴パネルはない
+     * WordPress反映履歴一覧：新しい順（ID に ↓）。結果が確定していない記録の行は赤。履歴パネルはない
      */
     public function test_push_operation_list(): void
     {

@@ -3135,6 +3135,31 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目183）：app/Http/Controllers/Analytics/AnalyticsController.php、app/Repositories/GoogleMetricRepository.php（unresolvedUrls() の件数の上限をなくした）、app/Support/SortableList.php、resources/views/analytics/index.blade.php・partials/article-row.blade.php・partials/unresolved-row.blade.php。
 * テスト：tests/Feature/Google/GoogleIntegrationTest.php、tests/Unit/SortableListTest.php。
 
+### 項目184：一覧の画面の共通の形を「条件」＋「一覧」＋「履歴」パネルに（2026-12-13）
+
+**D-184-01 一覧パネルの下のパネルの題名を「変更履歴」から「履歴」にする**
+* 利用者の指示（2026-12-13）。一覧の画面の共通の形（D-153-12）を、「条件」パネル＋「一覧」パネル＋「履歴」パネルにする。対応済みの画面（共通の一覧パネル partials/list/list-panel が一覧パネルの下に出すパネル。カテゴリ一覧・タグ一覧・投稿一覧・固定ページ一覧・編集案一覧・ブログ一覧・DB確認の一覧など）は、共通の部品を直して全て変える。
+* 表示項目のポップアップの題名も、「画面の名前＋パネルの名前＋表示項目」（D-153-14）に合わせて「○○履歴表示項目」にする（例：カテゴリ履歴表示項目。以前はカテゴリ変更履歴表示項目）。行がないときの文も「履歴はありません。」にする（以前は「変更履歴はありません。」）。
+* 変えないもの（開発支援AIの判断。共通の形のパネルではないため）：DB確認の詳細の「変更履歴」パネル（D-134）、編集案の画面の「変更履歴」、投稿詳細・固定ページ詳細の「管理情報の変更履歴」。DB のアイコンのツールチップ「DB（変更履歴一覧）」と、表示項目のポップアップのテーブルの名前（例：カテゴリの変更履歴）は、DB のテーブルの名前のため、そのまま。
+* 実装（項目184）：resources/views/partials/list/history-panel.blade.php、app/Support/ListSettings/Definitions/HistoryList.php（title()・emptyText()）、resources/views/partials/list/list-panel.blade.php（説明の文だけ）。
+* テスト：tests/Feature/ListHistoryPanelTest.php、tests/Feature/ArticleListsTest.php、tests/Feature/Push/CategoryListTest.php、tests/Feature/Push/TagScreensTest.php、tests/Feature/Categories/CategorySuggestionTest.php。
+
+**D-184-02 BlogOS の DB のテーブルの詳細の「変更履歴」パネルも「履歴」にする**
+* 利用者の指示（2026-12-13）。D-184-01 で変えないとしたもののうち、DB確認の詳細の「変更履歴」パネル（D-134）の題名も「履歴」にする。中身（日時・変更の元・項目の行を押すと全ての項目を開く形）と DB のアイコンは今のまま。
+* DB のアイコンのツールチップ「DB（変更履歴一覧）」は、開く先（DB確認の変更履歴のテーブルの一覧）の名前のため、そのまま（開発支援AIの判断）。
+
+**D-184-03 編集案の画面の「変更履歴」を、共通の一覧パネルの「履歴」パネルにする**
+* 利用者の指示（2026-12-13。共通のルールに従った表示になっていなかったため）。以前は、パネルの外の見出し「変更履歴」と、表示件数の行・全件の表・ページ送り（ListPage）だった。
+* 一覧の画面の履歴パネル（D-153-12・D-162-01）と同じ形にする：題名「履歴」、「検索条件」（編集案：#ID・更新日時：a〜b）→「全○件」→ 表（15行を超える分はスクロール）→ ページ送り、題名の行の右端に DB と設定（歯車）のアイコン。条件パネルはない（詳細の画面の中のパネルのため）。
+* 行は、この編集案の変更履歴のうち、更新日時が直近7日の行（DB確認の画面でない画面の履歴パネルと同じ。D-162-01）。全ての履歴は、DB のアイコンで開く DB確認の一覧（この編集案と更新日時の条件を引き継ぐ）で見る。以前は全ての履歴を出していた。
+* 項目・並び・変更前／変更後の出し方は、編集案一覧の履歴パネルと同じ。最初の設定は ID・更新日時・項目・変更前・変更後・変更元・反映（反映の記録）・利用者（この編集案の行だけのため、編集案の名前の列は置かない。以前の「変更元」の「（反映 #ID）」は反映の列にした）。表示項目の設定は編集案一覧の履歴パネルと分け（キー draft-histories）、ポップアップの題名は「編集案詳細履歴表示項目」（タグ詳細の関連記事と同じ付け方。開発支援AIの判断）。
+
+**D-184-04 コードの中の呼び名も「履歴パネル」にそろえる**
+* 利用者の指示（2026-12-13。画面のパネルの名前とコードの説明の呼び名を合わせるため）。D-184-01 で変えないとしたコードの説明（コメント・テストの説明）の「変更履歴パネル」「変更履歴のパネル」を「履歴パネル」「履歴のパネル」にする。DB のテーブル（変更履歴のテーブル・変更履歴一覧）を指す「変更履歴」は、そのまま。
+* 投稿詳細・固定ページ詳細の「管理情報の変更履歴」は、今回の指示の対象外のため、今のまま（開発支援AIの判断）。
+* 実装（D-184-02〜04）：resources/views/database/blogos-db/show.blade.php、app/Support/ListSettings/Definitions/DraftHistoryList.php（新規）、app/Support/ListSettings/ListDefinitions.php、app/Http/Controllers/Articles/DraftController.php、resources/views/drafts/edit.blade.php、app/Repositories/ArticleDraftRepository.php（使わなくなった histories() を外した）、コメントの呼び名（app・resources・tests の32ファイル）。
+* テスト：tests/Feature/BlogOsDbTest.php、tests/Feature/ListHistoryPanelTest.php（編集案の画面の履歴パネル）、tests/Feature/ListSettingsTest.php（表示項目の題名）。
+
 
 
 | 事項 | 決める時期 |

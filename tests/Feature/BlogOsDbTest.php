@@ -75,7 +75,7 @@ class BlogOsDbTest extends TestCase
             ->assertSee('（<a href="' . route('database.blogos-db.show', ['table' => 'blogs', 'id' => $blog->id]) . '">Example Blog #' . $blog->id . '</a>）', false)
             ->assertSee('（<a href="' . route('database.blogos-db.show', ['table' => 'users', 'id' => $user->id]) . '">管理者 #' . $user->id . '</a>）', false)
             ->assertSeeInOrder(['<h2>関連', '同期の対象ごとの結果（sync_run_resources）', 'sync_run_id', '>1</a>'], false)
-            ->assertDontSee('<span class="panel-title-text">変更履歴</span>', false);
+            ->assertDontSee('<span class="panel-title-text">履歴</span>', false);
 
         // 関連の件数から開く一覧は、その行に絞る（最初の条件として、その列の項目の条件。つながる先に名前がないため、列の値の範囲。同じ値なら1つだけ出す。D-153-16）
         $this->get(route('database.blogos-db.index', ['table' => 'sync_run_resources', 'column' => 'sync_run_id', 'value' => $old]))->assertOk()
@@ -130,16 +130,16 @@ class BlogOsDbTest extends TestCase
         $this->get(route('database.blogos-db.index', ['table' => 'blog_settings']))->assertOk()
             ->assertDontSee('全てのブログの行');
 
-        // 変更履歴のパネル（履歴のテーブルは、関連のパネルには出さない）
+        // 履歴のパネル（履歴のテーブルは、関連のパネルには出さない）
         $this->get(route('database.blogos-db.show', ['table' => 'blogs', 'id' => $blog->id]))->assertOk()
-            ->assertSeeInOrder(['<span class="panel-title-text">変更履歴</span>', '旧名'], false)
+            ->assertSeeInOrder(['<span class="panel-title-text">履歴</span>', '旧名'], false)
             // アコーディオンの題名の項目は「 / 」でつなぐ（D-114-01）。変更の元は日本語の名前（D-134-03）
             ->assertSee(' / BlogOS の画面での手動の編集 / display_name</summary>', false)
             ->assertDontSee('ブログの変更履歴（blog_histories）');
     }
 
     /**
-     * 取り込んだ WordPress のデータの11テーブルの詳細にも変更履歴パネルを出し、関連パネルには変更履歴の行を出さない（D-134-01）。
+     * 取り込んだ WordPress のデータの11テーブルの詳細にも履歴パネルを出し、関連パネルには変更履歴の行を出さない（D-134-01）。
      * 題名の右端の DB のアイコンは、このレコードに絞った変更履歴一覧を開く（D-134-02）。アコーディオンを開くと、変更履歴の全ての項目を出す
      */
     public function test_history_panel_with_db_icon(): void
@@ -151,7 +151,7 @@ class BlogOsDbTest extends TestCase
         $listUrl = route('database.blogos-db.index', ['table' => 'post_histories', 'column' => 'post_id', 'value' => $post->id]);
 
         $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
-            ->assertSeeInOrder(['<span class="panel-title-text">変更履歴</span>', 'href="' . e($listUrl) . '"', 'title="DB（変更履歴一覧）"', '表示件数：1件'], false)
+            ->assertSeeInOrder(['<span class="panel-title-text">履歴</span>', 'href="' . e($listUrl) . '"', 'title="DB（変更履歴一覧）"', '表示件数：1件'], false)
             ->assertSee(' / 同期で取り込んだ WordPress 側の変更 / title_raw</summary>', false)
             ->assertSeeInOrder(['change_set_id', 'set-1', 'field', 'title_raw', 'old_value', '古い題名', 'new_value', 'source', 'wp_sync', 'changed_at'], false)
             ->assertDontSee('（post_histories）');
@@ -161,7 +161,7 @@ class BlogOsDbTest extends TestCase
         $this->assertSame(1, $list->rows()->total());
         $this->assertSame(['はじめての記事'], array_values($list->conditions()));
 
-        // 履歴のテーブルのない詳細には、変更履歴パネルも DB のアイコンも出さない
+        // 履歴のテーブルのない詳細には、履歴パネルも DB のアイコンも出さない
         $this->get(route('database.blogos-db.show', ['table' => 'users', 'id' => auth()->id()]))->assertOk()
             ->assertDontSee('DB（変更履歴一覧）');
     }

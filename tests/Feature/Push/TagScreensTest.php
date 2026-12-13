@@ -51,7 +51,7 @@ class TagScreensTest extends TestCase
     }
 
     /**
-     * タグ一覧：条件パネルと一覧パネル（ID・名前・スラッグ・記事）。右端は 新規 → DB → 設定（企画のアイコンはない）。ID から詳細を開く。下に変更履歴パネル
+     * タグ一覧：条件パネルと一覧パネル（ID・名前・スラッグ・記事）。右端は 新規 → DB → 設定（企画のアイコンはない）。ID から詳細を開く。下に履歴パネル
      */
     public function test_list_columns_icons_and_links(): void
     {
@@ -67,7 +67,7 @@ class TagScreensTest extends TestCase
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="tag-create-modal" data-modal-mode="create" title="新規".*?</button>\s*<a href="' . preg_quote(route('database.blogos-db.index', ['table' => 'tags']), '#') . '\?searched=1[^"]*" class="btn-secondary panel-icon-button panel-icon-link" title="DB（タグ一覧）".*?</a>\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="list-tags-settings" data-modal-mode="edit" title="表示項目"#su', $html);
         $this->assertStringNotContainsString('data-modal-mode="ai"', $html);
         $this->assertStringContainsString('<span class="panel-title-text">条件</span>', $html);
-        $this->assertStringContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $html);
 
         // トップページの入口（カテゴリの次）
         $this->get(route('home'))->assertOk()->assertSeeInOrder(['カテゴリ', 'href="' . route('tags.index') . '"'], false);
@@ -138,7 +138,7 @@ class TagScreensTest extends TestCase
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>\s*<span class="panel-title-icons">\s*<a href="[^"]*" class="btn-secondary panel-icon-button panel-icon-link" title="DB（投稿一覧）".*?title="表示項目"#su', $html);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<tr><th>タグ</th><td>React</td></tr>\s*</table>\s*<p class="list-count">全2件</p>#su', $html);
         $this->assertStringContainsString('<span class="modal-title-text">タグ詳細関連記事表示項目</span>', $html);
-        $this->assertStringNotContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertStringNotContainsString('<span class="panel-title-text">履歴</span>', $html);
         // DB のアイコンは、関連記事の投稿の ID の集まりで、BlogOS の DB の投稿の一覧を開く
         preg_match('#<a href="([^"]+)" class="btn-secondary panel-icon-button panel-icon-link" title="DB（投稿一覧）"#', $html, $db);
         $dbHtml = $this->get(html_entity_decode($db[1]))->assertOk()->getContent();

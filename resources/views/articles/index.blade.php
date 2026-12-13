@@ -1,7 +1,7 @@
 {{--
     記事の一覧（投稿・固定ページ）。DBから表示し、WordPress APIは呼ばない
 
-    条件パネル・一覧パネル・変更履歴パネルの表は、表示項目の設定で決める（D-153。docs/BLOGOS_UI.md 3-9）。
+    条件パネル・一覧パネル・履歴パネルの表は、表示項目の設定で決める（D-153。docs/BLOGOS_UI.md 3-9）。
     一覧の定義は App\Support\ListSettings\Definitions\PostList・PageList（ArticleList）。投稿と固定ページで設定を分ける。
     記事の企画のカテゴリごとの記事種類の表から開いたときの絞り込み（category_id・kind。D-83-01）は、「検索条件」の表に出す
     投稿一覧の一覧パネルの題名の行には、AI（OpenAI）のアイコン「企画」を置き、記事案一覧と同じ「記事の企画」のポップアップを開く（D-172-03）
@@ -38,7 +38,7 @@
     {{-- 条件パネル：検索可にした項目だけ（1つもなければ出さない。D-153-06） --}}
     @include('partials.list.filter-panel', ['list' => $list])
 
-    {{-- 一覧パネルと、その下の変更履歴パネル（D-153-12） --}}
+    {{-- 一覧パネルと、その下の履歴パネル（D-153-12） --}}
     {{-- 投稿一覧の一覧パネルには、記事の企画の「企画」のアイコンを置く（記事案一覧と同じポップアップ。D-172-03） --}}
     @include('partials.list.list-panel', ['list' => $list, 'before' => 'articles.partials.list-note'] + ($planning !== null ? ['aiModal' => 'topic-planning-modal', 'aiTitle' => '企画'] : []))
 

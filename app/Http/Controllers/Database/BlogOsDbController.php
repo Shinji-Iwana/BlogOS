@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * BlogOS の DB の全テーブルの一覧・詳細（DB確認画面。XServer情報の「テーブルごとの件数と容量」から開く。D-80）。
  * URL は /database/blogos-db/…。名前（BlogOsDbController・views/database/blogos-db・database.blogos-db.*）は、WordPress の DB の画面（WordPressDbController）とそろえる（D-137-01。以前は TableRecordController）。
  *
- * 取り込んだ WordPress のデータの11テーブルと同じ形（一覧：条件・一覧（以前は「レコード」。D-146-02）。詳細：詳細・関連・変更履歴）で、どのテーブルも出す。
+ * 取り込んだ WordPress のデータの11テーブルと同じ形（一覧：条件・一覧（以前は「レコード」。D-146-02）。詳細：詳細・関連・履歴（D-184-02））で、どのテーブルも出す。
  * 閲覧だけで、変更はしない。blog_id があるテーブルは、選択中のブログと、どのブログにも属さない行を出す（ブログの情報のテーブルは全て出す）。
  */
 class BlogOsDbController extends Controller
@@ -50,7 +50,7 @@ class BlogOsDbController extends Controller
             $histories = DB::table($historyTable)->where($historyKey, $record->{$key})
                 ->orderByDesc('changed_at')->orderByDesc('id')
                 ->paginate(ListPage::PER_PAGE)->withQueryString();
-            // 変更履歴パネルの DB のアイコンで開く、このレコードに絞った変更履歴一覧（D-134-02）
+            // 履歴パネルの DB のアイコンで開く、このレコードに絞った変更履歴一覧（D-134-02）
             $historyListUrl = DatabaseTables::listUrl($historyTable, ['column' => $historyKey, 'value' => $record->{$key}]);
         }
 
@@ -110,7 +110,7 @@ class BlogOsDbController extends Controller
     }
 
     /**
-     * 関連：このレコードを指しているテーブルと件数（1件以上のものだけ。変更履歴のパネルに出す履歴のテーブルは除く）
+     * 関連：このレコードを指しているテーブルと件数（1件以上のものだけ。履歴のパネルに出す履歴のテーブルは除く）
      *
      * @return list<array{table: string, label: string|null, column: string, count: int, url: string}>
      */

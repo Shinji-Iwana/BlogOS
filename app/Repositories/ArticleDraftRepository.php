@@ -9,7 +9,6 @@ use App\Models\Histories\ArticleDraftHistory;
 use App\Models\Page;
 use App\Models\Post;
 use BackedEnum;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -105,14 +104,6 @@ class ArticleDraftRepository
         }
 
         $this->update($draft, $attributes, $source, $userId, $pushOperationId);
-    }
-
-    /**
-     * @return Collection<int, ArticleDraftHistory>
-     */
-    public function histories(ArticleDraft $draft): Collection
-    {
-        return $draft->histories()->orderByDesc('changed_at')->orderByDesc('id')->get();
     }
 
     protected function writeHistory(

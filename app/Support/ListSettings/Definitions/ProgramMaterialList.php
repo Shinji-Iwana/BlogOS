@@ -13,7 +13,7 @@ use Illuminate\Database\Query\Builder;
  * 行：リンクのどれかがこのプログラムの教材（AffiliateProgramService::materialsOf）。リンクを読んで決める集まりのため、コントローラーが教材の ID を渡す（forProgram）。
  * 一覧パネルと同じ部品で、「検索条件」の表（アフィリエイト提携先：名前）・全○件・15行を超える分のスクロール・ページ送り・設定（歯車）・DB のアイコンを出す。
  * DB のアイコンは、BlogOS の DB の素材（materials）の一覧を、この教材の ID の集まりを条件にして開く（carriedFilters。ListTable::idSetFilter）。
- * 条件パネル・変更履歴パネルは出さない（詳細の画面の中のパネルのため）。ID から教材の編集を開く。
+ * 条件パネル・履歴パネルは出さない（詳細の画面の中のパネルのため）。ID から教材の編集を開く。
  * 最初の設定：ID・名前・種類・状態。並べ替えていないときは、ID の順（登録の順）。
  */
 final class ProgramMaterialList extends ListDefinition

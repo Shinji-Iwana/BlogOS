@@ -297,7 +297,7 @@ final class ListTable
         if ($this->filters !== null) {
             return $this->filters;
         }
-        // 条件パネルのない一覧（変更履歴パネル）は、検索の条件を持たない
+        // 条件パネルのない一覧（履歴パネル）は、検索の条件を持たない
         if (! $this->definition->filterable()) {
             return $this->filters = [];
         }
@@ -589,7 +589,7 @@ final class ListTable
     }
 
     /**
-     * 検索の条件に合う行の主キーを読むクエリ（並べ替え・ページなし。変更履歴パネルと、条件を引き継いで開く DB確認の一覧で使う）
+     * 検索の条件に合う行の主キーを読むクエリ（並べ替え・ページなし。履歴パネルと、条件を引き継いで開く DB確認の一覧で使う）
      */
     public function idQuery(): Builder
     {
@@ -604,7 +604,7 @@ final class ListTable
     }
 
     /**
-     * 変更履歴パネルの一覧（一覧の対象のテーブルに変更履歴のテーブルがあり、主キーがあるときだけ。D-153-12）
+     * 履歴パネルの一覧（一覧の対象のテーブルに変更履歴のテーブルがあり、主キーがあるときだけ。D-153-12）
      */
     public function history(): ?self
     {
@@ -618,7 +618,7 @@ final class ListTable
     /**
      * 条件を引き継いで、DB確認の一覧（BlogOS の DB）を開く URL（DB のアイコン。D-153-12・D-153-16）。
      * 今の検索の条件を、開く先の一覧の同じ項目の条件（f）にする（開く先の「検索条件」の表と条件パネルに、その項目の条件として出る）。
-     * 変更履歴パネルの一覧は、元の一覧の条件を、変更履歴のテーブルから見た項目（例：categories の name → category_id の name）にする。
+     * 履歴パネルの一覧は、元の一覧の条件を、変更履歴のテーブルから見た項目（例：categories の name → category_id の name）にする。
      * 開く先に同じ項目がない条件（計算した項目・1対多の数など）は、引き継がない
      */
     public function carryUrl(string $url): string
@@ -653,14 +653,14 @@ final class ListTable
                 $carried[$targetKey] = $ids !== [] ? $ids : [self::NULL];
             }
         }
-        // 変更履歴パネルの直近7日の更新日時（DB確認の画面でない画面だけ）は、開く先の更新日時の条件にする（D-162-01）
+        // 履歴パネルの直近7日の更新日時（DB確認の画面でない画面だけ）は、開く先の更新日時の条件にする（D-162-01）
         if ($history && ($recent = $this->definition->recent()) !== null) {
             $targetKey = 'base.' . Definitions\HistoryList::CHANGED_AT;
             if ($target->item($targetKey)?->searchable()) {
                 $carried[$targetKey] = $recent;
             }
         }
-        // 一覧が決まった値に絞っている列（例：案の種類）は、開く先でも同じ値にする（変更履歴パネルからは付けない。D-156-03）
+        // 一覧が決まった値に絞っている列（例：案の種類）は、開く先でも同じ値にする（履歴パネルからは付けない。D-156-03）
         if (! $history) {
             foreach ($this->definition->carriedFilters() as $targetKey => $value) {
                 if ($target->item($targetKey)?->searchable()) {

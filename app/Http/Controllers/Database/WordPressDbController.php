@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * BlogOS の DB の全テーブルの画面（D-80）と同じ形（一覧：条件・レコード。詳細：詳細・関連）。
  * 読むだけ（select だけ）で、WordPress の DB を書き換えない。開けるのは、XServer情報に出している DB のテーブルだけ。
- * WordPress は変更の履歴を持たないため、変更履歴のパネルはない（投稿のリビジョンは、関連に出る）。
+ * WordPress は変更の履歴を持たないため、履歴のパネルはない（投稿のリビジョンは、関連に出る）。
  */
 class WordPressDbController extends Controller
 {

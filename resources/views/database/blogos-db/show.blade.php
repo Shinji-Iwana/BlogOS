@@ -1,6 +1,6 @@
 {{--
     BlogOS の DB のテーブルの1レコード（DB確認画面。取り込んだ WordPress のデータの詳細と同じ形。D-80）。
-    詳細（全ての列。外部キーの列は、値の横に「（リンク）」）・関連（このレコードを指しているテーブルと件数。あれば。変更履歴のテーブルは除く）・変更履歴（履歴のテーブルがあれば）を出す。
+    詳細（全ての列。外部キーの列は、値の横に「（リンク）」）・関連（このレコードを指しているテーブルと件数。あれば。変更履歴のテーブルは除く）・履歴（変更履歴のテーブルがあれば。パネルの題名は「履歴」。以前は「変更履歴」。D-184-02）を出す。
     秘密の値は「****（説明）」と出す
 --}}
 
@@ -84,11 +84,11 @@
         </section>
     @endif
 
-    {{-- 変更履歴：日時・変更の元・項目の行だけを出し、押すと、その履歴の全ての項目を開く（変更履歴の詳細と同じ。取り込んだ WordPress のデータの詳細と同じ形）。
+    {{-- 履歴：日時・変更の元・項目の行だけを出し、押すと、その履歴の全ての項目を開く（変更履歴の詳細と同じ。取り込んだ WordPress のデータの詳細と同じ形）。
          題名の右端の DB のアイコンは、このレコードに絞った変更履歴一覧を開く（D-134-02） --}}
     @if ($histories !== null)
         <section class="panel">
-        @include('partials.panel-title', ['title' => '変更履歴', 'dbUrl' => $historyListUrl, 'dbTitle' => '変更履歴一覧'])
+        @include('partials.panel-title', ['title' => '履歴', 'dbUrl' => $historyListUrl, 'dbTitle' => '変更履歴一覧'])
         @include('partials.history-count', ['paginator' => $histories])
 
         @forelse ($histories as $history)

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * 一覧の共通の形（D-153-12）：DB のアイコンが一覧の検索条件を引き継ぐこと、一覧パネルの下の変更履歴パネル、表の高さ（15行）。
+ * 一覧の共通の形（D-153-12）：DB のアイコンが一覧の検索条件を引き継ぐこと、一覧パネルの下の履歴パネル、表の高さ（15行）。
  * 表の値がないセルの「-」（D-153-13）。
  */
 class ListHistoryPanelTest extends TestCase
@@ -28,7 +28,7 @@ class ListHistoryPanelTest extends TestCase
     {
         parent::setUp();
 
-        // 今は 2026-12-05 12:00（日本時間）。変更履歴パネルの直近7日は 2026-11-29〜2026-12-05（D-162-01）
+        // 今は 2026-12-05 12:00（日本時間）。履歴パネルの直近7日は 2026-11-29〜2026-12-05（D-162-01）
         Carbon::setTestNow(Carbon::parse('2026-12-05 03:00:00', 'UTC'));
 
         $this->actingAs(User::factory()->create());
@@ -50,7 +50,7 @@ class ListHistoryPanelTest extends TestCase
     }
 
     /**
-     * 変更履歴パネル：一覧パネルの下に出し、一覧の検索条件に合う行の履歴だけを、更新日時の新しい順に出す。「検索条件」の表は一覧と同じ。
+     * 履歴パネル：一覧パネルの下に出し、一覧の検索条件に合う行の履歴だけを、更新日時の新しい順に出す。「検索条件」の表は一覧と同じ。
      * アイコンは DB と設定（歯車）の2つだけ。外せない項目は ID と更新日時
      */
     public function test_history_panel_follows_list_conditions(): void
@@ -68,18 +68,18 @@ class ListHistoryPanelTest extends TestCase
         // 「検索条件」は一覧と同じものに、最後に直近7日の更新日時（D-162-01）
         $this->assertSame($list->conditions() + ['更新日時' => '2026-11-29〜2026-12-05'], $history->conditions());
 
-        // 一覧パネルの後ろに、変更履歴パネル（題名・検索条件・アイコンは DB → 設定だけ）
+        // 一覧パネルの後ろに、履歴パネル（題名は「履歴」。D-184-01。検索条件・アイコンは DB → 設定だけ）
         $this->assertMatchesRegularExpression('#id="list-categories-panel".*id="list-categories-histories-panel"#s', $html);
         preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?</section>#s', $html, $panel);
-        $this->assertStringContainsString('<span class="panel-title-text">変更履歴</span>', $panel[0]);
+        $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $panel[0]);
         $this->assertStringContainsString('<p class="list-conditions-title">検索条件</p>', $panel[0]);
         $this->assertStringContainsString('「a」を含む', $panel[0]);
         $this->assertStringNotContainsString('data-modal-mode="create"', $panel[0]);
         $this->assertSame(2, preg_match_all('#class="btn-secondary panel-icon-button#', $panel[0]));
         $this->assertStringContainsString('data-modal-open="list-categories-histories-settings"', $panel[0]);
-        // 設定のポップアップの題名は「画面の名前 + パネルの名前 + 表示項目」（カテゴリ変更履歴表示項目。D-153-14）で、検索可の列を出さない
+        // 設定のポップアップの題名は「画面の名前 + パネルの名前 + 表示項目」（カテゴリ履歴表示項目。D-153-14・D-184-01）で、検索可の列を出さない
         preg_match('#<div id="list-categories-histories-settings".*?</form>#s', $html, $modal);
-        $this->assertStringContainsString('カテゴリ変更履歴表示項目', $modal[0]);
+        $this->assertStringContainsString('カテゴリ履歴表示項目', $modal[0]);
         $this->assertStringNotContainsString('カテゴリの変更履歴一覧表示項目', $modal[0]);
 
         // 更新日時はリンクにしない（ID だけが履歴の詳細へのリンク）。最初は更新日時の降順で、見出しに ↓ を出す（D-153-14）
@@ -99,7 +99,7 @@ class ListHistoryPanelTest extends TestCase
     }
 
     /**
-     * DB のアイコン：一覧の検索条件を引き継いで、DB確認の一覧を開く（一覧パネルはカテゴリの、変更履歴パネルはカテゴリの変更履歴の一覧）
+     * DB のアイコン：一覧の検索条件を引き継いで、DB確認の一覧を開く（一覧パネルはカテゴリの、履歴パネルはカテゴリの変更履歴の一覧）
      */
     public function test_db_icons_carry_list_conditions(): void
     {
@@ -116,7 +116,7 @@ class ListHistoryPanelTest extends TestCase
         // 条件パネルの name の欄に、引き継いだ値が入っている
         $response->assertSee('<input type="text" name="f[base.name]" value="a" placeholder="含む">', false);
 
-        // 変更履歴パネル → BlogOS の DB のカテゴリの変更履歴の一覧（JavaScript の履歴だけ）。
+        // 履歴パネル → BlogOS の DB のカテゴリの変更履歴の一覧（JavaScript の履歴だけ）。
         // 名前の「含む」は、変更履歴のテーブルから見たカテゴリ（category_id）を選ぶ条件（その条件に合うカテゴリ）にする
         $this->assertStringContainsString('/database/blogos-db/category_histories?', html_entity_decode($historyLink[1]));
         $response = $this->get(html_entity_decode($historyLink[1]))->assertOk();
@@ -131,7 +131,7 @@ class ListHistoryPanelTest extends TestCase
         $this->assertSame([$this->ids['h-basic']], collect($carried->rows()->items())->pluck('__id')->all());
         $this->assertSame(['2026-11-29〜2026-12-05', 'JavaScript'], array_values($carried->conditions()));
 
-        // DB確認の一覧（カテゴリ）にも変更履歴パネルを出し、その DB のアイコンも条件を引き継ぐ
+        // DB確認の一覧（カテゴリ）にも履歴パネルを出し、その DB のアイコンも条件を引き継ぐ
         $dbList = $this->get(html_entity_decode($listLink[1]))->viewData('list');
         $this->assertSame([$this->ids['h-js']], collect($dbList->history()->rows()->items())->pluck('__id')->all());
         $nested = $dbList->history()->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories']));
@@ -142,8 +142,8 @@ class ListHistoryPanelTest extends TestCase
     }
 
     /**
-     * DB確認の画面でない画面の変更履歴パネルは、更新日時が直近7日（日本時間の日付で、今日を含む7日）の行だけ。
-     * 「検索条件」に「更新日時：a〜b」を出し、DB のアイコンで開く DB確認の一覧にも引き継ぐ。DB確認の画面の変更履歴パネルは全ての行（D-162-01）
+     * DB確認の画面でない画面の履歴パネルは、更新日時が直近7日（日本時間の日付で、今日を含む7日）の行だけ。
+     * 「検索条件」に「更新日時：a〜b」を出し、DB のアイコンで開く DB確認の一覧にも引き継ぐ。DB確認の画面の履歴パネルは全ての行（D-162-01）
      */
     public function test_history_panel_shows_recent_seven_days_except_database_screens(): void
     {
@@ -161,7 +161,7 @@ class ListHistoryPanelTest extends TestCase
         $this->assertSame(['更新日時' => '2026-11-29〜2026-12-05'], $history->conditions());
         $this->assertSame([], $response->viewData('list')->conditions());
 
-        // 変更履歴パネルの「検索条件」の表に、更新日時の行
+        // 履歴パネルの「検索条件」の表に、更新日時の行
         preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?</section>#s', $response->getContent(), $panel);
         $this->assertStringContainsString('<p class="list-conditions-title">検索条件</p>', $panel[0]);
         $this->assertStringContainsString('2026-11-29〜2026-12-05', $panel[0]);
@@ -174,12 +174,52 @@ class ListHistoryPanelTest extends TestCase
         $this->assertSame(collect([$first, $this->ids['h-js'], $this->ids['h-php'], $this->ids['h-basic']])->sort()->values()->all(), $ids);
         $this->assertSame(['changed_at' => '2026-11-29〜2026-12-05'], $carried->viewData('list')->conditions());
 
-        // DB確認の画面（BlogOS の DB のカテゴリ）の変更履歴パネルは、全ての行で、更新日時の条件を出さない
+        // DB確認の画面（BlogOS の DB のカテゴリ）の履歴パネルは、全ての行で、更新日時の条件を出さない
         $db = $this->get(route('database.blogos-db.index', ['table' => 'categories']))->assertOk()->viewData('list')->history();
         $this->assertNull($db->definition->recent());
         $this->assertContains($old, collect($db->rows()->items())->pluck('__id')->all());
         $this->assertArrayNotHasKey('更新日時', $db->conditions());
         $this->assertStringNotContainsString('changed_at', urldecode($db->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories']))));
+    }
+
+    /**
+     * 編集案の画面の「履歴」パネル（D-184-03）：共通の一覧パネルで、この編集案の直近7日の変更履歴だけを、更新日時の新しい順に出す。
+     * 「検索条件」は編集案と更新日時。DB のアイコンは、編集案の変更履歴の DB確認の一覧を、この編集案と更新日時の条件で開く。設定は編集案一覧の履歴パネルと分ける
+     */
+    public function test_draft_screen_history_panel_uses_common_list_panel(): void
+    {
+        $draft = \App\Models\ArticleDraft::create(['uuid' => (string) Str::uuid(), 'blog_id' => $this->blog->id, 'target_type' => 'post', 'title_raw' => '新しい記事', 'state' => \App\Enums\DraftState::Editing]);
+        $otherDraft = \App\Models\ArticleDraft::create(['uuid' => (string) Str::uuid(), 'blog_id' => $this->blog->id, 'target_type' => 'post', 'title_raw' => '別の記事', 'state' => \App\Enums\DraftState::Editing]);
+        $add = fn (int $draftId, string $field, string $at) => DB::table('article_draft_histories')->insertGetId([
+            'blog_id' => $this->blog->id, 'article_draft_id' => $draftId, 'change_set_id' => (string) Str::uuid(),
+            'field' => $field, 'old_value' => '前', 'new_value' => '後', 'source' => 'blogos_manual', 'changed_at' => Carbon::parse($at, 'UTC'),
+        ]);
+        $older = $add($draft->id, 'title_raw', '2026-12-01 01:00:00');
+        $newer = $add($draft->id, 'slug', '2026-12-04 01:00:00');
+        $old = $add($draft->id, 'excerpt_raw', '2026-11-20 01:00:00');
+        $add($otherDraft->id, 'title_raw', '2026-12-03 01:00:00');
+
+        $response = $this->get(route('drafts.edit', ['id' => $draft->id]))->assertOk();
+        $list = $response->viewData('historyList');
+        $this->assertSame([$newer, $older], collect($list->rows()->items())->pluck('__id')->all());
+        $this->assertSame(['編集案' => '#' . $draft->id, '更新日時' => '2026-11-29〜2026-12-05'], $list->conditions());
+        $this->assertNotContains($old, collect($list->rows()->items())->pluck('__id')->all());
+
+        $html = $response->getContent();
+        $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $html);
+        $this->assertStringNotContainsString('<h2>変更履歴</h2>', $html);
+        $this->assertStringContainsString('編集案詳細履歴表示項目', $html);
+        $this->assertStringContainsString('title="DB（変更履歴一覧）"', $html);
+        $this->assertStringContainsString('全2件', $html);
+
+        // DB のアイコン → この編集案の、直近7日の履歴だけ
+        $carried = $this->get($list->carryUrl(route('database.blogos-db.index', ['table' => 'article_draft_histories'])))->assertOk();
+        $this->assertSame([$older, $newer], collect($carried->viewData('list')->rows()->items())->pluck('__id')->sort()->values()->all());
+
+        // 設定は編集案一覧の履歴パネル（drafts.histories）と分ける
+        $this->put(route('list-settings.update', ['key' => 'draft-histories']), ['settings' => json_encode([['key' => 'base.field', 'label' => null]])])->assertRedirect();
+        $this->assertNotNull(SystemSetting::value('list_columns.draft-histories'));
+        $this->assertNull(SystemSetting::value('list_columns.drafts.histories'));
     }
 
     /**
@@ -202,12 +242,12 @@ class ListHistoryPanelTest extends TestCase
     }
 
     /**
-     * 変更履歴のテーブルのない一覧（履歴・記録そのものの一覧など）は、変更履歴パネルを出さない
+     * 変更履歴のテーブルのない一覧（履歴・記録そのものの一覧など）は、履歴パネルを出さない
      */
     public function test_lists_without_history_table_have_no_history_panel(): void
     {
         $html = $this->get(route('database.blogos-db.index', ['table' => 'category_histories']))->assertOk()->getContent();
-        $this->assertStringNotContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertStringNotContainsString('<span class="panel-title-text">履歴</span>', $html);
         $this->assertNull($this->get(route('login.histories.index'))->viewData('list')->history());
     }
 

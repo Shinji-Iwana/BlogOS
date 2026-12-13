@@ -48,10 +48,10 @@ class CategorySuggestionTest extends TestCase
         $this->assertSeeInOrderHtml($html, ['<span class="panel-title-text">条件</span>', '<span class="list-filter-label">親カテゴリ</span>', '<span class="list-filter-label">名前</span>',
             '<span class="list-filter-label">優先度</span>', '<span class="list-filter-label">状態</span>', 'name="f[base.status][]" value="pending" checked>']);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?<tr><th>状態</th><td>確認待ち</td></tr>\s*</table>\s*<p class="list-count">全3件</p>#su', $html);
-        // 一覧には「登録」「見送り」を出さない（詳細の画面に置く）。変更履歴のテーブルがないため、変更履歴パネルは出ない
+        // 一覧には「登録」「見送り」を出さない（詳細の画面に置く）。変更履歴のテーブルがないため、履歴パネルは出ない
         $this->assertStringNotContainsString('data-category-prefill', $html);
         $this->assertStringNotContainsString(route('topics.review', ['id' => $high->id]), $html);
-        $this->assertStringNotContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertStringNotContainsString('<span class="panel-title-text">履歴</span>', $html);
         $this->assertStringContainsString('<a href="' . route('categories.show', ['id' => $js->id]) . '">JavaScript</a>', $html);
         foreach (['採用した案', '見送った案', '最初の記事の案', 'ほかのブログの案'] as $hidden) {
             $this->assertStringNotContainsString($hidden, $html);

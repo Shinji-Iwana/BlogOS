@@ -2,7 +2,7 @@
     子カテゴリ案一覧（D-149-02・D-154-03）。URL は /categories/suggestions（カテゴリの管理の /categories の下）。カテゴリ一覧の上のリンクから開く。
 
     一覧の共通ルール：条件パネル＋一覧パネル。表は表示項目の設定で決める（D-153。docs/BLOGOS_UI.md 3-9。一覧の定義は App\Support\ListSettings\Definitions\CategorySuggestionList）。
-    案の表（topic_suggestions）には変更履歴のテーブルがないため、変更履歴パネルは出ない。
+    案の表（topic_suggestions）には変更履歴のテーブルがないため、履歴パネルは出ない。
     最初は、状態が確認待ちの案だけ（状態の条件。条件パネルの状態の欄を選んだ状態にする。D-153-16）。
     並べ替えていないときは、親カテゴリはカテゴリ一覧と同じ順、その中は優先度（高・中・低）の順。
     ID から子カテゴリ案詳細（categories.suggestions.show）を開く。「登録」「見送り」は詳細の画面に置き、一覧には出さない（D-154-03）。

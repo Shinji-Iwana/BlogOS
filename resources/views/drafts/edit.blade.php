@@ -329,30 +329,21 @@
         </section>
     @endif
 
-    <section class="panel">
-    <h2>変更履歴</h2>
-    @php $historyPage = \App\Support\ListPage::of($histories, 'history_page')->fragment('history'); @endphp
+    {{-- 履歴：この編集案の変更履歴（直近7日）。一覧の画面の履歴パネルと同じ共通の一覧パネル（D-184-03。一覧の定義は App\Support\ListSettings\Definitions\DraftHistoryList）。
+         DB のアイコンは、BlogOS の DB の編集案の変更履歴の一覧を、この編集案と更新日時の条件で開く（全ての履歴は DB確認の画面で見る。D-162-01） --}}
     <a id="history"></a>
-    @include('partials.history-count', ['paginator' => $historyPage])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>日時</th><th>変更元</th><th>項目</th><th>変更前</th><th>変更後</th></tr></thead>
-            <tbody>
-                @forelse ($historyPage as $history)
-                    <tr>
-                        <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
-                        <td>{{ $history->source->value }}{{ $history->wordpress_push_operation_id ? '（反映 #' . $history->wordpress_push_operation_id . '）' : '' }}</td>
-                        <td>{{ $history->field }}</td>
-                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->old_value) }}</td>
-                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->new_value) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5">ありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $historyPage->links() }}
-    </section>
+    @include('partials.list.list-panel', [
+        'list'    => $historyList,
+        'title'   => '履歴',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'article_draft_histories']),
+        'dbTitle' => '変更履歴一覧',
+        // この画面の $before・$after（改修前後の評価）が部品に渡らないよう、使わない値は空にする
+        'createModal' => null,
+        'aiModal'     => null,
+        'aiTitle'     => null,
+        'rowActions'  => null,
+        'before'      => null,
+        'after'       => null,
+    ])
 
 @endsection

@@ -37,6 +37,8 @@ final class ListDefinitions
         'articles-posts'         => Definitions\PostList::class,
         'articles-pages'         => Definitions\PageList::class,
         'drafts'                 => Definitions\DraftList::class,
+        // 編集案の画面の「履歴」パネル（D-184-03）
+        'draft-histories'        => Definitions\DraftHistoryList::class,
         'push-operations'        => Definitions\PushOperationList::class,
         'category-articles'      => Definitions\CategoryArticleList::class,
         'category-suggestions'   => Definitions\CategorySuggestionList::class,
@@ -58,7 +60,7 @@ final class ListDefinitions
 
     public static function find(string $key): ?ListDefinition
     {
-        // 変更履歴パネルの一覧：{元の一覧のキー}.histories（元の一覧に変更履歴のテーブルがあるときだけ。D-153-12）
+        // 履歴パネルの一覧：{元の一覧のキー}.histories（元の一覧に変更履歴のテーブルがあるときだけ。D-153-12）
         if (str_ends_with($key, Definitions\HistoryList::SUFFIX)) {
             $parent = self::find(substr($key, 0, -strlen(Definitions\HistoryList::SUFFIX)));
 

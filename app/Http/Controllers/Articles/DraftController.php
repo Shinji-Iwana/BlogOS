@@ -24,6 +24,7 @@ use App\Services\Articles\ArticleImageRequestService;
 use App\Services\Articles\ArticleTitleChecker;
 use App\Services\Articles\DraftService;
 use App\Support\ArticlePlaceholders;
+use App\Support\ListSettings\Definitions\DraftHistoryList;
 use App\Support\ListSettings\Definitions\DraftList;
 use App\Support\ListSettings\ListTable;
 use App\Services\Push\PushException;
@@ -102,7 +103,7 @@ class DraftController extends Controller
         return redirect()->route('drafts.edit', ['id' => $draft->id])->with('status', '編集案を作成しました。');
     }
 
-    public function edit(int $id)
+    public function edit(Request $request, int $id)
     {
         $blog = $this->selectedBlog();
         $draft = $this->drafts->findForBlog($blog->id, $id);
@@ -117,7 +118,8 @@ class DraftController extends Controller
             // 改修前後の点数を比べるため、記事の最新の評価も表示する（D-27-01）
             'articleEvaluation' => $article !== null ? $this->evaluations->latestFor($article, null) : null,
             'locked'         => $draft->isLocked(),
-            'histories'      => $this->drafts->histories($draft),
+            // 「履歴」パネル：共通の一覧パネルで、この編集案の直近7日の変更履歴（D-184-03）
+            'historyList'    => new ListTable(app(DraftHistoryList::class)->forDraft($draft), $request),
             'conflicts'      => $this->issues->countUnresolvedForDraft($draft->id, SyncIssueType::Conflict),
             'evaluations'    => $this->evaluations->forDraft($draft),
             // 指摘 → 改修での対応 → 改修後の確認（D-47）

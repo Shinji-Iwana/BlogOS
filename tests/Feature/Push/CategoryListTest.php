@@ -365,7 +365,7 @@ class CategoryListTest extends TestCase
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">条件</span>.*?<span class="list-filter-label">親カテゴリ</span>\s*<div class="list-pick" data-list-pick="f\[parent_id.name\]".*?placeholder="（指定なし）".*?<span class="list-filter-label">名前</span>\s*<input type="text" name="f\[base.name\]" value="" placeholder="含む">.*?<button type="submit" class="btn-secondary">検索</button>#su', $html);
         $this->assertStringNotContainsString('name="parent"', $html);
-        // 一覧パネルには「検索条件」を出さない（変更履歴パネルには、直近7日の更新日時の「検索条件」が出る。D-162-01）
+        // 一覧パネルには「検索条件」を出さない（履歴パネルには、直近7日の更新日時の「検索条件」が出る。D-162-01）
         $this->assertStringNotContainsString('検索条件', substr($html, 0, strpos($html, 'id="list-categories-histories-panel"')));
         $this->assertStringContainsString('検索条件', substr($html, strpos($html, 'id="list-categories-histories-panel"')));
         $this->assertStringContainsString('<p class="list-count">全3件</p>', $html);
@@ -403,7 +403,7 @@ class CategoryListTest extends TestCase
 
     /**
      * カテゴリ詳細の「関連記事」パネル：このカテゴリが付いた投稿（D-145-02）。一覧パネルと同じ部品で、「検索条件」・見出しでの並べ替え・ページ送り・設定のアイコン（D-154-02）。
-     * 条件パネル・DB のアイコン・変更履歴パネルは出さない
+     * 条件パネル・DB のアイコン・履歴パネルは出さない
      */
     public function test_related_posts_panel(): void
     {
@@ -417,7 +417,7 @@ class CategoryListTest extends TestCase
         $this->assertMatchesRegularExpression('#<section class="panel list-panel" id="[^"]+-panel">\s*<h2[^>]*>\s*<span class="panel-title-text">関連記事</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="[^"]+-settings" data-modal-mode="edit" title="表示項目"#u', $html);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>カテゴリ</th><td>基礎</td></tr>\s*</table>\s*<p class="list-count">全2件</p>#su', $html);
         $this->assertStringNotContainsString('<span class="panel-title-text">条件</span>', $html);
-        $this->assertStringNotContainsString('<span class="panel-title-text">変更履歴</span>', $html);
+        $this->assertStringNotContainsString('<span class="panel-title-text">履歴</span>', $html);
         $this->assertStringNotContainsString('title="DB（投稿', $html);
         // 見出し：ID・タイトル・ステータス・記事種類・公開日（並べ替えていないときは公開日の新しい順。見出しに ↓）
         $this->assertMatchesRegularExpression('#<th class="list-sortable"><a [^>]*>ID</a></th>\s*<th class="list-sortable"><a [^>]*>タイトル</a></th>\s*<th class="list-sortable"><a [^>]*>ステータス</a></th>\s*<th class="list-sortable"><a [^>]*>記事種類</a></th>\s*<th class="list-sortable"><a [^>]*>公開日<span class="list-sort-icon" aria-label="降順">↓</span></a></th>#u', $html);

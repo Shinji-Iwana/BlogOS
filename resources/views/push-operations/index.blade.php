@@ -2,7 +2,7 @@
     反映記録の一覧（wordpress_push_operations）
 
     条件パネル・一覧パネルの表は、表示項目の設定で決める（D-153。docs/BLOGOS_UI.md 3-9）。一覧の定義は App\Support\ListSettings\Definitions\PushOperationList。
-    結果が確定していない記録の行は赤。変更履歴のテーブルがないため、変更履歴パネルは出さない（D-153-12）
+    結果が確定していない記録の行は赤。変更履歴のテーブルがないため、履歴パネルは出さない（D-153-12）
 --}}
 
 @extends('layouts.app')

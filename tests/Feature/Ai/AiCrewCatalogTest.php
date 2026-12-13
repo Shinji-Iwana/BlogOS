@@ -28,7 +28,7 @@ class AiCrewCatalogTest extends TestCase
         $response = $this->get(route('ai.crew.index'))->assertOk()
             ->assertSee('<h1>AI稼働状況 ', false)
             ->assertSee('<span class="panel-title-text">一覧</span>', false)
-            // 一覧パネルだけ（条件・変更履歴パネルと、題名の行のアイコンはなし）
+            // 一覧パネルだけ（条件・履歴パネルと、題名の行のアイコンはなし）
             ->assertDontSee('list-filter-panel', false)
             ->assertDontSee('panel-title-icons', false)
             ->assertSee('<p class="list-count">全9件</p>', false)

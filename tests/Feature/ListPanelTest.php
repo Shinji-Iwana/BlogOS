@@ -121,7 +121,7 @@ class ListPanelTest extends TestCase
     }
 
     /**
-     * 投稿一覧・固定ページ一覧・編集案一覧・WordPress反映履歴一覧は、共通の一覧パネルで出し、変更履歴のテーブルのある一覧は、その下に変更履歴パネルを出す（D-153-12・D-153-15）
+     * 投稿一覧・固定ページ一覧・編集案一覧・WordPress反映履歴一覧は、共通の一覧パネルで出し、変更履歴のテーブルのある一覧は、その下に履歴パネルを出す（D-153-12・D-153-15）
      */
     public function test_list_panels_are_rendered(): void
     {

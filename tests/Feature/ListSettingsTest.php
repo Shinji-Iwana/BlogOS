@@ -229,6 +229,8 @@ class ListSettingsTest extends TestCase
                 'program-pages'     => 'アフィリエイト提携先詳細記事（固定ページ）',
                 // AIの費用と残高（OpenAI）の中の「登録の記録」パネル（D-182-01）
                 'ai-credit-entries' => 'AIの費用と残高（OpenAI）登録の記録',
+                // 編集案の画面の「履歴」パネル（D-184-03）
+                'draft-histories'   => '編集案詳細履歴',
                 default             => '一覧',
             }, $definition->title(), $key);
             $list->rows();

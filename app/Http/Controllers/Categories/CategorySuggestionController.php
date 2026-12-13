@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * 記事の企画（AI。単位「親カテゴリの、足りない子カテゴリ」）が出した子カテゴリの案を扱う。
  *
  * 一覧：一覧の共通ルール（条件パネル＋一覧パネル。表は表示項目の設定。一覧の定義は CategorySuggestionList）。最初は確認待ちの案だけ。
- *   案の表（topic_suggestions）には変更履歴のテーブルがないため、変更履歴パネルは出ない。「登録」「見送り」は一覧には出さない。
+ *   案の表（topic_suggestions）には変更履歴のテーブルがないため、履歴パネルは出ない。「登録」「見送り」は一覧には出さない。
  *   一覧パネルの題名の行の AI（OpenAI）のアイコン「企画」から、AI のモードのポップアップ（partials/ai-modal）を開き、
  *   記事の企画と同じ送り先（topics.store。単位は「親カテゴリの、足りない子カテゴリ」）で AI に案を出させる（D-150-02）。
  *   同じポップアップを、カテゴリ一覧の一覧パネルからも開く（BuildsCategoryPlanningModal・categories/suggestions/partials/planning-modal。D-155-02）。
