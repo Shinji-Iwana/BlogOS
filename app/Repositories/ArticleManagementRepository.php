@@ -54,11 +54,31 @@ class ArticleManagementRepository
     }
 
     /**
-     * @return Collection<int, ArticleManagementHistory>
+     * 選択中のブログの管理情報（管理情報詳細。D-185-01）
      */
-    public function historiesFor(ArticleManagement $management): Collection
+    public function findInBlog(int $blogId, int $id): ?ArticleManagement
     {
-        return $management->histories()->orderByDesc('changed_at')->orderByDesc('id')->get();
+        return ArticleManagement::with(['post', 'page'])->where('blog_id', $blogId)->find($id);
+    }
+
+    /**
+     * 記事の管理情報の行を作る（まだなければ。作ったことを履歴に記録する）。
+     * 記事の詳細の「管理情報を作る」（D-185-04）と、記事同士の関係の変更で使う
+     */
+    public function createFor(Post|Page $article, ?int $userId): ArticleManagement
+    {
+        return DB::transaction(function () use ($article, $userId) {
+            $management = $this->findFor($article);
+            if ($management === null) {
+                $management = ArticleManagement::create([
+                    'blog_id'                                         => $article->blog_id,
+                    ArticleContentRepository::articleColumn($article) => $article->id,
+                ]);
+                $this->writeHistory($management, (string) Str::uuid(), '__created', null, null, ChangeSource::BlogosManual, $userId);
+            }
+
+            return $management;
+        });
     }
 
     /**
@@ -166,14 +186,7 @@ class ArticleManagementRepository
     protected function changeRelations(Post|Page $article, ?int $userId, callable $change): void
     {
         DB::transaction(function () use ($article, $userId, $change) {
-            $management = $this->findFor($article);
-            if ($management === null) {
-                $management = ArticleManagement::create([
-                    'blog_id'                                         => $article->blog_id,
-                    ArticleContentRepository::articleColumn($article) => $article->id,
-                ]);
-                $this->writeHistory($management, (string) Str::uuid(), '__created', null, null, ChangeSource::BlogosManual, $userId);
-            }
+            $management = $this->createFor($article, $userId);
 
             $before = $this->relationSnapshot($article);
             $change();

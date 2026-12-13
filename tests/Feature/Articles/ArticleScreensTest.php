@@ -80,7 +80,8 @@ class ArticleScreensTest extends TestCase
             // Googleの指標：直近28日とその前の28日を列に分け、検索のクリック・表示回数は1行ずつ
             ->assertSeeInOrder(['<h2>Googleの指標</h2>', '直近28日', 'その前の28日', '>検索のクリック</th>', '>検索の表示回数</th>'], false)
             ->assertDontSee('括弧内はその前の28日')
-            ->assertSee('親ロードマップ') // si-note の記事種類の定義を選択肢にする
+            // 管理情報（記事種類の選択肢など）は、管理情報詳細の編集のポップアップへ移した（D-185-04）
+            ->assertDontSee('親ロードマップ')
             // 上のリンクは「投稿一覧」。DB の値と変更履歴は、「詳細」パネルの DB のアイコンから開く（D-159-03）
             ->assertSee('<a href="' . route('articles.index', ['type' => 'posts']) . '">投稿一覧</a>', false)
             ->assertDontSee('DBの値と変更履歴')
@@ -235,7 +236,22 @@ class ArticleScreensTest extends TestCase
         $post = Post::where('wordpress_id', 100)->sole();
         $other = Post::where('wordpress_id', 101)->sole();
 
-        $this->put(route('articles.management.update', ['type' => 'posts', 'id' => $post->id]), $this->selected([
+        // 管理情報の行がない記事は、記事の詳細の「管理情報を作る」で行を作り、管理情報詳細を開く（D-185-04）
+        $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()->assertSee('管理情報を作る')
+            ->assertDontSee('<h2>管理情報</h2>', false)->assertDontSee('管理情報の変更履歴');
+        $this->post(route('articles.management.store', ['type' => 'posts', 'id' => $post->id]), $this->selected())
+            ->assertRedirect(route('managements.show', ['id' => ArticleManagement::sole()->id]));
+        $this->assertSame(['__created'], ArticleManagementHistory::pluck('field')->all());
+        // 2回押しても、行は1つ（管理情報詳細を開くだけ）
+        $this->post(route('articles.management.store', ['type' => 'posts', 'id' => $post->id]), $this->selected())->assertRedirect();
+        $this->assertSame(1, ArticleManagement::count());
+        $managementId = ArticleManagement::sole()->id;
+        // 行があれば、記事の詳細の上のリンクは管理情報詳細
+        $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()
+            ->assertSee('<a href="' . route('managements.show', ['id' => $managementId]) . '">管理情報</a>', false)->assertDontSee('管理情報を作る');
+
+        $this->put(route('managements.update', ['id' => $managementId]), $this->selected([
+            '_form'              => 'management-edit',
             'article_type'       => 'acquisition',
             'article_subtype'    => 'know',
             'work_status'        => 'needs_revision',
@@ -250,12 +266,12 @@ class ArticleScreensTest extends TestCase
         $this->assertSame(3, ArticleKeyword::count());
 
         // ブログ別の定義にない記事種類は受け付けない
-        $this->put(route('articles.management.update', ['type' => 'posts', 'id' => $post->id]), $this->selected([
+        $this->put(route('managements.update', ['id' => $managementId]), $this->selected([
             'article_type' => 'unknown_type', 'work_status' => 'done',
         ]))->assertSessionHasErrors('article_type');
 
         // 変更した項目だけ履歴に残す
-        $this->put(route('articles.management.update', ['type' => 'posts', 'id' => $post->id]), $this->selected([
+        $this->put(route('managements.update', ['id' => $managementId]), $this->selected([
             'article_type' => 'acquisition', 'article_subtype' => 'know', 'work_status' => 'in_progress',
             'main_search_intent' => '基本を知りたい', 'sub_search_intents' => "例を見たい\n違いを知りたい",
             'main_keyword' => 'PHP 入門', 'sub_keywords' => "PHP 基本\nPHP とは",

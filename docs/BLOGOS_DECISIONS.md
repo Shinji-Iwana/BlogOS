@@ -3160,6 +3160,38 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（D-184-02〜04）：resources/views/database/blogos-db/show.blade.php、app/Support/ListSettings/Definitions/DraftHistoryList.php（新規）、app/Support/ListSettings/ListDefinitions.php、app/Http/Controllers/Articles/DraftController.php、resources/views/drafts/edit.blade.php、app/Repositories/ArticleDraftRepository.php（使わなくなった histories() を外した）、コメントの呼び名（app・resources・tests の32ファイル）。
 * テスト：tests/Feature/BlogOsDbTest.php、tests/Feature/ListHistoryPanelTest.php（編集案の画面の履歴パネル）、tests/Feature/ListSettingsTest.php（表示項目の題名）。
 
+### 項目185：管理情報一覧・管理情報詳細を作り、記事の詳細の管理情報のパネルを移す（2026-12-14）
+
+**D-185-01 管理情報一覧・管理情報詳細を、共通の形で作る**
+* 利用者の指示（2026-12-14）。以前は、記事の管理情報（article_managements。記事1件につき1行。D-08-02）の一覧・詳細の画面がなく、投稿詳細・固定ページ詳細の「管理情報」パネルのフォームで更新していた。
+* 管理情報一覧（/articles/managements）：一覧の画面の共通の形（「条件」＋「一覧」＋「履歴」パネル。D-153-12・D-184-01）。行は選択中のブログの管理情報（WordPress で削除された記事の行は除く。投稿一覧・固定ページ一覧と同じ）。並べ替えていないときは更新日時の新しい順。
+  最初の設定は ID・種類（投稿／固定ページ）・記事（タイトル。記事の詳細へのリンク）・記事種類・細分類・作業状態・メインキーワード・更新日時。種類・記事・記事種類・作業状態・メインキーワードを検索可（開発支援AIの判断）。一覧パネルのアイコンは DB（記事の管理情報一覧）と設定（歯車）。新規（＋）は置かない（管理情報の行は、記事の詳細の「管理情報を作る」か、管理情報の案の確認の「登録」で作る。D-185-04）。
+* 管理情報詳細（/articles/managements/{id}）：アフィリエイト提携先詳細と同じ形。「詳細」パネル（記事・記事種類・細分類・作業状態・主の検索意図・副の検索意図・対象のバージョン・メインキーワード・サブキーワード・メモ・更新日時）の題名の行の右端に、編集（鉛筆）と DB（記事の管理情報詳細）のアイコン。削除のアイコンはない（管理情報を消す機能はない）。上のリンクは「管理情報一覧」。
+* 一覧のキーは managements（ListDefinitions::FIXED）。URL は記事の場所（/articles/…）に置き、ルートの名前は managements.index・managements.show・managements.update。
+
+**D-185-02 管理情報一覧の履歴パネルの元の行は、記事のタイトルにする**
+* 管理情報には名前の列がないため、一覧の履歴パネルの最初の設定の「元の行の名前」（D-153-12）は、記事のタイトル（投稿・固定ページで列を分ける。変更履歴のテーブルから見た2つ先の1対1の項目）にする（開発支援AIの判断）。
+* 一覧の定義に、履歴パネルの元の行の項目を決める ListDefinition::historyNameItems() を足した（決めない一覧は今のまま）。
+
+**D-185-03 管理情報詳細の「履歴」パネルで、以前の「管理情報の変更履歴」パネルを置き換える**
+* 利用者の指示（2026-12-14）。管理情報詳細の「詳細」パネルの下に、編集案の画面の「履歴」パネル（D-184-03）と同じ形の「履歴」パネルを置く。この管理情報の変更履歴（キーワード・記事同士の関係の変更も入る）のうち、更新日時が直近7日の行（D-162-01）。全ての履歴は、DB のアイコンで開く DB確認の一覧（この管理情報と更新日時の条件を引き継ぐ）で見る。以前の投稿詳細・固定ページ詳細の「管理情報の変更履歴」パネルは全件を出していた。
+* 投稿詳細・固定ページ詳細の「管理情報の変更履歴」パネルは、なくした。
+* 最初の設定は ID・更新日時・項目・変更前・変更後・変更元・利用者。表示項目の設定は管理情報一覧の履歴パネルと分け（キー management-histories）、ポップアップの題名は「管理情報詳細履歴表示項目」（D-184-03 と同じ付け方）。
+* 詳細の画面の履歴パネルの共通の部分を App\Support\ListSettings\Definitions\DetailHistoryList にまとめ、編集案の画面の履歴パネル（DraftHistoryList）もこれを使う（出し方は変えない）。
+
+**D-185-04 投稿詳細・固定ページ詳細の「管理情報」パネルを、管理情報詳細の編集のポップアップとリンクにする**
+* 利用者の指示（2026-12-14）。以前の「管理情報」パネルのフォームの項目（記事種類・細分類・作業状態・主の検索意図・副の検索意図・対象のバージョン・メインキーワード・サブキーワード・メモ）を、管理情報詳細の「詳細」パネルの編集のアイコンで開く管理情報のポップアップ（編集のモード。送るボタン「更新」は BlogOS の中だけを変えるため BlogOS のアイコン）にする。入力の誤りは、ポップアップを開いたままにして中に出す（D-128-03）。
+* 投稿詳細・固定ページ詳細の「管理情報」パネルは、なくした。代わりに、画面の上のリンク（「投稿一覧」「固定ページ一覧」の右）に「管理情報」（管理情報詳細へのリンク）を置く（開発支援AIの判断。上のリンクは、DB確認の画面以外の関係の画面へのリンクの置き場所のため。D-159-03）。
+* 管理情報の行がない記事（本番で 208件中 27件。2026-12-14 時点）は、リンクの代わりに「管理情報を作る」のボタンを出す。押すと、空の管理情報の行を作って（履歴に作成を記録する）管理情報詳細を開く（開発支援AIの判断。以前のフォームでは、最初の保存で行を作っていた）。送り先は POST /articles/{type}/{id}/management（articles.management.store）。以前の更新の送り先 PUT /articles/{type}/{id}/management（articles.management.update）は、なくした。
+* 記事同士の関係のパネルは、記事の詳細に残す（今回の指示の対象外。関係の変更は、今までどおり管理情報の履歴に relations として残る）。
+* アクティビティログの「記事の管理情報を変更」の「詳しく見る」は、管理情報詳細を開く（以前は記事の詳細）。
+
+**D-185-05 メニューの「記事 → 管理情報」を足し、「管理情報の案の確認」を管理情報一覧の上のリンクにする**
+* 利用者の指示（2026-12-14）。メニューの「記事」の「固定ページ」と「カテゴリ」の間に「管理情報」（管理情報一覧）を足す。メニューの「記事 → 管理情報の案の確認」は外し、管理情報一覧の上のリンク「管理情報の案の確認」から開く。
+* 管理情報の案の確認の上のリンクに、開く元の「管理情報一覧」を足す（2-2。以前は「管理情報の案をまとめて作る」だけ）。
+* 実装（項目185）：app/Http/Controllers/Articles/ManagementController.php（新規）、app/Http/Controllers/Articles/ArticleManagementController.php（更新を外した）、app/Http/Controllers/Articles/ArticleController.php、app/Repositories/ArticleManagementRepository.php（findInBlog・createFor を足し、使わなくなった historiesFor を外した）、app/Support/ListSettings/Definitions/ManagementList.php・ManagementHistoryList.php・DetailHistoryList.php（新規）・DraftHistoryList.php・HistoryList.php、app/Support/ListSettings/ListDefinition.php・ListDefinitions.php、app/Support/DashboardLinks.php、app/Services/Activity/ActivityLogService.php、resources/views/articles/managements/index.blade.php・show.blade.php（新規）、resources/views/articles/show.blade.php、resources/views/articles/management-suggestions/index.blade.php、routes/web.php。
+* テスト：tests/Feature/Articles/ManagementScreensTest.php（新規）、tests/Feature/Articles/ArticleScreensTest.php、tests/Feature/ListSettingsTest.php（表示項目の題名）。
+
 
 
 | 事項 | 決める時期 |

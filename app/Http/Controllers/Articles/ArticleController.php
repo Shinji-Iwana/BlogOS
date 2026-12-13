@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Articles;
 
 use App\Enums\RelationType;
-use App\Enums\WorkStatus;
 use App\Http\Controllers\Analytics\AnalyticsController;
 use App\Http\Controllers\Concerns\BuildsTopicPlanningModal;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
@@ -20,7 +19,6 @@ use App\Services\PageSpeed\PageSpeedReportService;
 use App\Support\ListSettings\Definitions\PageList;
 use App\Support\ListSettings\Definitions\PostList;
 use App\Support\ListSettings\ListTable;
-use App\Support\QualityProfiles;
 use Illuminate\Http\Request;
 
 /**
@@ -88,8 +86,8 @@ class ArticleController extends Controller
             'type'          => $type,
             'article'       => $article,
             'isPost'        => $article instanceof Post,
+            // 管理情報詳細へのリンク（なければ「管理情報を作る」。D-185-04）
             'management'    => $management,
-            'histories'     => $management ? $this->managements->historiesFor($management) : collect(),
             'keywords'      => $this->managements->keywordsFor($article),
             'relations'     => $this->managements->relationsFor($article),
             'outbound'      => $this->articles->outboundLinks($article),
@@ -97,8 +95,6 @@ class ArticleController extends Controller
             'media'         => $this->articles->media($article),
             'operations'    => $this->articles->pushOperations($article),
             'activeDraft'   => $this->drafts->activeFor($article),
-            'articleTypes'  => QualityProfiles::articleTypes($blog->quality_profile),
-            'workStatuses'  => WorkStatus::cases(),
             'relationTypes' => RelationType::cases(),
             'evaluations'    => $this->evaluations->forArticle($article),
             'generations'    => $this->generations->forArticle($article),

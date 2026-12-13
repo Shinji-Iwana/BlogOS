@@ -1,5 +1,6 @@
 {{--
-    AIが作った記事の管理情報の案の確認（D-27-03）：直してから、チェックした案をまとめて登録・不採用にする
+    AIが作った記事の管理情報の案の確認（D-27-03）：直してから、チェックした案をまとめて登録・不採用にする。
+    管理情報一覧の上のリンクから開く（D-185-05）
 --}}
 
 @extends('layouts.app')
@@ -8,8 +9,10 @@
 
     <h1>管理情報の案の確認</h1>
 
+    {{-- 上のリンク：開く元の管理情報一覧（D-185-05。以前はメニューの「記事 → 管理情報の案の確認」から開いた）と、まとめて作る --}}
     <p>
-        <a href="{{ route('ai.batches.create', ['mode' => 'management_suggestion']) }}">管理情報の案をまとめて作る</a>
+        <a href="{{ route('managements.index') }}">管理情報一覧</a>
+        / <a href="{{ route('ai.batches.create', ['mode' => 'management_suggestion']) }}">管理情報の案をまとめて作る</a>
     </p>
 
     @include('partials.flash')

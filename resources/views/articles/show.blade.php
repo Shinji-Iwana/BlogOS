@@ -1,5 +1,6 @@
 {{--
-    記事の詳細（業務画面）。記事の内容（DB）、管理情報・キーワード・関係、内部リンク、反映記録
+    記事の詳細（業務画面）。記事の内容（DB）、記事同士の関係、内部リンク、反映記録。
+    管理情報（記事種類・作業状態・キーワード・検索意図など）は、管理情報詳細で見て更新する（上のリンク。D-185-04。以前はこの画面の「管理情報」パネルで更新し、「管理情報の変更履歴」パネルで履歴を見た）
 --}}
 
 @extends('layouts.app')
@@ -9,12 +10,24 @@
     <h1>{{ $article->title_raw ?: '（タイトルなし）' }}</h1>
 
     <p>
-        {{-- 上のリンクは、一覧の名前（D-159-03）。DB の値と変更履歴は、「詳細」パネルの DB のアイコンから開く（D-159-03） --}}
+        {{-- 上のリンクは、一覧の名前（D-159-03）と管理情報詳細（D-185-04）。DB の値と変更履歴は、「詳細」パネルの DB のアイコンから開く（D-159-03） --}}
         <a href="{{ route('articles.index', ['type' => $type]) }}">{{ $isPost ? '投稿一覧' : '固定ページ一覧' }}</a>
+        {{-- 管理情報詳細へのリンク。管理情報の行がない記事は、「管理情報を作る」で行を作って管理情報詳細を開く（下のフォーム。D-185-04） --}}
+        @if ($management)
+            / <a href="{{ route('managements.show', ['id' => $management->id]) }}">管理情報</a>
+        @else
+            / <button type="submit" form="management-create-form" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])管理情報を作る</button>
+        @endif
         @if ($article->link)
             / <a href="{{ $article->link }}" target="_blank" rel="noopener noreferrer">WordPressで見る</a>
         @endif
     </p>
+    @unless ($management)
+        <form id="management-create-form" method="POST" action="{{ route('articles.management.store', ['type' => $type, 'id' => $article->id]) }}">
+            @csrf
+            @include('partials.selected-blog-field')
+        </form>
+    @endunless
 
     @include('partials.flash')
 
@@ -222,7 +235,6 @@
     </div>
     {{ $queriesPage->links() }}
 
-    {{-- 管理情報（D-08-02） --}}
     </section>
     {{-- ページの速さ（PageSpeed Insights。D-78）：携帯・デスクトップの最新の結果・合格しなかった項目・測定の記録・今すぐ測定 --}}
     <section class="panel">
@@ -272,69 +284,7 @@
         <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])今すぐ測定</button>
     </form>
     </section>
-    <section class="panel">
-    <h2>管理情報</h2>
-    <form method="POST" action="{{ route('articles.management.update', ['type' => $type, 'id' => $article->id]) }}">
-        @csrf
-        @method('PUT')
-        @include('partials.selected-blog-field')
-
-        <p>
-            記事種類：
-            @if ($articleTypes['types'] !== [])
-                <select name="article_type">
-                    <option value="">（未設定）</option>
-                    @foreach ($articleTypes['types'] as $value => $label)
-                        <option value="{{ $value }}" @selected(old('article_type', $management?->article_type) === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            @else
-                <input type="text" name="article_type" value="{{ old('article_type', $management?->article_type) }}" maxlength="50">
-            @endif
-
-            細分類：
-            @if ($articleTypes['subtypes'] !== [])
-                <select name="article_subtype">
-                    <option value="">（なし）</option>
-                    @foreach ($articleTypes['subtypes'] as $value => $label)
-                        <option value="{{ $value }}" @selected(old('article_subtype', $management?->article_subtype) === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            @else
-                <input type="text" name="article_subtype" value="{{ old('article_subtype', $management?->article_subtype) }}" maxlength="50">
-            @endif
-
-            作業状態：
-            <select name="work_status">
-                @foreach ($workStatuses as $workStatus)
-                    <option value="{{ $workStatus->value }}" @selected(old('work_status', $management?->work_status?->value ?? 'not_started') === $workStatus->value)>{{ $workStatus->label() }}</option>
-                @endforeach
-            </select>
-        </p>
-        <p>
-            <label>主の検索意図<br><textarea name="main_search_intent" rows="2" style="width:100%; max-width:700px;">{{ old('main_search_intent', $management?->main_search_intent) }}</textarea></label>
-        </p>
-        <p>
-            <label>副の検索意図（1行に1つ）<br><textarea name="sub_search_intents" rows="3" style="width:100%; max-width:700px;">{{ old('sub_search_intents', implode("\n", $management?->sub_search_intents ?? [])) }}</textarea></label>
-        </p>
-        <p>
-            <label>対象のバージョン（任意。例：JavaScript ES2022、Laravel 11）<br><input type="text" name="target_versions" value="{{ old('target_versions', $management?->target_versions) }}" maxlength="1000" style="width:100%; max-width:700px;"></label><br>
-            <span class="text-muted">記事が扱う言語・フレームワーク・試験などのバージョン。教材のバージョンと比べて、紹介する教材を判断するのに使います。</span>
-        </p>
-        <p>
-            <label>メインキーワード<br><input type="text" name="main_keyword" value="{{ old('main_keyword', $keywords->firstWhere('keyword_type', \App\Enums\KeywordType::Main)?->keyword) }}" maxlength="191" style="width:100%; max-width:400px;"></label>
-        </p>
-        <p>
-            <label>サブキーワード（1行に1つ）<br><textarea name="sub_keywords" rows="3" style="width:100%; max-width:700px;">{{ old('sub_keywords', $keywords->where('keyword_type', \App\Enums\KeywordType::Sub)->pluck('keyword')->implode("\n")) }}</textarea></label>
-        </p>
-        <p>
-            <label>メモ<br><textarea name="memo" rows="3" style="width:100%; max-width:700px;">{{ old('memo', $management?->memo) }}</textarea></label>
-        </p>
-        <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])管理情報を保存する</button>
-    </form>
-
     {{-- 記事で使っている教材（D-30） --}}
-    </section>
     <section class="panel">
     <h2>紹介している教材（{{ $articleMaterials->count() }}件）</h2>
     @if ($articleMaterials->isEmpty())
@@ -673,32 +623,6 @@
         @endforelse
     </ul>
 
-    {{-- 管理情報の変更履歴 --}}
-    </section>
-    <section class="panel">
-    <h2>管理情報の変更履歴</h2>
-    @php $historiesPage = \App\Support\ListPage::of($histories, 'history_page')->fragment('history'); @endphp
-    <a id="history"></a>
-    @include('partials.history-count', ['paginator' => $historiesPage])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            {{-- 列の並び：変わった日時（更新日に当たる）は右端（D-139-01） --}}
-            <thead><tr><th>項目</th><th>変更前</th><th>変更後</th><th>日時</th></tr></thead>
-            <tbody>
-                @forelse ($historiesPage as $history)
-                    <tr>
-                        <td>{{ $history->field }}</td>
-                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->old_value) }}</td>
-                        <td>{{ (string) \App\Support\DisplayTime::value($history->field, $history->new_value) }}</td>
-                        <td>{{ \App\Support\DisplayTime::format($history->changed_at) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4">ありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $historiesPage->links() }}
     </section>
 
     {{-- 共通の削除のポップアップ（D-125-01）。ironman のパネルは切り抜き（clip-path）があり、中に置くと画面全体に出せないため、パネルの外に置く --}}

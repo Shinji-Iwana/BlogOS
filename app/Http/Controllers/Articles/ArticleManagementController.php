@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers\Articles;
 
-use App\Enums\ChangeSource;
 use App\Enums\RelationType;
-use App\Enums\WorkStatus;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Repositories\ArticleManagementRepository;
 use App\Repositories\ArticleRepository;
-use App\Support\QualityProfiles;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * 記事の管理情報・キーワード・記事同士の関係の登録（BLOGOS_DATABASE.md 9-2〜9-4、D-08-02〜D-08-04）。
+ * 記事同士の関係の登録（BLOGOS_DATABASE.md 9-4、D-08-04）。記事の詳細の「記事同士の関係」パネルから。
+ *
+ * 管理情報・キーワードの更新は、管理情報詳細の編集のポップアップ（ManagementController::update。D-185）。以前はここの update だった
  */
 class ArticleManagementController extends Controller
 {
@@ -24,49 +23,6 @@ class ArticleManagementController extends Controller
         protected ArticleRepository $articles,
         protected ArticleManagementRepository $managements,
     ) {
-    }
-
-    public function update(Request $request, string $type, int $id)
-    {
-        $blog = $this->selectedBlog();
-        $article = $this->articles->find($blog->id, $type, $id);
-        abort_if($article === null, 404);
-
-        // 記事種類・細分類は、ブログ別の定義がある場合はその値だけを受け付ける（D-08-02）
-        $definitions = QualityProfiles::articleTypes($blog->quality_profile);
-        $typeRule = $definitions['types'] !== [] ? Rule::in(array_keys($definitions['types'])) : 'max:50';
-        $subtypeRule = $definitions['subtypes'] !== [] ? Rule::in(array_keys($definitions['subtypes'])) : 'max:50';
-
-        $validated = $request->validate([
-            'article_type'       => ['nullable', 'string', $typeRule],
-            'article_subtype'    => ['nullable', 'string', $subtypeRule],
-            'main_search_intent' => ['nullable', 'string', 'max:2000'],
-            'sub_search_intents' => ['nullable', 'string', 'max:5000'],
-            'target_versions'    => ['nullable', 'string', 'max:1000'],
-            'work_status'        => ['required', Rule::enum(WorkStatus::class)],
-            'memo'               => ['nullable', 'string', 'max:10000'],
-            'main_keyword'       => ['nullable', 'string', 'max:191'],
-            'sub_keywords'       => ['nullable', 'string', 'max:5000'],
-        ]);
-
-        $this->managements->save(
-            $article,
-            [
-                'article_type'       => $validated['article_type'] ?? null,
-                'article_subtype'    => $validated['article_subtype'] ?? null,
-                'main_search_intent' => $validated['main_search_intent'] ?? null,
-                'sub_search_intents' => $this->lines($validated['sub_search_intents'] ?? null) ?: null,
-                'target_versions'    => $validated['target_versions'] ?? null,
-                'work_status'        => WorkStatus::from($validated['work_status']),
-                'memo'               => $validated['memo'] ?? null,
-            ],
-            $validated['main_keyword'] ?? null,
-            $this->lines($validated['sub_keywords'] ?? null),
-            ChangeSource::BlogosManual,
-            $request->user()?->id
-        );
-
-        return redirect()->route('articles.show', ['type' => $type, 'id' => $id])->with('status', '管理情報を保存しました。');
     }
 
     public function storeRelation(Request $request, string $type, int $id)
@@ -101,15 +57,5 @@ class ArticleManagementController extends Controller
         abort_unless($this->managements->removeRelation($article, $relationId, $request->user()?->id), 404);
 
         return redirect()->route('articles.show', ['type' => $type, 'id' => $id])->with('status', '関係を削除しました。');
-    }
-
-    /**
-     * 1行に1つずつ入力された値の一覧
-     *
-     * @return array<int, string>
-     */
-    protected function lines(?string $text): array
-    {
-        return array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) $text)), fn ($line) => $line !== ''));
     }
 }

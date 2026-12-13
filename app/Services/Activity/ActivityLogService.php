@@ -445,7 +445,8 @@ class ActivityLogService
             ],
             'article_management_histories' => $this->changeLine('記事の管理情報を変更', $m, 'article_management_id', fn ($management) => [
                 $this->title($management->post ?? $management->page),
-                $management->post_id ? route('articles.show', ['type' => 'posts', 'id' => $management->post_id]) : ($management->page_id ? route('articles.show', ['type' => 'pages', 'id' => $management->page_id]) : null),
+                // 管理情報詳細を開く（D-185-01。以前は記事の詳細）
+                route('managements.show', ['id' => $management->id]),
             ]),
             // 子カテゴリの案は子カテゴリ案詳細（D-155-03）、記事の案は記事案詳細（D-158-01）を開く
             'topic_suggestions' => $m->type === 'category'

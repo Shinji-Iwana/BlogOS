@@ -10,6 +10,7 @@ use App\Http\Controllers\Analytics\PerformanceController;
 use App\Http\Controllers\Api\SyncStatusController as ApiSyncStatusController;
 use App\Http\Controllers\Articles\ArticleController;
 use App\Http\Controllers\Articles\ArticleManagementController;
+use App\Http\Controllers\Articles\ManagementController;
 use App\Http\Controllers\Articles\ManagementSuggestionController;
 use App\Http\Controllers\Articles\ArticleTitleController;
 use App\Http\Controllers\Articles\InternalLinkCheckController;
@@ -133,6 +134,9 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     // 記事（業務画面。ARCHITECTURE 17章）。{type} は posts / pages
     // AIが作った記事の管理情報の案の確認（D-27）
     Route::get('/articles/management-suggestions', [ManagementSuggestionController::class, 'index'])->name('management-suggestions.index');
+    // 管理情報一覧・管理情報詳細（D-185-01。以前は記事の詳細の「管理情報」パネルで更新した）
+    Route::get('/articles/managements', [ManagementController::class, 'index'])->name('managements.index');
+    Route::get('/articles/managements/{id}', [ManagementController::class, 'show'])->whereNumber('id')->name('managements.show');
     Route::get('/articles/titles', [ArticleTitleController::class, 'index'])->name('articles.titles');
     Route::get('/links/check', [InternalLinkCheckController::class, 'index'])->name('links.check');
     Route::get('/articles/{type}', [ArticleController::class, 'index'])->whereIn('type', ['posts', 'pages'])->name('articles.index');
@@ -155,7 +159,9 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
 
     Route::middleware(EnsureSelectedBlog::class)->group(function () {
         Route::post('/articles/management-suggestions/review', [ManagementSuggestionController::class, 'review'])->name('management-suggestions.review');
-        Route::put('/articles/{type}/{id}/management', [ArticleManagementController::class, 'update'])->whereIn('type', ['posts', 'pages'])->whereNumber('id')->name('articles.management.update');
+        // 管理情報の更新（管理情報詳細の編集のポップアップ）と、記事の管理情報の行を作る（記事の詳細の「管理情報を作る」。D-185-04）
+        Route::put('/articles/managements/{id}', [ManagementController::class, 'update'])->whereNumber('id')->name('managements.update');
+        Route::post('/articles/{type}/{id}/management', [ManagementController::class, 'store'])->whereIn('type', ['posts', 'pages'])->whereNumber('id')->name('articles.management.store');
         Route::post('/articles/{type}/{id}/relations', [ArticleManagementController::class, 'storeRelation'])->whereIn('type', ['posts', 'pages'])->whereNumber('id')->name('articles.relations.store');
         Route::delete('/articles/{type}/{id}/relations/{relationId}', [ArticleManagementController::class, 'destroyRelation'])->whereIn('type', ['posts', 'pages'])->whereNumber(['id', 'relationId'])->name('articles.relations.destroy');
         Route::post('/articles/{type}/{id}/delete', [ArticleDeleteController::class, 'destroy'])->whereIn('type', ['posts', 'pages'])->whereNumber('id')->name('articles.delete');

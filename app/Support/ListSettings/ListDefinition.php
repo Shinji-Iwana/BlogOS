@@ -93,6 +93,17 @@ abstract class ListDefinition
     }
 
     /**
+     * 履歴パネルの最初の設定で、元の行を示す項目（変更履歴のテーブルから見た項目のキーと見出しの一覧）。
+     * null なら、元の行の名前の項目（名前の列がなければ、元の行を指す列）。例：記事の管理情報は、名前の列がないため記事のタイトル（D-185-02）
+     *
+     * @return list<array{key: string, label: string}>|null
+     */
+    public function historyNameItems(): ?array
+    {
+        return null;
+    }
+
+    /**
      * 一覧に出す行の絞り方（例：選択中のブログ・WordPress で削除されたものを除く）。$alias は一覧の対象のテーブルの別名
      */
     public function scope(Builder $query, string $alias): void

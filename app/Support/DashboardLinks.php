@@ -20,11 +20,12 @@ class DashboardLinks
         ['key' => 'articles', 'code' => 'ARTICLES', 'label' => '記事', 'links' => [
             ['label' => '投稿', 'route' => 'articles.index', 'params' => ['type' => 'posts'], 'blog' => true],
             ['label' => '固定ページ', 'route' => 'articles.index', 'params' => ['type' => 'pages'], 'blog' => true],
+            // 管理情報一覧（D-185-01）。管理情報の案の確認は、管理情報一覧の上のリンクから開く（D-185-05。以前はこのメニューの最後）
+            ['label' => '管理情報', 'route' => 'managements.index', 'blog' => true],
             ['label' => 'カテゴリ', 'route' => 'categories.index', 'blog' => true],
             ['label' => 'タグ', 'route' => 'tags.index', 'blog' => true],
             ['label' => 'タイトル・メタディスクリプションの改善の候補', 'route' => 'articles.titles', 'blog' => true],
             ['label' => '内部リンクの確認', 'route' => 'links.check', 'blog' => true],
-            ['label' => '管理情報の案の確認', 'route' => 'management-suggestions.index', 'blog' => true],
         ]],
         ['key' => 'ai', 'code' => 'AI', 'label' => 'AI', 'links' => [
             ['label' => 'AIで新規記事の案を作る', 'route' => 'ai.generations.create', 'params' => ['mode' => 'new_article'], 'blog' => true],

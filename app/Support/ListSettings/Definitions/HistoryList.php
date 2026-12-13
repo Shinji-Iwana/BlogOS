@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * 行：一覧（元の一覧）の検索条件に合う行の、変更履歴のテーブル（DatabaseTables::history）の行。元の一覧の条件をそのまま使う（この一覧の条件パネルはない）。
  * 「検索条件」の表は、元の一覧と同じものを出す。並べ替えていないときは、更新日時（changed_at）の新しい順。
  * 外せない項目は、ID（履歴の詳細を開くリンク）と更新日時（リンクにしない）。設定は元の一覧ごと（キーは「元の一覧のキー.histories」）。
- * 最初の設定（⑦）：ID・更新日時・元の行の名前・項目・変更前・変更後（計算した項目）・変更元・利用者
+ * 最初の設定（⑦）：ID・更新日時・元の行の名前（元の一覧の historyNameItems で変えられる）・項目・変更前・変更後（計算した項目）・変更元・利用者
  *
  * DB確認の画面（/database/ の中）でない画面の履歴パネルは、更新日時が直近7日（今日を含む7日。日本時間の日付）の行だけを出し、
  * 「検索条件」の表の最後に「更新日時：a〜b」を出す。DB のアイコンで開く DB確認の一覧にも、この更新日時の条件を引き継ぐ。
@@ -103,7 +103,8 @@ final class HistoryList extends ListDefinition
 
         return array_values(array_filter([
             ['key' => 'base.' . self::CHANGED_AT, 'label' => '更新日時'],
-            $nameColumn !== null ? ['key' => "{$foreign}.{$nameColumn}", 'label' => $this->catalog()->label($sourceTable)] : ['key' => "base.{$foreign}", 'label' => $foreign],
+            ...($this->parent->historyNameItems()
+                ?? [$nameColumn !== null ? ['key' => "{$foreign}.{$nameColumn}", 'label' => $this->catalog()->label($sourceTable)] : ['key' => "base.{$foreign}", 'label' => $foreign]]),
             ['key' => 'base.field', 'label' => '項目'],
             ['key' => 'computed.old_value', 'label' => '変更前'],
             ['key' => 'computed.new_value', 'label' => '変更後'],

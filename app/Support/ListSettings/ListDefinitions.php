@@ -51,6 +51,9 @@ final class ListDefinitions
         // タグ一覧・タグ詳細の関連記事（D-161-01）
         'tags'                   => Definitions\TagList::class,
         'tag-articles'           => Definitions\TagArticleList::class,
+        // 管理情報一覧・管理情報詳細の「履歴」パネル（D-185-01・D-185-03）
+        'managements'            => Definitions\ManagementList::class,
+        'management-histories'   => Definitions\ManagementHistoryList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */
