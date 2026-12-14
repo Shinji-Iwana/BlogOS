@@ -108,13 +108,14 @@ class ImageRepository
     }
 
     /**
-     * 選べる WordPress の画像（アイキャッチ・既存の画像を使う場合）
+     * 選べる WordPress の画像（カテゴリごとのアイキャッチ。WordPress の番号の新しい順。
+     * 上限なしで全部。ポップアップで、全○件・画像の並び・ページ送りで出す。D-186-02）
      *
      * @return Collection<int, Media>
      */
     public function selectableMedia(int $blogId): Collection
     {
         return Media::where('blog_id', $blogId)->whereNull('wordpress_deleted_at')->where('mime_type', 'like', 'image/%')
-            ->orderByDesc('wordpress_id')->limit(500)->get(['id', 'wordpress_id', 'title_raw', 'source_url', 'width', 'height', 'alt_text']);
+            ->orderByDesc('wordpress_id')->get(['id', 'wordpress_id', 'title_raw', 'source_url', 'width', 'height', 'alt_text']);
     }
 }

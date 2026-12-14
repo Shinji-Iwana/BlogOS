@@ -33,7 +33,6 @@ class ListPanelTest extends TestCase
     private const LIST_PANELS = [
         'analytics/performance.blade.php',
         'articles/titles.blade.php',
-        'images/eyecatches.blade.php',
         // 教材一覧は、共通の一覧パネルと同じ並び（検索条件・全○件・ページ送り）にした（D-171-02）
         // 画面「画像」も、共通の一覧パネルと同じ並びにした（D-174-03）
     ];
@@ -72,6 +71,8 @@ class ListPanelTest extends TestCase
         // タグ一覧・タグ詳細の関連記事（D-161-01）
         'tags/index.blade.php',
         'tags/show.blade.php',
+        // カテゴリごとのアイキャッチ（D-186-01）
+        'images/eyecatches.blade.php',
     ];
 
     /**

@@ -54,6 +54,8 @@ final class ListDefinitions
         // 管理情報一覧・管理情報詳細の「履歴」パネル（D-185-01・D-185-03）
         'managements'            => Definitions\ManagementList::class,
         'management-histories'   => Definitions\ManagementHistoryList::class,
+        // カテゴリごとのアイキャッチ（D-186-01）
+        'eyecatches'             => Definitions\EyecatchList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

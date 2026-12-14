@@ -2199,3 +2199,125 @@ td.cell-empty::after {
     display: inline-block;
     white-space: nowrap;
 }
+
+/* ==========================================================
+   カテゴリごとのアイキャッチ（D-186。docs/BLOGOS_UI.md 3-9）
+   ----------------------------------------------------------
+   ・一覧の「今の記事で多い画像」「アイキャッチ」の小さな画像（親のカテゴリの設定を使うときは、親の画像を薄く出す）
+   ・アイキャッチのポップアップ：「親のカテゴリの設定を使う」・全○件・画像の並び（パソコンは4列、スマホは2列）・ページ送りの部分だけがスクロールし、
+     「更新」「キャンセル」はいつも見える。選んだ画像は枠の色で示す
+   ========================================================== */
+
+.eyecatch-used {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.eyecatch-used img {
+    width: 60px;
+    height: 38px;
+    object-fit: contain;
+    background: rgba(127, 127, 127, 0.15);
+    border-radius: 3px;
+}
+
+.eyecatch-view {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.eyecatch-view img {
+    flex: none;
+    width: 96px;
+    height: 60px;
+    object-fit: contain;
+    background: rgba(127, 127, 127, 0.15);
+    border-radius: 3px;
+}
+
+.eyecatch-view.is-parent img,
+.eyecatch-pick-thumb.is-parent {
+    opacity: 0.5;
+}
+
+.eyecatch-view-name {
+    max-width: 240px;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.eyecatch-pick-scroll {
+    max-height: calc(100vh - 230px);
+    margin-top: 8px;
+    padding: 4px;
+    overflow-y: auto;
+}
+
+.eyecatch-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.eyecatch-pick-grid .blog-switch-option {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.eyecatch-pick-grid .blog-switch-option input {
+    margin: 0;
+}
+
+.eyecatch-pick-grid .blog-switch-option.is-checked {
+    outline: 3px solid rgba(102, 217, 255, 0.9);
+    outline-offset: -1px;
+}
+
+.eyecatch-pick-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.eyecatch-pick-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
+    background: rgba(127, 127, 127, 0.15);
+    border-radius: 3px;
+    color: #888;
+    font-size: 12px;
+    text-align: center;
+}
+
+.eyecatch-pick-name {
+    overflow-wrap: anywhere;
+}
+
+.eyecatch-pick-badge {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: #1f4d2b;
+    color: #bff5c8;
+    font-size: 11px;
+}
+
+@media (max-width: 600px) {
+    .eyecatch-pick-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

@@ -314,15 +314,46 @@ class ImageTest extends TestCase
         $used = app(ImageRepository::class)->usedEyecatches($this->blog->id);
         $this->assertSame($media30->id, $used[$child->id]['media_id']);
         $this->assertSame(2, $used[$child->id]['count']);
-        $this->get(route('images.eyecatches'))->assertOk()->assertSee('イベント')->assertSee('2記事');
 
-        // 親のカテゴリだけに設定すると、子のカテゴリにも使う
-        $this->put(route('images.eyecatches.update'), $this->selected(['eyecatch' => [$parent->id => $media31->id, $child->id => '']]))->assertRedirect();
+        // 共通の一覧（条件パネル・一覧パネル。D-186-01）：行の右端の「編集」で、アイキャッチのポップアップ（編集のモード）を開く。表のまとめて保存する選ぶ欄はない
+        $html = $this->get(route('images.eyecatches'))->assertOk()->getContent();
+        $this->assertStringContainsString('<section class="panel list-panel" id="list-eyecatches-panel">', $html);
+        $this->assertStringContainsString('2記事', $html);
+        $this->assertStringContainsString('data-eyecatch-edit="' . $child->id . '" data-used="' . $media30->id . '" data-used-count="2"', $html);
+        $this->assertStringContainsString('id="eyecatch-edit-modal"', $html);
+        $this->assertStringNotContainsString('name="eyecatch[', $html);
+        $this->assertStringNotContainsString('これにする', $html);
+        // 設定がないときは、親のカテゴリの設定を使う（親もないときは、付かない）
+        $this->assertStringContainsString('親のカテゴリがないため、アイキャッチは付きません', $html);
+        $this->assertStringContainsString('親にも設定がないため、アイキャッチは付きません', $html);
+        // DB のアイコンは、アイキャッチの設定の一覧（カテゴリの検索条件は引き継がない）。履歴パネルは出さない
+        $this->assertStringContainsString('href="' . e(route('database.blogos-db.index', ['table' => 'category_eyecatches'])) . '"', $html);
+        $this->assertStringNotContainsString('id="list-eyecatches-histories-panel"', $html);
+        // ポップアップの画像は全部（500枚の上限はない。D-186-02）
+        $this->assertStringContainsString('"name":"#31 ', $html);
+
+        // 「更新」：1カテゴリだけを保存して、同じ画面（今の検索条件のまま）を開き直す
+        $back = route('images.eyecatches', ['sort' => 'name']);
+        $this->from($back)->put(route('images.eyecatches.update'), $this->selected(['category_id' => $parent->id, 'media_id' => $media31->id]))
+            ->assertRedirect($back)->assertSessionHas('status', '「JavaScript」のアイキャッチを更新しました。');
         $this->assertSame(1, CategoryEyecatch::count());
+        // 親のカテゴリだけに設定すると、子のカテゴリにも使う
         $this->assertSame($media31->id, app(ImageRepository::class)->eyecatchFor($child)->id);
+        $this->get(route('images.eyecatches'))->assertSee('（「JavaScript」の画像）');
 
         // 子のカテゴリに設定すれば、そちらを使う
-        $this->put(route('images.eyecatches.update'), $this->selected(['eyecatch' => [$child->id => $media30->id]]))->assertRedirect();
+        $this->put(route('images.eyecatches.update'), $this->selected(['category_id' => $child->id, 'media_id' => $media30->id]))->assertRedirect();
         $this->assertSame($media30->id, app(ImageRepository::class)->eyecatchFor($child)->id);
+
+        // 空で送ると、設定を外す（親のカテゴリの設定を使う）
+        $this->put(route('images.eyecatches.update'), $this->selected(['category_id' => $child->id, 'media_id' => '']))->assertRedirect();
+        $this->assertSame($media31->id, app(ImageRepository::class)->eyecatchFor($child)->id);
+        $this->assertSame(1, CategoryEyecatch::count());
+
+        // ほかのブログのカテゴリ・画像、ない画像は選べない。ほかの画面の URL には戻らない
+        $this->put(route('images.eyecatches.update'), $this->selected(['category_id' => 999999, 'media_id' => $media30->id]))->assertSessionHasErrors('category_id');
+        $this->put(route('images.eyecatches.update'), $this->selected(['category_id' => $child->id, 'media_id' => 999999]))->assertSessionHasErrors('media_id');
+        $this->from(route('images.index'))->put(route('images.eyecatches.update'), $this->selected(['category_id' => $child->id, 'media_id' => $media30->id]))
+            ->assertRedirect(route('images.eyecatches'));
     }
 }

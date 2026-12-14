@@ -3192,6 +3192,29 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目185）：app/Http/Controllers/Articles/ManagementController.php（新規）、app/Http/Controllers/Articles/ArticleManagementController.php（更新を外した）、app/Http/Controllers/Articles/ArticleController.php、app/Repositories/ArticleManagementRepository.php（findInBlog・createFor を足し、使わなくなった historiesFor を外した）、app/Support/ListSettings/Definitions/ManagementList.php・ManagementHistoryList.php・DetailHistoryList.php（新規）・DraftHistoryList.php・HistoryList.php、app/Support/ListSettings/ListDefinition.php・ListDefinitions.php、app/Support/DashboardLinks.php、app/Services/Activity/ActivityLogService.php、resources/views/articles/managements/index.blade.php・show.blade.php（新規）、resources/views/articles/show.blade.php、resources/views/articles/management-suggestions/index.blade.php、routes/web.php。
 * テスト：tests/Feature/Articles/ManagementScreensTest.php（新規）、tests/Feature/Articles/ArticleScreensTest.php、tests/Feature/ListSettingsTest.php（表示項目の題名）。
 
+### 項目186：カテゴリごとのアイキャッチを共通の一覧にし、行の「編集」のポップアップで1カテゴリずつ更新する（2026-12-14）
+
+**D-186-01 カテゴリごとのアイキャッチの画面を、共通の一覧の形にする**
+* 利用者の指示（2026-12-14。確認画面 mock-eyecatches の3回目で決めた形）。以前は「一覧」パネルの中の表全体が1つのフォームで、行ごとの選ぶ欄で画像を選び、表の下の「保存する」で今のページのカテゴリをまとめて保存していた。
+* 画面（/images/eyecatches）を、一覧の画面の共通の形（「条件」パネル＋「一覧」パネル。D-153-12）にする。行は選択中のブログのカテゴリ（WordPress で削除されたものを除く。アイキャッチの設定がないカテゴリも出す）。並べ替えていないときは、カテゴリ一覧と同じ親子の順（字下げはなし）。
+  最初の設定は ID（カテゴリ詳細へのリンク）・親カテゴリ（検索可）・名前（検索可）・記事（記事の数）・今の記事で多い画像・アイキャッチ（今の設定）。一覧のキーは eyecatches（ListDefinitions::FIXED。一覧の定義は App\Support\ListSettings\Definitions\EyecatchList）。
+* 見出しの並べ替えは、共通のルール（昇順 → 降順 → 解除）で、全ての項目に付ける（利用者の指示。使うかどうかは別）。「今の記事で多い画像」は、その画像を使っている記事の数で、「アイキャッチ」は設定した画像の WordPress の番号で並べる。この2つは画像を出す項目のため、検索可にはできない（開発支援AIの判断）。
+* 「アイキャッチ」の列は、設定した画像と、その名前・大きさ。設定がないときは「親のカテゴリの設定を使う」と出し、実際に使う親の画像を薄く出す（親にもないときは「アイキャッチは付きません」）。
+* 一覧パネルのアイコンは DB と設定（歯車）。DB のアイコンは、アイキャッチの設定（category_eyecatches）の一覧を開く（ツールチップ「DB（カテゴリのアイキャッチ一覧）」。利用者の指示）。一覧の対象（カテゴリ）と別のテーブルのため、カテゴリの検索条件は引き継がない（共通の一覧パネルに、条件を引き継がない指定 $dbCarry を足した。開発支援AIの判断）。
+* 「履歴」パネルは出さない（アイキャッチの設定には変更履歴のテーブルがないため。一覧の対象のカテゴリの変更履歴は、カテゴリ一覧の「履歴」パネルで見る）。
+* 「今の記事で多い画像」の横の「これにする」のボタンは、なくした（ポップアップの画像の並びの1つ目に、記事で多い画像を出すため。表の中の操作を「編集」の1つにそろえる。確認画面の2回目で決めた形）。
+
+**D-186-02 行の「編集」で開くアイキャッチのポップアップで、1カテゴリずつ更新する**
+* 利用者の指示（2026-12-14）。表の右端（行ごとの操作の列。D-153-06）の「編集」で、アイキャッチのポップアップ（編集のモード。題名「アイキャッチ」）を開き、画像を1つ選んで「更新」すると、そのカテゴリだけをすぐ保存する。画面を開き直し（今の検索条件・並び・ページのまま）、上に「「名前」のアイキャッチを更新しました。」と出す。送るボタンは「更新」で、BlogOS の中だけを変えるため BlogOS のアイコン（4-4）。「編集」は開くだけのため、アイコンは付けない。
+* 表の下の「保存する」（まとめて保存）は、なくした。送り先 PUT /images/eyecatches（images.eyecatches.update）は、カテゴリ1つ（category_id）と画像（media_id。空なら設定を外す）を受け取る形にした。
+* ポップアップの画像は、以前の選ぶ欄の上限（新しい順に500枚）をなくして全部を出す（利用者の指示。本番は248枚）。WordPress のメディアの全ての画像を出し、アイキャッチらしい画像に絞らない（利用者の指示）。
+  画像の画面と同じく、「全○件」→ 小さな画像の並び（パソコンは4列、スマホは2列）→「全○件を表示」（ページが複数なら「全○件中 a〜b件を表示」）とページ送り（1ページ50枚。ListPage::PER_PAGE）で出す。開いたときは、今の設定の画像があるページを出す。選んだ画像は、ページを移っても覚えておく。
+* 並びは、先頭に「親のカテゴリの設定を使う」（設定を外す。ページ送りの外で、いつも出す。全○件には数えない）、画像の並びの1つ目に、そのカテゴリの記事で多い画像（「記事で多い（N記事）」の印）、その後は WordPress の番号の新しい順（以前の選ぶ欄と同じ）。
+* 「全○件」からページ送りまでの部分だけがスクロールし、「更新」「キャンセル」はいつも見える。
+* 確認画面で「今の記事で多い画像」が出ない行があった件は、本番で確かめた（2026-12-14）：記事で多い画像は25カテゴリ・12枚で、全て WordPress のメディアに残り、全てのアドレスが開けた。出なかったのは、確認画面の画像を撮るときに、遅れて読む指定の画像が読み込まれていなかったため（画面の不具合ではない）。
+* 実装（項目186）：app/Http/Controllers/Images/EyecatchController.php、app/Repositories/ImageRepository.php（selectableMedia の上限を外した）、app/Support/ListSettings/Definitions/EyecatchList.php（新規）、app/Support/ListSettings/ListDefinitions.php、resources/views/images/eyecatches.blade.php、resources/views/images/partials/eyecatch-edit-button.blade.php（新規）、resources/views/partials/list/list-panel.blade.php（$dbCarry）、public/css/blogos.css。
+* テスト：tests/Feature/Images/ImageTest.php（test_category_eyecatches）、tests/Feature/ListPanelTest.php（共通の一覧パネルを使う画面に移した）。
+
 
 
 | 事項 | 決める時期 |
