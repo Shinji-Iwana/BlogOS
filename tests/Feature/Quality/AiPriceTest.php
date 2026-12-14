@@ -119,8 +119,11 @@ class AiPriceTest extends TestCase
 
         // 画面で知らせ、人が確認して反映する
         $this->get(route('home'))->assertOk()->assertSee('値下がりの確認待ちが1件');
-        $this->get(route('ai.settings.edit'))->assertOk()->assertSee('値下がり（確認待ち）：1件')->assertSee('gpt-6-luna 入力');
-        $this->post(route('ai.prices.apply', ['id' => $pending->id]), ['selected_blog_id' => $this->blog->id])->assertRedirect(route('ai.settings.edit'));
+        // 値下がりの確認待ちは、画面「AIの費用と残高」の「残高の見込み」パネルの下（D-189-03。以前は画面「AIの設定」）
+        $this->get(route('ai.credits.index'))->assertOk()->assertSee('値下がり（確認待ち）：1件')->assertSee('gpt-6-luna 入力')
+            ->assertSeeInOrder(['<span class="panel-title-text">残高の見込み</span>', '<h2 id="prices">API実行の料金表の値下がり（確認待ち）</h2>'], false);
+        $this->assertStringContainsString(route('ai.credits.index') . '#prices', $this->get(route('notices.index'))->getContent());
+        $this->post(route('ai.prices.apply', ['id' => $pending->id]), ['selected_blog_id' => $this->blog->id])->assertRedirect(route('ai.credits.index'));
 
         $this->assertSame(0.08, $luna->fresh()->input);
         $this->assertSame(AiPriceChangeStatus::Applied, $pending->fresh()->status);
@@ -196,7 +199,7 @@ class AiPriceTest extends TestCase
         $this->assertSame(0.20, AiPrice::where('price_key', 'gpt-6-sol')->value('cached_input') + 0.0);
 
         $this->get(route('home'))->assertOk()->assertSee('OpenAI API料金表：')->assertSee('公式のページから読み取れなかった料金があります。');
-        $this->get(route('ai.settings.edit'))->assertOk()->assertSee('読み取れなかった料金があります');
+        $this->get(route('ai.credits.index'))->assertOk()->assertSee('読み取れなかった料金があります');
     }
 
     public function test_voice_model_prices_are_checked(): void
@@ -217,8 +220,8 @@ class AiPriceTest extends TestCase
         $this->assertSame(12.0, $prices->realtime('gpt-realtime-2.1-mini')['audio_input']);
         $this->assertSame(0.0045, $prices->transcribePerMinute('gpt-transcribe'));
 
-        // AIの設定の画面：値下がりの確認待ちだけ（料金表・変更の記録・今すぐ照合は出さない。D-63-27・D-63-28）
-        $this->get(route('ai.settings.edit'))->assertOk()
+        // AIの費用と残高の画面（以前は AIの設定の画面。D-189-03）：値下がりの確認待ちだけ（料金表・変更の記録・今すぐ照合は出さない。D-63-27・D-63-28）
+        $this->get(route('ai.credits.index'))->assertOk()
             ->assertSee('gpt-transcribe 1分あたり')
             ->assertDontSee('文字の入力 $0.6・音声の出力 $16', false)
             ->assertDontSee('<th>確認した人</th>', false)

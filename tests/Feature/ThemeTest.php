@@ -130,7 +130,13 @@ class ThemeTest extends TestCase
         $this->assertSame(['画面のテーマ', 'ブログ', 'Google', 'OpenAI', '定期実行'], array_column($groups['setting']['links'], 'label'));
 
         // 種類の並び：トップページの入口のパネルを、メニューバーの前に移した（D-167-01）
-        $this->assertSame(['記事', 'AI', '収益', '画像', '分析', '管理', '履歴', '設定', '情報'], array_column(\App\Support\MenuItems::groups(true), 'label'));
+        // 「AI」はなくした（D-189-04。中の項目は、投稿一覧のボタン・設定 → OpenAI に移した。画面「AIの設定」はなくした）
+        $this->assertSame(['記事', '収益', '画像', '分析', '管理', '履歴', '設定', '情報'], array_column(\App\Support\MenuItems::groups(true), 'label'));
+        // 設定 → OpenAI：AIの費用と残高（ブログを選んでいるときだけ）・音声操作の順（D-189-04）
+        $openAi = fn (bool $blog) => collect(collect(\App\Support\MenuItems::groups($blog))->firstWhere('key', 'setting')['links'])->firstWhere('label', 'OpenAI')['children'];
+        $this->assertSame(['AIの費用と残高', '音声操作'], array_column($openAi(true), 'label'));
+        $this->assertSame(route('ai.credits.index'), $openAi(true)[0]['url']);
+        $this->assertSame(['音声操作'], array_column($openAi(false), 'label'));
         // ブログを選んでいないときは、ブログが要らない項目だけ（空の種類は出さない）
         $this->assertSame(['管理', '履歴', '設定', '情報'], array_column(\App\Support\MenuItems::groups(false), 'label'));
     }
@@ -145,7 +151,8 @@ class ThemeTest extends TestCase
             ->assertDontSee('class="hud-links"', false)
             ->assertSee('<div class="site-menu-scroll">', false)
             ->getContent();
-        $this->assertMatchesRegularExpression('/ARTICLES<\/span>\s*<span class="site-menu-label">記事<\/span>.*?href="' . preg_quote(route('articles.index', ['type' => 'posts']), '/') . '"\s*>投稿<\/a>.*?AI<\/span>.*?REVENUE<\/span>.*?IMAGES<\/span>.*?ANALYTICS<\/span>.*?SYSTEM<\/span>\s*<span class="site-menu-label">管理<\/span>.*?HISTORY<\/span>.*?SETTING<\/span>.*?INFO<\/span>/s', $html);
+        $this->assertMatchesRegularExpression('/ARTICLES<\/span>\s*<span class="site-menu-label">記事<\/span>.*?href="' . preg_quote(route('articles.index', ['type' => 'posts']), '/') . '"\s*>投稿<\/a>.*?REVENUE<\/span>.*?IMAGES<\/span>.*?ANALYTICS<\/span>.*?SYSTEM<\/span>\s*<span class="site-menu-label">管理<\/span>.*?HISTORY<\/span>.*?SETTING<\/span>.*?INFO<\/span>/s', $html);
+        $this->assertStringNotContainsString('<span class="site-menu-code">AI</span>', $html);
         // ほかの画面のメニューバーにも出る
         $this->get(route('scheduled-tasks.runs'))->assertOk()->assertSee('<span class="site-menu-label">記事</span>', false);
         // 開いた項目は、スクロールの枠で切れないよう画面に対して置く（スマホで開かなかった不具合。D-168-03）

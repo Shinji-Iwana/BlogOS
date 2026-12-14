@@ -6,9 +6,9 @@ use App\Models\ArticleMedia;
 use App\Models\Category;
 use App\Models\Tag;
 use App\Models\InternalLink;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\Post;
-use App\Models\WordPressPushOperation;
 use Illuminate\Support\Collection;
 
 /**
@@ -151,14 +151,16 @@ class ArticleRepository
     }
 
     /**
-     * @return Collection<int, WordPressPushOperation>
+     * 記事のアイキャッチの画像（WordPress のメディアから同期したもの。なければ、WordPress の番号から探す。画像がなければ null。D-188-01）
      */
-    public function pushOperations(Post|Page $article): Collection
+    public function featuredMedia(Post|Page $article): ?Media
     {
-        return WordPressPushOperation::with('approver:id,name')
-            ->where(ArticleContentRepository::articleColumn($article), $article->id)
-            ->orderByDesc('id')
-            ->limit(50)
-            ->get();
+        $media = $article->featured_media_id ? Media::find($article->featured_media_id) : null;
+        if ($media === null && (int) $article->wordpress_featured_media_id > 0) {
+            $media = Media::where('blog_id', $article->blog_id)->where('wordpress_id', $article->wordpress_featured_media_id)->first();
+        }
+
+        return $media !== null && $media->wordpress_deleted_at === null && $media->source_url ? $media : null;
     }
+
 }

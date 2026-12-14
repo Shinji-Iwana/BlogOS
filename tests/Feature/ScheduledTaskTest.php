@@ -120,6 +120,44 @@ class ScheduledTaskTest extends TestCase
             ->assertSee('最後の実行：' . \App\Support\DisplayTime::format($latest->started_at) . '（古い記録の削除 / ');
     }
 
+    public function test_detail_shows_history_of_the_task_only(): void
+    {
+        // 定期実行の詳細の一番下の「履歴」パネル：この定期実行の記録だけ（共通の一覧パネル。開始の新しい順。D-189-05）
+        $old = ScheduledTaskRun::create(['task_key' => 'blogs:sync', 'trigger' => 'scheduled', 'status' => 'succeeded', 'started_at' => now()->subHour(), 'processed_count' => 111]);
+        $new = ScheduledTaskRun::create(['task_key' => 'blogs:sync', 'trigger' => 'manual', 'status' => 'failed', 'started_at' => now(), 'processed_count' => 222, 'error' => '同期の失敗']);
+        ScheduledTaskRun::create(['task_key' => 'model:prune', 'trigger' => 'scheduled', 'status' => 'succeeded', 'started_at' => now(), 'processed_count' => 777]);
+
+        $response = $this->get(route('scheduled-tasks.show', ['key' => 'blogs:sync']))->assertOk();
+        $this->assertSame([$new->id, $old->id], collect($response->viewData('history')->rows()->items())->pluck('__id')->all());
+        $html = $response->getContent();
+        preg_match('/<section class="panel list-panel" id="list-scheduled-task-detail-runs-panel">.*?<\/section>/s', $html, $panel);
+        $this->assertNotEmpty($panel);
+        // 「詳細」パネルの後の、一番下のパネル
+        $this->assertGreaterThan(strpos($html, '<span class="panel-title-text">詳細</span>'), strpos($html, 'id="list-scheduled-task-detail-runs-panel"'));
+        $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $panel[0]);
+        $this->assertStringContainsString('<tr><th>定期実行</th><td>WordPressとの同期</td></tr>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全2件</p>', $panel[0]);
+        $this->assertStringContainsString('<td data-label="処理" class="cell-num">222</td>', $panel[0]);
+        $this->assertStringContainsString('同期の失敗', $panel[0]);
+        $this->assertStringNotContainsString('>777</td>', $panel[0]);
+        // 「内容」の列は置かない（この定期実行だけのため）。条件パネルは出さない
+        $this->assertStringNotContainsString('>内容<', $panel[0]);
+        $this->assertStringNotContainsString('name="f[base.task_key][]"', $html);
+        // DB のアイコンは、この定期実行の記録で、BlogOS の DB の一覧を開く。表示項目の設定は、定期実行履歴一覧と分ける
+        $this->assertStringContainsString(e(route('database.blogos-db.index', ['table' => 'scheduled_task_runs']) . '?' . http_build_query(['searched' => 1, 'f' => ['base.task_key' => 'blogs:sync']])), $panel[0]);
+        $this->assertStringContainsString('action="' . route('list-settings.update', ['key' => 'scheduled-task-detail-runs']) . '"', $html);
+        // 「前回実行」の欄の「定期実行履歴」のリンクはなくした（上のリンクに同じものがある）
+        $this->assertSame(1, substr_count($html, '<a href="' . route('scheduled-tasks.runs') . '">定期実行履歴</a>'));
+        $this->assertMatchesRegularExpression('/<tr><th>前回実行<\/th><td>(?:(?!<\/td>).)*<\/td><\/tr>/s', $html);
+        preg_match('/<tr><th>前回実行<\/th><td>((?:(?!<\/td>).)*)<\/td><\/tr>/s', $html, $last);
+        $this->assertStringNotContainsString('定期実行履歴', $last[1]);
+
+        // 記録のない定期実行
+        $this->get(route('scheduled-tasks.show', ['key' => 'backup:create']))->assertOk()
+            ->assertSee('<tr><th>定期実行</th><td>' . \App\Support\ScheduledTasks::menuLabel('backup:create') . '</td></tr>', false)
+            ->assertSee('記録はまだありません。');
+    }
+
     public function test_failed_run_is_recorded_and_shown_on_dashboard(): void
     {
         Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
@@ -222,8 +260,6 @@ class ScheduledTaskTest extends TestCase
         $this->assertStringContainsString(route('scheduled-tasks.update-blog', ['key' => 'materials:check']), $modal[0]);
         $this->assertStringContainsString('name="enabled" value="1" > 有効（Example Blog）', $modal[0]);
 
-        // AIの設定の画面には、もうない
-        $this->get(route('ai.settings.edit'))->assertOk()->assertDontSee('教材の定期チェックを有効にする');
 
         // いつと、ブログの有効を保存する。保存した後は、開いていた画面に戻る
         $this->from(route('drafts.index'))->put(route('scheduled-tasks.update-blog', ['key' => 'materials:check']), [
@@ -367,7 +403,7 @@ class ScheduledTaskTest extends TestCase
         $this->assertStringContainsString('<h1>定期実行：WordPressの更新確認</h1>', $detail);
         $this->assertStringContainsString('<a href="' . route('scheduled-tasks.index') . '">定期実行</a> / <a href="' . route('scheduled-tasks.runs') . '">定期実行履歴</a>', $detail);
         $this->assertStringContainsString('<table class="data detail-table" style="width:100%;">', $detail);
-        preg_match_all('/<tr><th>([^<]+)<\/th><td>/', explode('class="blog-switch-modal', explode('<section class="panel">', $detail, 2)[1], 2)[0], $rows);
+        preg_match_all('/<tr><th>([^<]+)<\/th><td>/', explode('id="list-scheduled-task-detail-runs-panel"', explode('<section class="panel">', $detail, 2)[1], 2)[0], $rows);
         $this->assertSame(['定期実行', '内容', '有効', 'いつ', '次回実行', '前回実行', '数える件数', '即時実行'], $rows[1]);
         $this->assertStringContainsString('data-modal-open="scheduled-wordpress-check-updates-modal"', $detail);
         $this->assertMatchesRegularExpression('/<div class="panel-actions">\s*<button type="button" class="btn-secondary" data-modal-open="scheduled-wordpress-check-updates-run-modal">即時実行<\/button>/', $detail);

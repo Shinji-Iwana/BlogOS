@@ -62,7 +62,7 @@ class HistoryMenuMoveTest extends TestCase
             ->assertSee('<h1>AI実行履歴</h1>', false)
             ->assertDontSee('>AI実行履歴一覧</a>', false)
             ->assertDontSee('AIで記事の構成を作る')
-            ->assertDontSee('<a href="' . route('ai.settings.edit') . '">AIの設定（自動の再評価）</a>', false);
+            ->assertDontSee('AIの設定（自動の再評価）</a>', false);
 
         $this->get(route('ai.batches.index'))->assertOk()
             ->assertSee('<h1>AIまとめて実行履歴</h1>', false)
@@ -76,7 +76,9 @@ class HistoryMenuMoveTest extends TestCase
             ->assertDontSee('<a href="' . route('drafts.index') . '">編集案一覧</a>', false);
 
         // ほかの画面のリンクも、今の画面の名前
-        $this->get(route('ai.settings.edit'))->assertOk()
-            ->assertSee('<a href="' . route('ai.batches.index') . '">AIまとめて実行履歴</a>', false);
+        // 画面「AIの設定」はなくしたため、まとめて実行の画面の上のリンクは、定期実行「記事の再評価」の詳細（D-189-03）
+        $this->get(route('ai.batches.create', ['mode' => 'quality_diagnosis']))->assertOk()
+            ->assertSee('<a href="' . route('ai.batches.index') . '">AIまとめて実行履歴</a>', false)
+            ->assertSee('<a href="' . route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate']) . '">記事の再評価（自動の再評価）</a>', false);
     }
 }

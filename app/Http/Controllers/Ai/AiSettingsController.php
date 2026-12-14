@@ -2,12 +2,8 @@
 
 namespace App\Http\Controllers\Ai;
 
-use App\Support\ListPage;
-use App\Enums\AiBatchTarget;
-use App\Enums\AiMode;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
-use App\Repositories\AiPriceRepository;
 use App\Repositories\BlogAiSettingRepository;
 use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiBatchService;
@@ -21,7 +17,7 @@ use Illuminate\Validation\Rule;
 /**
  * ブログごとのAIの設定（条件による自動の再評価の有効・無効と、使うモデル。D-25）。
  * 設定は、画面「定期実行」の「記事の再評価」の詳細の編集のアイコンで開くポップアップ（D-180-01）（ai/settings/reevaluation-modal）から保存する。
- * 画面「AIの設定」は、API実行の料金表と、自動の再評価の今日の対象を出す（D-64）。
+ * 画面「AIの設定」はなくした（D-189-03。料金表の値下がりは画面「AIの費用と残高」、自動の再評価の今日の対象は定期実行「記事の再評価」の詳細。D-188-03）。
  */
 class AiSettingsController extends Controller
 {
@@ -30,26 +26,8 @@ class AiSettingsController extends Controller
     public function __construct(
         protected BlogAiSettingRepository $settings,
         protected AiApiPolicy $apiPolicy,
-        protected AiBatchService $batchService,
-        protected AutoReevaluationService $autoService,
-        protected AiPriceRepository $priceRepository,
         protected ScheduledTaskService $schedule,
     ) {
-    }
-
-    public function edit()
-    {
-        $blog = $this->selectedBlog();
-
-        return view('ai.settings.edit', [
-            'blog'       => $blog,
-            // 今日の時点で、自動の再評価の対象になる記事（有効・無効にかかわらず表示する）
-            'targets'    => ListPage::of($this->batchService->targets($blog, AiMode::QualityDiagnosis, AiBatchTarget::NeedsReevaluation), 'target_page'),
-            'remaining'  => $this->autoService->remainingToday($blog),
-            // API実行の料金表の値下がり（確認待ち。全ブログ共通。D-31-03）。料金表は画面「OpenAI API料金表情報」（D-63-28）
-            'pendingPrices'    => ListPage::of($this->priceRepository->pending(), 'pending_page'),
-            'latestPriceCheck' => $this->priceRepository->latestCheck(),
-        ]);
     }
 
     public function update(Request $request)

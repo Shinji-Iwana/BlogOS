@@ -252,7 +252,7 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/ai/batches', [AiBatchController::class, 'index'])->name('ai.batches.index');
     Route::get('/ai/batches/create', [AiBatchController::class, 'create'])->name('ai.batches.create');
     Route::get('/ai/batches/{id}', [AiBatchController::class, 'show'])->whereNumber('id')->name('ai.batches.show');
-    Route::get('/ai/settings', [AiSettingsController::class, 'edit'])->name('ai.settings.edit');
+    // 画面「AIの設定」（GET /ai/settings）はなくした（料金表の値下がりは画面「AIの費用と残高」。D-189-03）。保存（PUT）は記事の再評価のポップアップが使う
     // AI稼働状況（メニューの「管理 → AI稼働状況」。役ごとの画像・実行元・詳細仕様。全ブログ共通。D-169-01）
     Route::get('/ai/crew', [\App\Http\Controllers\Ai\AiCrewController::class, 'index'])->name('ai.crew.index');
     Route::get('/ai/crew/{member}', [\App\Http\Controllers\Ai\AiCrewController::class, 'show'])->where('member', '[a-z]+')->name('ai.crew.show');
@@ -331,7 +331,7 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     // 記事で使う画像（D-32）
     Route::get('/images', [ImageController::class, 'index'])->name('images.index');
     Route::get('/images/eyecatches', [EyecatchController::class, 'index'])->name('images.eyecatches');
-    Route::get('/images/legacy', [LegacyImageController::class, 'index'])->name('images.legacy');
+    // 古い画像の移し替えの画面（/images/legacy）は、移し替えが済んだためなくした（D-190-01）
     Route::get('/images/{id}', [ImageController::class, 'show'])->whereNumber('id')->name('images.show');
     Route::get('/images/{id}/file', [ImageController::class, 'file'])->whereNumber('id')->name('images.file');
 

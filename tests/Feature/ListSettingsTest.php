@@ -233,6 +233,9 @@ class ListSettingsTest extends TestCase
                 'draft-histories'   => '編集案詳細履歴',
                 // 管理情報詳細の「履歴」パネル（D-185-03）
                 'management-histories' => '管理情報詳細履歴',
+                // 投稿詳細・固定ページ詳細の「反映記録」パネル、定期実行の詳細の「履歴」パネル（D-189-02・D-189-05）
+                'article-push-operations' => '記事詳細反映記録',
+                'scheduled-task-detail-runs' => '定期実行詳細履歴',
                 default             => '一覧',
             }, $definition->title(), $key);
             $list->rows();

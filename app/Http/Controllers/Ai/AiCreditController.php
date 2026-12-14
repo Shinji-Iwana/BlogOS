@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AiCreditEntry;
 use App\Services\Voice\VoiceSettings;
 use App\Repositories\AiGenerationRepository;
+use App\Repositories\AiPriceRepository;
 use App\Services\Ai\AiApiPolicy;
 use App\Services\Ai\AiCreditService;
 use App\Support\ListSettings\Definitions\AiCreditEntryList;
@@ -22,6 +23,7 @@ use Illuminate\Validation\ValidationException;
  * OpenAI の画面で見た残高と、課金した額を登録する（画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの編集・新規のアイコンで開くポップアップ。ai/credits/modals。D-62・D-181）。
  * BlogOS の日ごと・モデルごとの記録を、OpenAI の Usage の画面と比べられるように表示する。
  * 処理ごと（品質診断・記事改修など）・きっかけごとの内訳も出す（何に費用がかかっているかを見るため。D-66）。
+ * API実行の料金表の値下がり（確認待ち）も、「残高の見込み」パネルの下に出す（以前は画面「AIの設定」。D-189-03）。メニューの「設定 → OpenAI」から開く（D-189-04）。
  */
 class AiCreditController extends Controller
 {
@@ -29,6 +31,7 @@ class AiCreditController extends Controller
         protected AiCreditService $credits,
         protected AiGenerationRepository $generations,
         protected AiApiPolicy $apiPolicy,
+        protected AiPriceRepository $priceRepository,
     ) {
     }
 
@@ -50,6 +53,9 @@ class AiCreditController extends Controller
             'budget'     => $this->apiPolicy->monthlyBudget(),
             'configured' => $this->apiPolicy->isConfigured(),
             'reconcileDays' => (int) config('blogos.ai.credit.reconcile_days'),
+            // API実行の料金表の値下がり（確認待ち。全ブログ共通。D-31-03）。以前は画面「AIの設定」（D-189-03）
+            'pendingPrices'    => ListPage::of($this->priceRepository->pending(), 'pending_page'),
+            'latestPriceCheck' => $this->priceRepository->latestCheck(),
         ]);
     }
 

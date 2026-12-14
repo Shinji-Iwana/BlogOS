@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * 古い画像（/wp-content/img/…）の移し替え（D-90）：記事ごとの取り込み・確認・登録・置き換えと、古いファイルの削除の一覧。
+ * 古い画像（/wp-content/img/…）の移し替え（D-90）：記事ごとの取り込み・確認・登録・置き換え（古いファイルの削除の一覧の画面はなくした。D-190-01）。
  */
 class LegacyImageController extends Controller
 {
@@ -28,20 +28,6 @@ class LegacyImageController extends Controller
         protected ImageService $images,
         protected ArticleRepository $articles,
     ) {
-    }
-
-    /**
-     * 古い画像の削除の一覧と、古い画像が残っている記事
-     */
-    public function index()
-    {
-        $blog = $this->selectedBlog();
-
-        return view('images.legacy', [
-            'blog'      => $blog,
-            'remaining' => $this->service->remaining($blog),
-            'deletion'  => $this->service->deletion($blog),
-        ]);
     }
 
     /**

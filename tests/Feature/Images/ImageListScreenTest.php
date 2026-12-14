@@ -128,7 +128,7 @@ class ImageListScreenTest extends TestCase
     public function test_other_screens_link_with_new_name(): void
     {
         $image = Image::first();
-        foreach ([route('images.show', ['id' => $image->id]), route('images.eyecatches'), route('images.legacy')] as $url) {
+        foreach ([route('images.show', ['id' => $image->id]), route('images.eyecatches')] as $url) {
             $this->get($url)->assertOk()->assertSee('<a href="' . route('images.index') . '">画像</a>', false);
         }
     }

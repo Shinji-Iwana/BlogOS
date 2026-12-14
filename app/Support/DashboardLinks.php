@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * 各画面への入口（D-49-07）。
  *
- * ヘッダーのメニューバーの前半（記事・AI・収益・画像・分析・管理）として出す（App\Support\MenuItems::groups()。D-167-01。
+ * ヘッダーのメニューバーの前半（記事・収益・画像・分析・管理）として出す（App\Support\MenuItems::groups()。D-167-01。
  * 以前はトップページの種類ごとのパネル（blank は「種類：リンク・リンク」の行）だった）。声で開ける画面（VoiceTools）にも使う。
  * 新しい画面を作ったら、ここに1行を加える。
  */
@@ -27,11 +27,8 @@ class DashboardLinks
             ['label' => 'タイトル・メタディスクリプションの改善の候補', 'route' => 'articles.titles', 'blog' => true],
             ['label' => '内部リンクの確認', 'route' => 'links.check', 'blog' => true],
         ]],
-        ['key' => 'ai', 'code' => 'AI', 'label' => 'AI', 'links' => [
-            ['label' => 'AIで新規記事の案を作る', 'route' => 'ai.generations.create', 'params' => ['mode' => 'new_article'], 'blog' => true],
-            ['label' => 'AIの設定', 'route' => 'ai.settings.edit', 'blog' => true],
-            ['label' => 'AIの費用と残高', 'route' => 'ai.credits.index', 'blog' => true],
-        ]],
+        // 「AI」はなくした（D-189）：「AIで新規記事の案を作る」は投稿一覧・固定ページ一覧の「新しい投稿（固定ページ）の編集案を作る」から開く。
+        // 画面「AIの設定」はなくした（料金表の値下がりは画面「AIの費用と残高」に移した）。「AIの費用と残高」はメニューの「設定 → OpenAI」に移した（MenuItems）
         ['key' => 'revenue', 'code' => 'REVENUE', 'label' => '収益', 'links' => [
             ['label' => '教材（書籍・Udemy・スクール・問題集）', 'route' => 'materials.index', 'blog' => true],
             ['label' => 'アフィリエイト提携先', 'route' => 'materials.programs.index', 'blog' => true],

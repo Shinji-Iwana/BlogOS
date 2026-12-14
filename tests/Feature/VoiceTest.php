@@ -247,7 +247,6 @@ class VoiceTest extends TestCase
         $this->assertStringNotContainsString('音声の操作を使う', $home);
         // 初めから押せない欄（まだ使えない方式）は、有効を ON にしても押せないまま
         $this->assertStringContainsString("field.dataset.alwaysDisabled = '1'", $home);
-        $this->get(route('ai.settings.edit'))->assertOk()->assertDontSee('id="voice"', false)->assertDontSee('音声の設定を保存する');
         // API実行の料金表（画面「OpenAI API料金表情報」。D-63-28）に、音声の操作のモデルの料金も出す（D-68）
         $this->get(route('ai.prices.index'))->assertOk()
             ->assertSee('音声の操作のモデル')

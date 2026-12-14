@@ -146,7 +146,7 @@ class NoticeService
                 . ($price['pending'] ? "値下がりの確認待ちが{$price['pending']}件あります。" : '')
                 . ($price['applied'] ? "直近7日に{$price['applied']}件の料金を変更しました。" : '');
             $add('ai_price', $price['failed'] ? 'error' : 'warn', $message,
-                $price['pending'] ? route('ai.settings.edit') . '#prices' : route('ai.prices.index'),
+                $price['pending'] ? route('ai.credits.index') . '#prices' : route('ai.prices.index'),
                 $price['pending'] ? '値下がりを確認する' : '料金表を確認する',
                 "failed:{$price['failed']}|pending:{$price['pending']}|applied:{$price['applied']}");
         }

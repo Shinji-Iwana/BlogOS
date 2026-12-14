@@ -10,7 +10,7 @@
 
     <p>
         <a href="{{ route('ai.batches.index') }}">AIまとめて実行履歴</a>
-        / <a href="{{ route('ai.settings.edit') }}">AIの設定（自動の再評価）</a>
+        / <a href="{{ route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate']) }}">記事の再評価（自動の再評価）</a>
     </p>
 
     @include('partials.flash')

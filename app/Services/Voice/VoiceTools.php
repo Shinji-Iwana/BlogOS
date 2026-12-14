@@ -40,7 +40,7 @@ class VoiceTools
     /**
      * トップページの入口（DashboardLinks）にはないが、声で開ける画面（D-165-01 で入口から外した画面）
      *
-     * @var list<array{label: string, route: string, blog: bool}>
+     * @var list<array{label: string, route: string, params?: array, blog: bool}>
      */
     public const EXTRA_SCREENS = [
         ['label' => '記事：編集案', 'route' => 'drafts.index', 'blog' => true],
@@ -51,6 +51,9 @@ class VoiceTools
         ['label' => '履歴：WordPress反映履歴', 'route' => 'push-operations.index', 'blog' => true],
         ['label' => '履歴：AI実行履歴', 'route' => 'ai.generations.index', 'blog' => true],
         ['label' => '履歴：AIまとめて実行履歴', 'route' => 'ai.batches.index', 'blog' => true],
+        // メニューの「AI」をなくした画面（D-189）。キーは今までと同じ（新規記事作成は、投稿一覧・固定ページ一覧のボタンから。AIの費用と残高は「設定 → OpenAI」）
+        ['label' => 'AI：AIで新規記事の案を作る', 'route' => 'ai.generations.create', 'params' => ['mode' => 'new_article'], 'blog' => true],
+        ['label' => '設定：AIの費用と残高', 'route' => 'ai.credits.index', 'blog' => true],
     ];
 
     protected ?int $userId = null;
@@ -87,7 +90,7 @@ class VoiceTools
         // トップページの入口から外したが、声では今までどおり開ける画面（ほかの画面の上のリンクから開ける。D-165-01）
         foreach (self::EXTRA_SCREENS as $link) {
             if (! $link['blog'] || $hasSelectedBlog) {
-                $screens[$link['route']] = ['label' => $link['label'], 'url' => route($link['route'])];
+                $screens[$link['route'] . (isset($link['params']) ? ':' . implode(',', $link['params']) : '')] = ['label' => $link['label'], 'url' => route($link['route'], $link['params'] ?? [])];
             }
         }
 

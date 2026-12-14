@@ -7,7 +7,7 @@ namespace App\Support;
  *
  * ログイン後の全画面のヘッダーの下に出し、どの画面からでも開けるようにする。
  * 種類（英字の札と名前）ごとに、押すと項目が開く。新しい項目は、ここに1行を加える。
- * 各画面への入口（記事・AI・収益・画像・分析・管理）は App\Support\DashboardLinks に置き、メニューの前に並べる（D-167-01）。
+ * 各画面への入口（記事・収益・画像・分析・管理。「AI」は D-189 でなくした）は App\Support\DashboardLinks に置き、メニューの前に並べる（D-167-01）。
  */
 class MenuItems
 {
@@ -62,6 +62,8 @@ class MenuItems
             // OpenAI の設定（下の階層。D-61。名前は D-63-24）
             ['label' => 'OpenAI', 'children' => [
                 // 残高・課金の登録ポップアップ（D-62）は、画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの編集・新規のアイコンから開く（D-181-01・D-181-02。以前はここの「OpenAIの画面で見た残高を登録」「課金額を登録」）
+                // AIの費用と残高（D-189。以前はメニューの「AI」の中。ブログを選んでいるときだけ出す）
+                ['label' => 'AIの費用と残高', 'route' => 'ai.credits.index', 'blog' => true],
                 // 押すと音声操作ポップアップを開く（画面は移らない）
                 ['label' => '音声操作', 'modal' => 'voice-settings-modal'],
             ]],
@@ -82,9 +84,9 @@ class MenuItems
     ];
 
     /**
-     * 出すメニュー（URL を付ける）。並びは、各画面への入口（記事・AI・収益・画像・分析・管理。App\Support\DashboardLinks）、
+     * 出すメニュー（URL を付ける）。並びは、各画面への入口（記事・収益・画像・分析・管理。App\Support\DashboardLinks）、
      * その後に履歴・設定・情報（D-167-01。入口は以前はトップページのパネルだった）。
-     * 入口の blog が true の項目は、ブログを選んでいるときだけ出す。項目のない種類は出さない
+     * 入口の blog が true の項目は、ブログを選んでいるときだけ出す（下の階層の項目も。D-189）。項目のない種類は出さない
      *
      * @return list<array{key: string, code: string, label: string, links: list<array{label: string, url: string, modal: string|null, children: list<array>}>}>
      */
@@ -94,7 +96,7 @@ class MenuItems
         foreach (DashboardLinks::GROUPS as $group) {
             $links = array_values(array_filter($group['links'], fn (array $link) => ! $link['blog'] || $hasSelectedBlog));
             if ($links !== []) {
-                $groups[] = ['key' => $group['key'], 'code' => $group['code'], 'label' => $group['label'], 'links' => self::links($links)];
+                $groups[] = ['key' => $group['key'], 'code' => $group['code'], 'label' => $group['label'], 'links' => self::links($links, $hasSelectedBlog)];
             }
         }
 
@@ -105,7 +107,7 @@ class MenuItems
                 'key'   => $group['key'],
                 'code'  => $group['code'],
                 'label' => $group['label'],
-                'links' => self::links($links),
+                'links' => self::links($links, $hasSelectedBlog),
             ];
         }
 
@@ -113,15 +115,15 @@ class MenuItems
     }
 
     /**
-     * 項目に URL を付ける（下の階層も）
+     * 項目に URL を付ける（下の階層も。下の階層の blog が true の項目は、ブログを選んでいるときだけ出す）
      */
-    protected static function links(array $links): array
+    protected static function links(array $links, bool $hasSelectedBlog = true): array
     {
         return array_map(fn (array $link) => [
             'label'    => $link['label'],
             'url'      => isset($link['route']) ? route($link['route'], $link['params'] ?? []) . (isset($link['fragment']) ? '#' . $link['fragment'] : '') : '#',
             'modal'    => $link['modal'] ?? null,
-            'children' => self::links($link['children'] ?? []),
+            'children' => self::links(array_values(array_filter($link['children'] ?? [], fn (array $child) => ! ($child['blog'] ?? false) || $hasSelectedBlog)), $hasSelectedBlog),
         ], $links);
     }
 }

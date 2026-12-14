@@ -94,10 +94,10 @@ class CategorySuggestionTest extends TestCase
         $this->assertMatchesRegularExpression('#<th>状態</th>\s*<td\s*>不採用</td>#u', $html);
         $this->assertStringContainsString('<p class="list-count">全2件</p>', $this->get(route('categories.suggestions.index'))->getContent());
 
-        // カテゴリ一覧の上のリンクから開く
+        // カテゴリ一覧の上のリンクから開く（右に「カテゴリごとのアイキャッチ」。D-188-02）
         // カテゴリの立ち上げのリンクは、カテゴリ一覧の上からは外した（D-151-01）
         $this->get(route('categories.index'))->assertOk()
-            ->assertSee('<p><a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧</a></p>', false)
+            ->assertSee('<p><a href="' . route('categories.suggestions.index') . '">子カテゴリ案一覧</a> / <a href="' . route('images.eyecatches') . '">カテゴリごとのアイキャッチ</a></p>', false)
             ->assertDontSee('カテゴリの立ち上げ（新しいカテゴリを作る）');
     }
 

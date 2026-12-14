@@ -2306,3 +2306,31 @@ td.cell-empty::after {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* ==========================================================
+   投稿詳細・固定ページ詳細の題名（D-188-01）
+   ----------------------------------------------------------
+   ・記事のタイトルの左に、アイキャッチの小さな画像を出す（縦の中央でそろえる。狭い画面では小さくする）
+   ========================================================== */
+
+.article-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.article-title-eyecatch {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: rgba(127, 127, 127, 0.15);
+}
+
+@media (max-width: 600px) {
+    .article-title-eyecatch {
+        width: 64px;
+        height: 64px;
+    }
+}

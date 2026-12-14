@@ -15,8 +15,9 @@ use Illuminate\Support\HtmlString;
  * 行：全ての定期実行・即時実行の記録（ブログによらない）。並べ替えていないときは、開始の新しい順。
  * 最初の設定（⑦）：ID・内容（検索可。以前の「定期実行」の絞り込みの代わり。選ぶ欄はメニューと同じ順）・きっかけ（計算した項目：実行した人と、遅れて始めたこと）・
  * 状態（計算した項目：失敗・止まったものは赤、Queue の待ち）・開始・終了・かかった時間・ブログ・処理・変更・問題（1以上は赤）・メモリ・結果（計算した項目：エラー・メッセージ・出力の折りたたみ）
+ * 定期実行の詳細の「履歴」パネル（ScheduledTaskDetailRunList）は、これを元にする（D-189-05）
  */
-final class ScheduledTaskRunList extends ListDefinition
+class ScheduledTaskRunList extends ListDefinition
 {
     public function key(): string
     {

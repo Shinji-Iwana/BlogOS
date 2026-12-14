@@ -6,6 +6,7 @@
     記事の企画のカテゴリごとの記事種類の表から開いたときの絞り込み（category_id・kind。D-83-01）は、「検索条件」の表に出す
     投稿一覧の一覧パネルの題名の行には、AI（OpenAI）のアイコン「企画」を置き、記事案一覧と同じ「記事の企画」のポップアップを開く（D-172-03）
     上のリンクに記事案一覧を出す（メニューの「記事」から外したため、ここから開く。D-173）
+    「新しい投稿（固定ページ）の編集案を作る」は、画面「AIの実行：新規記事作成」を開く（記事の種類を選んでおく。D-189-01）
 --}}
 
 @extends('layouts.app')
@@ -28,12 +29,8 @@
         @include('partials.flash')
     @endunless
 
-    <form method="POST" action="{{ route('drafts.store') }}" style="margin-bottom:10px;">
-        @csrf
-        @include('partials.selected-blog-field')
-        <input type="hidden" name="article_type" value="{{ $type }}">
-        <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])新しい{{ $type === 'posts' ? '投稿' : '固定ページ' }}の編集案を作る</button>
-    </form>
+    {{-- 新しい記事：画面「AIの実行：新規記事作成」を開くだけ（記事の種類を選んでおく。アイコンは付けない。D-189-01。以前は押すとすぐ空の編集案を作った） --}}
+    <p style="margin-bottom:10px;"><a href="{{ route('ai.generations.create', ['mode' => 'new_article', 'target_type' => $type === 'posts' ? '投稿' : '固定ページ']) }}" class="button-link">新しい{{ $type === 'posts' ? '投稿' : '固定ページ' }}の編集案を作る</a></p>
 
     {{-- 条件パネル：検索可にした項目だけ（1つもなければ出さない。D-153-06） --}}
     @include('partials.list.filter-panel', ['list' => $list])

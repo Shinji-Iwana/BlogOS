@@ -443,8 +443,17 @@ class AiBatchTest extends TestCase
         $this->fakeOpenAi();
 
         // 初期値は無効・gpt-6-luna・medium
-        // 設定は、メニューの「設定 → 定期実行 → 記事の再評価」のポップアップ（D-64）。画面「AIの設定」は今日の対象を出す
-        $this->get(route('ai.settings.edit'))->assertOk()->assertSee('対象になる記事：3件')->assertDontSee('<h2>条件による自動の再評価</h2>', false);
+        // 設定は、メニューの「設定 → 定期実行 → 記事の再評価」のポップアップ（D-64）。
+        // 今日の対象は、定期実行「記事の再評価」の詳細の「詳細」パネルの下（共通の一覧の表。最初は再評価する順。D-188-03）。画面「AIの設定」はなくした（D-189-03。保存の PUT だけ残す）
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('ai.settings.edit'));
+        $this->get('/ai/settings')->assertMethodNotAllowed();
+        $this->get(route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate']))->assertOk()
+            ->assertSeeInOrder(['<span class="panel-title-text">詳細</span>', '<span class="panel-title-text">今日の時点で対象になる記事</span>', '<p class="list-count">全3件</p>',
+                '>順<span class="list-sort-icon" aria-label="昇順">↑</span></a></th>', '全3件を表示'], false);
+        // 記事の名前で並べ替えられる。ほかの定期実行の詳細には出さない
+        $this->get(route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate', 'targets_sort' => 'article', 'targets_dir' => 'desc']))->assertOk()
+            ->assertSee('>記事<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', false);
+        $this->get(route('scheduled-tasks.show', ['key' => 'blogs:sync']))->assertOk()->assertDontSee('今日の時点で対象になる記事');
         $this->get(route('home'))->assertOk()->assertSee('name="auto_reevaluation_enabled" value="1" data-enable-switch="reevaluation" >', false);
         $this->artisan('ai:auto-reevaluate')->assertSuccessful();
         $this->assertSame(0, AiBatch::count());

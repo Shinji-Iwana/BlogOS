@@ -21,8 +21,6 @@ use App\Services\Push\ArticlePushService;
 use App\Services\Sync\SyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\FakeWordPress;
@@ -208,71 +206,11 @@ class LegacyImageTest extends TestCase
         $this->assertSame(0, \App\Models\SyncIssue::unresolved()->count());
     }
 
-    public function test_deletion_list_excludes_files_still_used_anywhere(): void
+    public function test_legacy_list_screen_is_removed(): void
     {
-        $schema = 'blogos_testing_legacy';
-        try {
-            DB::statement("create database if not exists `{$schema}`");
-        } catch (\Throwable) {
-            $this->markTestSkipped('テスト用の DB を作れない');
-        }
-        $root = storage_path('framework/testing/legacy-' . uniqid());
-
-        try {
-            DB::statement("create table `{$schema}`.`wp_options` (option_id bigint unsigned primary key auto_increment, option_name varchar(191), option_value longtext)");
-            DB::statement("create table `{$schema}`.`wp_posts` (ID bigint unsigned primary key auto_increment, post_content longtext, post_type varchar(20))");
-            DB::table("{$schema}.wp_options")->insert([
-                ['option_name' => 'home', 'option_value' => 'https://blog.example.test'],
-                ['option_name' => 'widget_text', 'option_value' => 'a:1:{s:4:"text";s:40:"<img src=\"/wp-content/img/widget.png\">";}'],
-                ['option_name' => 'widget_block', 'option_value' => '<img src="/wp-content/img/gone-300x200.png">'],
-            ]);
-            DB::table("{$schema}.wp_posts")->insert([
-                ['post_content' => '<img src="/wp-content/img/revision.png">', 'post_type' => 'revision'],
-            ]);
-
-            // 縮小版（名前-幅x高さ）：gone は元のファイルを消した後で、縮小版だけが残っている。gone-other は別の画像
-            foreach (['JavaScript/a.png', 'b.png', 'widget.png', 'revision.png', 'revision-100x100.png', 'theme.png', 'it\'s.png', 'gone-150x150.png', 'gone-300x200.png', 'gone-other.png', 'b-768x421.png'] as $file) {
-                File::ensureDirectoryExists(dirname("{$root}/wp-content/img/{$file}"));
-                file_put_contents("{$root}/wp-content/img/{$file}", 'x');
-            }
-            File::ensureDirectoryExists("{$root}/wp-content/themes/si");
-            file_put_contents("{$root}/wp-content/themes/si/style.css", '.logo { background: url(/wp-content/img/theme.png); }');
-
-            $mediaId = Media::where('wordpress_id', 30)->value('id');
-            foreach (['/wp-content/img/JavaScript/a.png', '/wp-content/img/b.png', '/wp-content/img/widget.png', '/wp-content/img/revision.png', '/wp-content/img/theme.png', '/wp-content/img/it\'s.png', '/wp-content/img/gone.png'] as $path) {
-                Image::create(['blog_id' => $this->blog->id, 'kind' => ImageKind::Screenshot, 'status' => ImageStatus::Ready, 'title' => $path, 'legacy_path' => $path, 'media_id' => $mediaId]);
-            }
-
-            // WordPress のフォルダを読めないときは、一覧を出さない
-            config(['blogos.backup.wordpress_path' => null]);
-            $this->get(route('images.legacy'))->assertOk()->assertSee('一覧を出せません')->assertDontSee('rm -f');
-
-            config(['blogos.backup.wordpress_path' => $root]);
-            $response = $this->get(route('images.legacy'))->assertOk();
-            // 記事の本文（a は記事100、b は記事100・101）・ウィジェット・テーマで使っているものは消さない。投稿の版だけで使っているものは消せる
-            $response->assertSee("rm -f -- '{$root}/wp-content/img/revision.png'")
-                ->assertSee("rm -f -- '{$root}/wp-content/img/it'\\''s.png'")
-                ->assertDontSee("{$root}/wp-content/img/b.png'")
-                ->assertDontSee("{$root}/wp-content/img/JavaScript/a.png'")
-                ->assertDontSee("{$root}/wp-content/img/widget.png'")
-                ->assertDontSee("{$root}/wp-content/img/theme.png'")
-                ->assertDontSee("{$root}/wp-content/img/gone.png'")
-                // 縮小版も、使われていなければ消せる（元のファイルを消した後も）。使われている縮小版と、別の画像は消さない
-                ->assertSee("rm -f -- '{$root}/wp-content/img/revision-100x100.png'")
-                ->assertSee("rm -f -- '{$root}/wp-content/img/gone-150x150.png'")
-                ->assertSee("rm -f -- '{$root}/wp-content/img/b-768x421.png'")
-                ->assertDontSee("{$root}/wp-content/img/gone-300x200.png'")
-                ->assertSee('/wp-content/img/gone-300x200.png：WordPress の DB：wp_options.option_value')
-                ->assertDontSee('gone-other.png')
-                ->assertSee('WordPress の DB：wp_options.option_value')
-                ->assertSee('テーマ：si' . DIRECTORY_SEPARATOR . 'style.css')
-                ->assertSee('BlogOS の記事「Title 101」');
-
-            // 古い画像が残っている記事
-            $response->assertSee('古い画像が残っている記事（2件）');
-        } finally {
-            DB::statement("drop database if exists `{$schema}`");
-            File::deleteDirectory($root);
-        }
+        // 古い画像の移し替えの画面（/images/legacy）は、移し替えが済んだためなくした（D-190-01）
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('images.legacy'));
+        $this->get('/images/legacy')->assertNotFound();
+        $this->get(route('images.index'))->assertOk()->assertDontSee('古い画像（/wp-content/img/）の移し替え');
     }
 }

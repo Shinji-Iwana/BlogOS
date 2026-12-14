@@ -40,6 +40,8 @@ final class ListDefinitions
         // 編集案の画面の「履歴」パネル（D-184-03）
         'draft-histories'        => Definitions\DraftHistoryList::class,
         'push-operations'        => Definitions\PushOperationList::class,
+        // 投稿詳細・固定ページ詳細の「反映記録」パネル（D-189-02）
+        'article-push-operations' => Definitions\ArticlePushOperationList::class,
         'category-articles'      => Definitions\CategoryArticleList::class,
         'category-suggestions'   => Definitions\CategorySuggestionList::class,
         'topic-suggestions'      => Definitions\TopicSuggestionList::class,
@@ -56,6 +58,8 @@ final class ListDefinitions
         'management-histories'   => Definitions\ManagementHistoryList::class,
         // カテゴリごとのアイキャッチ（D-186-01）
         'eyecatches'             => Definitions\EyecatchList::class,
+        // 定期実行の詳細の「履歴」パネル（D-189-05）
+        'scheduled-task-detail-runs' => Definitions\ScheduledTaskDetailRunList::class,
     ];
 
     /** DB確認の画面の一覧（テーブルごと）のキーの頭 */

@@ -117,7 +117,7 @@ class PagesSmokeTest extends TestCase
             'batch revision all'      => ['ai.batches.create', ['mode' => 'revision', 'target' => 'all']],
             'batch revision not indexed' => ['ai.batches.create', ['mode' => 'revision', 'target' => 'not_indexed']],
             'question bank create'    => ['materials.create', ['kind' => 'question_bank']],
-            'ai settings'             => ['ai.settings.edit'],
+            'ai credits'              => ['ai.credits.index'],
             'ai prices'               => ['ai.prices.index'],
             'server status'           => ['server.index'],
             'notices'                 => ['notices.index'],

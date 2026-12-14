@@ -29,8 +29,11 @@ class ServerStatusTest extends TestCase
             ->assertSee('最後の読み取り：')
             ->assertSee('<h2>基本情報</h2>', false)->assertDontSee('サーバーの基本情報')
             ->assertDontSee('サーバーの負荷')
-            ->assertSee('scheduled_task_runs')
-            ->assertSee('default 1件');
+            ->assertSee('default 1件')
+            // 古い記録の削除のパネルは、定期実行「古い記録の削除」の詳細に移した（D-188-04）
+            ->assertDontSee('今削除の対象');
+        $this->get(route('scheduled-tasks.show', ['key' => 'model:prune']))->assertOk()
+            ->assertSee('scheduled_task_runs')->assertSee('今削除の対象');
 
         // 削除の対象は数えるだけで、消さない
         $this->assertSame(2, ScheduledTaskRun::count());

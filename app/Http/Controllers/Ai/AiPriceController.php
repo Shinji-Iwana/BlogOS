@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
  * API実行の料金表（D-31-03）：料金表・変更の記録の画面と、値下がりを確認して反映する・反映しない。
  *
  * 料金表は全ブログ共通（OpenAIのAPIキーが共通のため）。照合は、定期実行とメニューの「設定 → 定期実行」の「OpenAI API料金表との同期」の「即時実行」
- * （AIの設定の画面の「今すぐ公式のページと照合する」はなくした。D-63-28）。値下がりの確認待ちは、AIの設定の画面に表示する。
+ * （AIの設定の画面の「今すぐ公式のページと照合する」はなくした。D-63-28）。値下がりの確認待ちは、画面「AIの費用と残高」に表示する（以前は画面「AIの設定」。D-189-03）。
  */
 class AiPriceController extends Controller
 {
@@ -61,7 +61,7 @@ class AiPriceController extends Controller
 
         $this->prices->apply($price, $change->field, $change->new_value, $request->user()?->id, $change);
 
-        return redirect()->route('ai.settings.edit')->with('status', '値下がりを料金表に反映しました。');
+        return redirect()->route('ai.credits.index')->with('status', '値下がりを料金表に反映しました。');
     }
 
     public function reject(Request $request, int $id)
@@ -71,6 +71,6 @@ class AiPriceController extends Controller
 
         $this->prices->reject($change, $request->user()?->id);
 
-        return redirect()->route('ai.settings.edit')->with('status', '値下がりを反映しないことにしました（料金表は今のままです）。');
+        return redirect()->route('ai.credits.index')->with('status', '値下がりを反映しないことにしました（料金表は今のままです）。');
     }
 }

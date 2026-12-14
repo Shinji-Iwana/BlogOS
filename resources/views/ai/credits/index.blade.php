@@ -1,5 +1,6 @@
 {{--
-    AIの費用と残高（全ブログ共通。D-31-04）：OpenAI の残高の見込み、OpenAI の画面と比べるための日ごとの記録、登録の記録
+    AIの費用と残高（全ブログ共通。D-31-04）：OpenAI の残高の見込み、API実行の料金表の値下がり（確認待ち。以前は画面「AIの設定」。D-189-03）、OpenAI の画面と比べるための日ごとの記録、登録の記録
+    メニューの「設定 → OpenAI」から開く（D-189-04。以前はメニューの「AI」）
     残高・課金の登録は、「残高の見込み」パネルの題名の行の編集のアイコン（OpenAIの画面で見た残高）と新規のアイコン（課金額）で開くポップアップ（ai/credits/modals。D-62・D-181。以前はメニューの「設定 → OpenAI」から開いた）
 --}}
 
@@ -45,6 +46,55 @@
         今月（日本時間）のAPI実行の費用の目安：${{ number_format($spent, 2) }}
         @if ($budget !== null)（月の支出の上限 ${{ number_format($budget, 2) }}。.env の BLOGOS_AI_MONTHLY_BUDGET_USD）@else（月の支出の上限は設けていません）@endif
     </p>
+    </section>
+
+    {{-- API実行の料金表の値下がり（確認待ち。全ブログ共通。D-31-03）。料金表は画面「OpenAI API料金表情報」に分けた（D-63-28）。以前は画面「AIの設定」（D-189-03） --}}
+    <section class="panel">
+    <h2 id="prices">API実行の料金表の値下がり（確認待ち）</h2>
+    <p class="text-muted">
+        料金表は、メニューの「情報 → <a href="{{ route('ai.prices.index') }}">OpenAI API料金表情報</a>」、変更の記録は「履歴 → <a href="{{ route('ai.prices.history') }}">OpenAI API料金表との同期履歴</a>」にあります。
+    </p>
+
+    @if ($latestPriceCheck && ! $latestPriceCheck->succeeded())
+        <div class="text-error">
+            <p><strong>{{ \App\Support\DisplayTime::format($latestPriceCheck->created_at) }} の照合で、読み取れなかった料金があります。</strong>今の料金表のまま計算しています。公式のページの形が変わった可能性があるため、料金を確認してください。</p>
+            <ul>@foreach ((array) $latestPriceCheck->messages as $message)<li>{{ $message }}</li>@endforeach</ul>
+        </div>
+    @endif
+
+    @if ($pendingPrices->isNotEmpty())
+        <p class="text-warn"><strong>値下がり（確認待ち）：{{ $pendingPrices->total() }}件</strong></p>
+        <p class="text-muted">公式のページで値下がりを確かめてから、反映してください（ページの読み違いで料金が安くなると、使いすぎを止められなくなるため、自動では反映しません）。</p>
+        @include('partials.history-count', ['paginator' => $pendingPrices, 'order' => '見つけた順'])
+        <table class="data">
+            <thead><tr><th>項目</th><th>今の料金表</th><th>公式のページ</th><th>見つけた日時</th><th></th></tr></thead>
+            <tbody>
+                @foreach ($pendingPrices as $change)
+                    <tr>
+                        <td>{{ \App\Services\Ai\AiPriceCheckService::label($change->price_key, $change->field) }}</td>
+                        <td>{{ $change->old_value }}</td>
+                        <td>{{ $change->new_value }}</td>
+                        <td>{{ \App\Support\DisplayTime::format($change->created_at) }}</td>
+                        <td style="white-space:nowrap;">
+                            <form method="POST" action="{{ route('ai.prices.apply', ['id' => $change->id]) }}" style="display:inline;">
+                                @csrf
+                                @include('partials.selected-blog-field')
+                                <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])反映する</button>
+                            </form>
+                            <form method="POST" action="{{ route('ai.prices.reject', ['id' => $change->id]) }}" style="display:inline;">
+                                @csrf
+                                @include('partials.selected-blog-field')
+                                <button class="btn-secondary" type="submit">@include('partials.button-icon', ['to' => 'blogos'])反映しない</button>
+                            </form>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        {{ $pendingPrices->links() }}
+    @else
+        <p>確認待ちはありません。</p>
+    @endif
     </section>
 
     {{-- 処理ごとの内訳（何の処理に、どれだけのトークンと費用がかかったか。D-66） --}}

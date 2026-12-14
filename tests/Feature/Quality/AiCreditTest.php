@@ -200,7 +200,8 @@ class AiCreditTest extends TestCase
         // メニューの「設定 → OpenAI」の「OpenAIの画面で見た残高を登録」「課金額を登録」はなくした（D-181-01・D-181-02）
         $this->assertStringNotContainsString('>OpenAIの画面で見た残高を登録</a>', $home);
         $this->assertStringNotContainsString('>課金額を登録</a>', $home);
-        $this->assertSame(['音声操作'], array_column(collect(\App\Support\MenuItems::GROUPS)->keyBy('key')['setting']['links'][3]['children'], 'label'));
+        // 「設定 → OpenAI」は、画面「AIの費用と残高」（D-189-04。以前はメニューの「AI」の中）と音声操作
+        $this->assertSame(['AIの費用と残高', '音声操作'], array_column(collect(\App\Support\MenuItems::GROUPS)->keyBy('key')['setting']['links'][3]['children'], 'label'));
         // ポップアップの題名は「～を登録」を外した「課金額」（D-100-04）
         $this->assertMatchesRegularExpression('/id="credit-purchase-modal".*?<h2 class="modal-title">.*?<span class="modal-title-text">課金額<\/span>/s', $home);
         // 残高のポップアップは編集のモード（更新）、課金額は新規のモード（登録）。まだ残高がないときは、残高の欄は空（D-181-02・D-181-03）

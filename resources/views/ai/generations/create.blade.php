@@ -68,7 +68,7 @@
 
             @if (in_array($mode, [\App\Enums\AiMode::NewArticle, \App\Enums\AiMode::Structure], true))
                 @if ($mode === \App\Enums\AiMode::NewArticle)
-                    <p><label>記事の種類 <select name="target_type"><option>投稿</option><option>固定ページ</option></select></label></p>
+                    <p><label>記事の種類 <select name="target_type">@foreach (['投稿', '固定ページ'] as $targetType)<option @selected(old('target_type', request('target_type')) === $targetType)>{{ $targetType }}</option>@endforeach</select></label></p>
                     <p>
                         <label>カテゴリ（投稿）
                             <select name="category_id">

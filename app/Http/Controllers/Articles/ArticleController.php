@@ -18,6 +18,7 @@ use App\Repositories\MaterialRepository;
 use App\Services\PageSpeed\PageSpeedReportService;
 use App\Support\ListSettings\Definitions\PageList;
 use App\Support\ListSettings\Definitions\PostList;
+use App\Support\ListSettings\Definitions\ArticlePushOperationList;
 use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 
@@ -86,6 +87,8 @@ class ArticleController extends Controller
             'type'          => $type,
             'article'       => $article,
             'isPost'        => $article instanceof Post,
+            // 画面の題名（記事のタイトル）の左に出すアイキャッチ（D-188-01）
+            'featuredMedia' => $this->articles->featuredMedia($article),
             // 管理情報詳細へのリンク（なければ「管理情報を作る」。D-185-04）
             'management'    => $management,
             'keywords'      => $this->managements->keywordsFor($article),
@@ -93,7 +96,8 @@ class ArticleController extends Controller
             'outbound'      => $this->articles->outboundLinks($article),
             'inbound'       => $this->articles->inboundLinks($article),
             'media'         => $this->articles->media($article),
-            'operations'    => $this->articles->pushOperations($article),
+            // 「反映記録」パネルは、共通の一覧パネル（表示項目の設定。D-189-02。以前は新しい50件の列挙）
+            'operations'    => new ListTable(app(ArticlePushOperationList::class)->forArticle($article), $request),
             'activeDraft'   => $this->drafts->activeFor($article),
             'relationTypes' => RelationType::cases(),
             'evaluations'    => $this->evaluations->forArticle($article),

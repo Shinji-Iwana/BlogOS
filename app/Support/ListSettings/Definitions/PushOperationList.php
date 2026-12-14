@@ -15,8 +15,9 @@ use Illuminate\Database\Query\Builder;
  * 行：選択中のブログの WordPress への反映の記録。並べ替えていないときは、新しい順（ID の降順。見出しに ↓）。ID から、反映の記録の画面を開く。
  * 結果が確定していない記録（送信済み・不明・WordPress 成功）の行は赤（以前の画面と同じ）。
  * 最初の設定（⑦）：ID・対象（計算した項目：種類と名前）・操作・状態（検索可）・承認・日時・メッセージ
+ * 投稿詳細・固定ページ詳細の「反映記録」パネル（ArticlePushOperationList）は、これを元にする（D-189-02）
  */
-final class PushOperationList extends ListDefinition
+class PushOperationList extends ListDefinition
 {
     public function key(): string
     {

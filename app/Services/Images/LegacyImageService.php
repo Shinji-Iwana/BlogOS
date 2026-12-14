@@ -22,14 +22,9 @@ use App\Repositories\SyncIssueRepository;
 use App\Services\Articles\DraftService;
 use App\Services\Push\ArticlePushService;
 use App\Services\Push\PushException;
-use App\Services\ServerStatusService;
-use App\Support\WordPressDatabaseTables;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 /**
  * 古い画像（/wp-content/img/…）の移し替え（D-90）。
@@ -38,7 +33,7 @@ use Illuminate\Support\Facades\Log;
  * 1. 本文の古い画像を拾い、サイトから読み込んで BlogOS の画像にする（同じファイルは1回だけ）
  * 2. 人が名前・alt・ファイル名を入れて確認済みにし、人の承認で WordPress のメディアに登録する
  * 3. 公開中の記事は URL だけを置き換えて反映し（人の承認。作業中の編集案とは別）、全ての作業中の編集案の URL も置き換える
- * 4. どこにも使われなくなった古いファイルを、人が SSH で消すためのコマンドを出す（BlogOS は WordPress のファイルを消さない）
+ * （古いファイルの削除の一覧の画面は、移し替えが済んで /wp-content/img/ がなくなったため、なくした。D-190-01）
  */
 class LegacyImageService
 {
@@ -52,11 +47,6 @@ class LegacyImageService
     public const IMPORT_LIMIT = 30;
 
     public const UPLOAD_LIMIT = 20;
-
-    /**
-     * テーマの中で、古い画像の URL を探すファイル
-     */
-    protected const THEME_EXTENSIONS = ['php', 'css', 'js', 'html', 'htm', 'json', 'txt', 'svg'];
 
     public function __construct(
         protected ImageService $images,
@@ -112,31 +102,6 @@ class LegacyImageService
             'others' => array_values(array_filter($articles, fn ($other) => ! ($other::class === $article::class && $other->id === $article->id)
                 && in_array($path, $this->paths($blog, (string) $other->content_raw), true))),
         ], $paths);
-    }
-
-    /**
-     * 古い画像が残っている記事（古い画像の削除の画面で、次に移し替える記事を選ぶため）
-     *
-     * @return list<array{article: Post|Page, paths: int, imported: int, registered: int}>
-     */
-    public function remaining(Blog $blog): array
-    {
-        $rows = [];
-        foreach ($this->articlesWithLegacy($blog) as $article) {
-            $paths = $this->paths($blog, (string) $article->content_raw);
-            if ($paths === []) {
-                continue;
-            }
-            $images = $this->imagesFor($blog, $paths);
-            $rows[] = [
-                'article'    => $article,
-                'paths'      => count($paths),
-                'imported'   => $images->count(),
-                'registered' => $images->filter(fn (Image $image) => $image->media_id !== null)->count(),
-            ];
-        }
-
-        return $rows;
     }
 
     /*
@@ -382,86 +347,6 @@ class LegacyImageService
 
     /*
     |--------------------------------------------------------------------------
-    | 削除の一覧
-    |--------------------------------------------------------------------------
-    */
-
-    /**
-     * WordPress のメディアに登録した古いファイルのうち、どこにも使われていないもの（削除のコマンドを出す）と、まだ使われているもの。
-     * BlogOS の記事・編集案に加えて、WordPress の DB（全てのテーブルの文字の列。投稿の版（revision）は除く）とテーマのファイルも調べる。
-     * WordPress の DB かテーマを読めないときは、一覧を出さない（記事以外での使用を見落とさないため）。
-     * 古いファイルの横にある縮小版（名前-幅x高さ.拡張子。以前 WordPress が作ったもの）も、1つずつ同じように調べる（元のファイルを消した後も出す）
-     *
-     * @return array{available: bool, reason: string|null, deletable: list<array{image: Image, path: string, file: string}>, used: list<array{image: Image, path: string, places: list<string>}>, command: string}
-     */
-    public function deletion(Blog $blog): array
-    {
-        $empty = ['available' => false, 'deletable' => [], 'used' => [], 'command' => ''];
-        $root = rtrim((string) config('blogos.backup.wordpress_path'), '/');
-        if ($root === '' || ! is_dir("{$root}/wp-content")) {
-            return $empty + ['reason' => 'WordPress のフォルダを読めません（.env の BLOGOS_BACKUP_WORDPRESS_PATH）。'];
-        }
-        $schema = $this->schemaFor($blog);
-        if ($schema === null) {
-            return $empty + ['reason' => 'このブログの WordPress の DB を読めません。'];
-        }
-
-        // 登録済みの画像の、まだ残っている古いファイルと縮小版（パスをキーにする）
-        $candidates = collect();
-        foreach (Image::with('media')->where('blog_id', $blog->id)->whereNotNull('legacy_path')->whereNotNull('media_id')->orderBy('legacy_path')->get() as $image) {
-            foreach ($this->legacyFiles($root, $image->legacy_path) as $path) {
-                $candidates->put($path, $image);
-            }
-        }
-        if ($candidates->isEmpty()) {
-            return ['available' => true, 'reason' => null, 'deletable' => [], 'used' => [], 'command' => ''];
-        }
-
-        $places = [];
-        $note = function (string $text, string $place) use ($candidates, &$places) {
-            foreach ($candidates->keys() as $path) {
-                if (str_contains($text, ltrim($path, '/')) || str_contains($text, ltrim(self::encode($path), '/'))) {
-                    $places[$path][] = $place;
-                }
-            }
-        };
-
-        foreach ($this->articlesWithLegacy($blog) as $article) {
-            $note((string) $article->content_raw, "BlogOS の記事「{$article->title_raw}」");
-        }
-        foreach ($this->activeDraftsWithLegacy($blog) as $draft) {
-            $note((string) $draft->content_raw, "作業中の編集案 #{$draft->id}");
-        }
-        foreach ($this->wordPressTexts($schema) as [$place, $text]) {
-            $note($text, $place);
-        }
-        foreach (File::allFiles("{$root}/wp-content/themes") as $file) {
-            if (in_array(strtolower($file->getExtension()), self::THEME_EXTENSIONS, true) && $file->getSize() < 5 * 1024 * 1024) {
-                $note((string) file_get_contents($file->getPathname()), 'テーマ：' . $file->getRelativePathname());
-            }
-        }
-
-        $deletable = [];
-        $used = [];
-        foreach ($candidates as $path => $image) {
-            if (isset($places[$path])) {
-                $used[] = ['image' => $image, 'path' => $path, 'places' => array_values(array_unique($places[$path]))];
-            } else {
-                $deletable[] = ['image' => $image, 'path' => $path, 'file' => $root . $path];
-            }
-        }
-
-        return [
-            'available' => true,
-            'reason'    => null,
-            'deletable' => $deletable,
-            'used'      => $used,
-            'command'   => implode("\n", array_map(fn ($row) => "rm -f -- '" . str_replace("'", "'\\''", $row['file']) . "'", $deletable)),
-        ];
-    }
-
-    /*
-    |--------------------------------------------------------------------------
     | 共通の処理
     |--------------------------------------------------------------------------
     */
@@ -490,27 +375,6 @@ class LegacyImageService
     protected function pathOf(Blog $blog, string $url): ?string
     {
         return preg_match($this->pattern($blog), trim($url), $match) === 1 && str_ends_with(trim($url), $match[1]) ? rawurldecode($match[1]) : null;
-    }
-
-    /**
-     * 古いファイルと、その縮小版（名前-幅x高さ.拡張子）のうち、残っているもののパス
-     *
-     * @return list<string>
-     */
-    protected function legacyFiles(string $root, string $path): array
-    {
-        $directory = dirname($path);
-        $name = pathinfo($path, PATHINFO_FILENAME);
-        $extension = pathinfo($path, PATHINFO_EXTENSION);
-
-        $paths = is_file($root . $path) ? [$path] : [];
-        foreach (is_dir($root . $directory) ? (scandir($root . $directory) ?: []) : [] as $file) {
-            if (preg_match('/^' . preg_quote($name, '/') . '-\d+x\d+\.' . preg_quote($extension, '/') . '$/', $file) === 1 && is_file("{$root}{$directory}/{$file}")) {
-                $paths[] = "{$directory}/{$file}";
-            }
-        }
-
-        return $paths;
     }
 
     /**
@@ -566,53 +430,6 @@ class LegacyImageService
                 $this->drafts->update($draft, ['base_wordpress_modified_gmt' => $current], ChangeSource::System, $userId);
             }
         }
-    }
-
-    /**
-     * このブログの WordPress の DB の名前（options の home で探す。読めなければ null）
-     */
-    protected function schemaFor(Blog $blog): ?string
-    {
-        try {
-            $status = app(ServerStatusService::class);
-            foreach ($status->otherSchemas() as $schema) {
-                if ($status->blogForSchema($schema)?->id === $blog->id) {
-                    return $schema;
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('古い画像：WordPress の DB を探せませんでした。', ['message' => $e->getMessage()]);
-        }
-
-        return null;
-    }
-
-    /**
-     * WordPress の DB の、古い画像の URL を含む文字の値と、その場所（全てのテーブルの文字の列。投稿の版は除く）
-     *
-     * @return list<array{0: string, 1: string}>
-     */
-    protected function wordPressTexts(string $schema): array
-    {
-        $tables = app(WordPressDatabaseTables::class);
-        $posts = $tables->tableName($schema, 'posts');
-        $columns = DB::select(
-            'select TABLE_NAME as tbl, COLUMN_NAME as col from information_schema.COLUMNS where TABLE_SCHEMA = ? and DATA_TYPE in (?, ?, ?, ?, ?, ?, ?) order by TABLE_NAME, ORDINAL_POSITION',
-            [$schema, 'char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json'],
-        );
-
-        $texts = [];
-        foreach ($columns as $column) {
-            $query = DB::table("{$schema}.{$column->tbl}")->where($column->col, 'like', '%wp-content/img/%');
-            if ($column->tbl === $posts) {
-                $query->where('post_type', '!=', 'revision');
-            }
-            foreach ($query->limit(1000)->pluck($column->col) as $value) {
-                $texts[] = ["WordPress の DB：{$column->tbl}.{$column->col}", (string) $value];
-            }
-        }
-
-        return $texts;
     }
 
     /**

@@ -3224,6 +3224,71 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目187）：app/Support/ListSettings/Definitions/EyecatchList.php、resources/views/images/eyecatches.blade.php、public/css/blogos.css（使わなくなった .eyecatch-used を外した）。
 * テスト：tests/Feature/Images/ImageTest.php（test_category_eyecatches）。
 
+### 項目188：記事の詳細のアイキャッチ・カテゴリ一覧のリンク・再評価の対象と古い記録の削除のパネルの移設（2026-12-14）
+
+**D-188-01 投稿詳細・固定ページ詳細の題名の左に、アイキャッチを出す**
+* 利用者の指示（2026-12-14）。画面の題名（記事のタイトル）の左に、記事のアイキャッチの画像（WordPress のメディアから同期した画像。パソコンは 96px、スマホは 64px の正方形で切り取って出す）を出す。
+* 画像は、記事のメディアの ID（featured_media_id）の画像。なければ、WordPress のアイキャッチの番号（wordpress_featured_media_id）で同じブログのメディアを探す。アイキャッチのない記事・WordPress で削除された画像は、画像を出さない（開発支援AIの判断）。
+* 実装：ArticleRepository::featuredMedia を足した。
+
+**D-188-02 カテゴリ一覧の上のリンクに「カテゴリごとのアイキャッチ」を足す**
+* 利用者の指示（2026-12-14）。上のリンクを「子カテゴリ案一覧 / カテゴリごとのアイキャッチ」にする（以前は「子カテゴリ案一覧」だけ。D-151-01）。
+
+**D-188-03 AIの設定の「今日の時点で対象になる記事」を、定期実行「記事の再評価」の詳細に移す**
+* 利用者の指示（2026-12-14）。画面「AIの設定」の「今日の時点で対象になる記事」パネルは、記事の再評価の対象（まとめて実行の「再評価が必要な記事」と同じ。D-25）を出していたため、定期実行「記事の再評価」の詳細（/scheduled-tasks/ai:auto-reevaluate）の「詳細」パネルの下に移す。説明の文（次の実行で再評価する件数・今日の残り・まとめて実行へのリンク）も一緒に移した。画面「AIの設定」は、API実行の料金表の値下がりだけになる。
+* 表は共通のルールの一覧の表（1つの DB のテーブルの一覧ではないため、App\Support\SortableList と partials/list/sortable-table。D-177-01）にした：「全○件」→ 15行でスクロールする表 →「全○件中 a〜b件を表示」とページ送り。見出しで並べ替える。
+  パネルの題名は「今日の時点で対象になる記事」（件数は「全○件」で出すため、題名から外した）。列は、再評価する順（「順」。新しく足した。最初の並びで見出しに ↑）・理由・記事・最新の評価・評価日（開発支援AIの判断）。
+* 選択中のブログの記事を出す（定期実行の詳細の画面はブログに関係しないため、ブログを選んでいないときは、選ぶように出す）。
+* 実装：ScheduledTaskController::show（reevaluationTargets）、resources/views/scheduled-tasks/partials/target-row.blade.php（新規）。
+
+**D-188-04 XServer情報の「古い記録の削除」を、定期実行「古い記録の削除」の詳細に移す**
+* 利用者の指示（2026-12-14）。画面「XServer情報」の「古い記録の削除」パネルは、定期実行「古い記録の削除」が消す記録（記録ごとの件数・一番古い記録・今削除の対象）を出していたため、定期実行「古い記録の削除」の詳細（/scheduled-tasks/model:prune）の「詳細」パネルの下に、そのまま移す（題名・「?」の説明・共通の一覧の表。D-177-01）。
+* 実装：ScheduledTaskController::show（prunableTargets）、resources/views/server/partials/prunable-row.blade.php を resources/views/scheduled-tasks/partials/prunable-row.blade.php に移した。
+* 実装（項目188）：app/Http/Controllers/Articles/ArticleController.php、app/Repositories/ArticleRepository.php、app/Http/Controllers/ScheduledTaskController.php、app/Http/Controllers/Ai/AiSettingsController.php、app/Http/Controllers/ServerStatusController.php、resources/views/articles/show.blade.php、resources/views/categories/index.blade.php、resources/views/scheduled-tasks/show.blade.php、resources/views/ai/settings/edit.blade.php、resources/views/server/index.blade.php、public/css/blogos.css。
+* テスト：tests/Feature/Articles/ArticleScreensTest.php（test_article_title_shows_featured_image を足した）、tests/Feature/Quality/AiBatchTest.php、tests/Feature/SortableTablesTest.php、tests/Feature/ServerStatusTest.php、tests/Feature/Categories/CategorySuggestionTest.php。
+
+### 項目189：メニューの「AI」と画面「AIの設定」をなくす・反映記録と定期実行の履歴を共通の一覧にする（2026-12-14）
+
+**D-189-01 投稿一覧・固定ページ一覧の新規のボタンは、画面「AIの実行：新規記事作成」を開く**
+* 利用者の指示（2026-12-14）。投稿一覧の「新しい投稿の編集案を作る」・固定ページ一覧の「新しい固定ページの編集案を作る」は、押すとすぐに空の編集案を作っていた（drafts.store）。これを、画面「AIの実行：新規記事作成」（/ai/create?mode=new_article）を開くだけにする。
+* 開いたときは、記事の種類（投稿・固定ページ）を、押した一覧に合わせて選んでおく（URL の target_type。開発支援AIの判断）。画面を開くだけで、WordPress も BlogOS の DB も変えないため、ボタンにアイコンは付けない（D-121-01 の「この案で新規記事を作る」と同じ）。
+* メニューの「AI → AIで新規記事の案を作る」はなくす。声で開ける画面には残す（キーは今までと同じ）。
+* 記事の詳細の「この記事の編集案を作る」は今のまま（drafts.store を使う）。
+
+**D-189-02 投稿詳細・固定ページ詳細の「反映記録」を、共通の一覧パネルにする**
+* 利用者の指示（2026-12-14）。「反映記録」パネルの中身（以前は「#ID 操作 / 状態 / 日時（承認）」の列挙。新しい50件）を、共通の一覧パネル（D-160-03）にする：「検索条件」（投稿（固定ページ）：#ID）→「全○件」→ 15行でスクロールする表 → ページ送り。見出しで並べ替え、題名の行の右端に DB と設定（歯車）のアイコン。
+* 行は、開いている記事の WordPress への反映の記録だけ。最初の並びは新しい順（ID の見出しに ↓）。条件パネル・その下の履歴パネルは出さない（詳細の画面の中のパネルのため。D-154-02 と同じ）。
+* 項目・リンク・行の色は、WordPress反映履歴一覧（D-153-15）と同じ。最初の設定は ID・操作・状態・承認・日時・メッセージ（この記事だけのため「対象」の列を外し、メッセージを足した。表示項目のポップアップの題名は「記事詳細反映記録表示項目」。投稿と固定ページで同じ設定。開発支援AIの判断）。
+* DB のアイコンは、BlogOS の DB の反映の記録の一覧を、この記事の反映の記録の ID の条件で開く。
+* 実装：App\Support\ListSettings\Definitions\ArticlePushOperationList（新規。PushOperationList を元にする）。ArticleRepository::pushOperations は使わなくなったため消した。
+
+**D-189-03 画面「AIの設定」をなくし、料金表の値下がりを画面「AIの費用と残高」に移す**
+* 利用者の指示（2026-12-14）。画面「AIの設定」に残っていた「API実行の料金表の値下がり（確認待ち）」パネルを、画面「AIの費用と残高（OpenAI）」の「残高の見込み」パネルの下に、そのまま移す。これで画面「AIの設定」に出すものがなくなるため、画面（GET /ai/settings）と、メニューの「AI → AIの設定」をなくす。
+* 記事の再評価の設定の保存（PUT /ai/settings。ai.settings.update）は、定期実行「記事の再評価」の設定のポップアップが使うため残す（GET /ai/settings を開くと 405）。
+* 値下がりの「反映する」「反映しない」の後と、お知らせの「値下がりを確認する」は、画面「AIの費用と残高」（#prices）を開く。まとめて実行の画面の上のリンク「AIの設定（自動の再評価）」は「記事の再評価（自動の再評価）」（定期実行「記事の再評価」の詳細）にした。画面「AIの設定」を案内していた文も直した（開発支援AIの判断）。
+
+**D-189-04 「AIの費用と残高」をメニューの「設定 → OpenAI」に移し、メニューの「AI」をなくす**
+* 利用者の指示（2026-12-14）。メニューの「AI → AIの費用と残高」を「設定 → OpenAI」の「音声操作」の上に移す。これでメニューの「AI」の中の項目がなくなるため、ヘッダーのメニューから「AI」をなくす（種類の並びは「記事・収益・画像・分析・管理・履歴・設定・情報」。D-167-01 の並びから「AI」を外した）。
+* 「AIの費用と残高」は、以前と同じく、ブログを選んでいるときだけ出す（残高・課金の登録が選択中のブログの画面の処理のため）。メニューの下の階層の項目も、ブログを選んでいるときだけ出せるようにした（MenuItems::links）。
+
+**D-189-05 定期実行の詳細の一番下に「履歴」パネルを足し、「前回実行」の欄の「定期実行履歴」のリンクをなくす**
+* 利用者の指示（2026-12-14）。定期実行の各詳細の画面（/scheduled-tasks/{key}）の一番下に「履歴」パネルを置き、その定期実行の記録（定期実行・即時実行）だけを共通の一覧パネル（「検索条件」（定期実行：名前）・全○件・15行でスクロール・ページ送り・DB と設定のアイコン）で出す。
+* 項目・出し方は定期実行履歴一覧（D-153-11）と同じ。最初の設定から「内容」の列を外した（この定期実行だけのため）。最初の並びは開始の新しい順。表示項目のポップアップの題名は「定期実行詳細履歴表示項目」（全ての定期実行で同じ設定。開発支援AIの判断）。DB のアイコンは、BlogOS の DB の定期実行の記録の一覧を、この定期実行のキーの条件で開く。
+* 「詳細」パネルの「前回実行」の欄の「定期実行履歴」のリンクは、画面の上のリンクと同じため、なくす。
+* 実装：App\Support\ListSettings\Definitions\ScheduledTaskDetailRunList（新規。ScheduledTaskRunList を元にする）。
+* 実装（項目189）：app/Support/DashboardLinks.php、app/Support/MenuItems.php、app/Services/Voice/VoiceTools.php、app/Http/Controllers/Articles/ArticleController.php、app/Repositories/ArticleRepository.php、app/Http/Controllers/Ai/AiSettingsController.php、app/Http/Controllers/Ai/AiCreditController.php、app/Http/Controllers/Ai/AiPriceController.php、app/Http/Controllers/ScheduledTaskController.php、app/Services/Notices/NoticeService.php、app/Support/ListSettings/ListDefinitions.php、app/Support/ListSettings/Definitions/PushOperationList.php・ScheduledTaskRunList.php（final を外した）、routes/web.php、resources/views/articles/index.blade.php、resources/views/articles/show.blade.php、resources/views/ai/generations/create.blade.php、resources/views/ai/credits/index.blade.php、resources/views/ai/batches/create.blade.php、resources/views/ai/prices/index.blade.php・history.blade.php、resources/views/ai/settings/reevaluation-modal.blade.php、resources/views/scheduled-tasks/show.blade.php・modal.blade.php。resources/views/ai/settings/edit.blade.php は消した。
+* テスト：tests/Feature/Articles/ArticleScreensTest.php（test_new_article_buttons_open_ai_new_article_screen・test_article_push_operations_panel_is_common_list を足した）、tests/Feature/ScheduledTaskTest.php（test_detail_shows_history_of_the_task_only を足した）、tests/Feature/ThemeTest.php、tests/Feature/ListSettingsTest.php、tests/Feature/Quality/AiPriceTest.php、tests/Feature/Quality/AiCreditTest.php、tests/Feature/Quality/AiBatchTest.php、tests/Feature/HistoryMenuMoveTest.php、tests/Feature/PagesSmokeTest.php、tests/Feature/VoiceTest.php。
+
+### 項目190：古い画像の移し替えの画面をなくす（2026-12-15）
+
+**D-190-01 画面「古い画像の移し替え」（/images/legacy）をなくす**
+* 利用者の指示（2026-12-15）。移し替え（D-90）のために用意した画面で、移し替えが済んだため不要になった。
+* 本番で確かめた事実（2026-12-15。読むだけ）：WordPress の /wp-content/ の下に img のフォルダはない。BlogOS の記事（投稿・固定ページ）の本文に /wp-content/img/ を含むものは0件。
+* なくしたもの：画面（GET /images/legacy。images.legacy）と、その画面だけが使っていた、削除できる古いファイルの一覧・削除のコマンド（D-90-03）・古い画像が残っている記事の一覧。画面「画像」の上のリンク「古い画像（/wp-content/img/）の移し替え」と、投稿詳細・固定ページ詳細の「古い画像の移し替え」パネルの、この画面へのリンクと「?」の手順5も外した。
+* 残したもの：投稿詳細・固定ページ詳細の「古い画像の移し替え」パネル（本文に古い画像があるときだけ出る。今は出ない）と、その取り込み・確認・登録・置き換えの処理、取り込んだ画像の記録（images.legacy_path・作り方 legacy）。これらは今回の指示の対象外のため、今のまま残す（開発支援AIの判断）。
+* 実装：app/Services/Images/LegacyImageService.php（remaining・deletion と、それだけが使う関数を外した）、app/Http/Controllers/Images/LegacyImageController.php（index を外した）、routes/web.php、resources/views/images/index.blade.php、resources/views/articles/show.blade.php。resources/views/images/legacy.blade.php は消した。
+* テスト：tests/Feature/Images/LegacyImageTest.php（test_deletion_list_excludes_files_still_used_anywhere を外し、test_legacy_list_screen_is_removed を足した）、tests/Feature/Images/ImageListScreenTest.php（test_other_screens_link_with_new_name から画面を外した）。
+
 
 
 | 事項 | 決める時期 |

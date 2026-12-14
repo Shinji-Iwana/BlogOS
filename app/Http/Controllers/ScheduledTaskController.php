@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AiBatchTarget;
+use App\Enums\AiMode;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Jobs\RunScheduledTaskJob;
 use App\Models\ScheduledTaskRun;
 use App\Repositories\BlogAiSettingRepository;
 use App\Repositories\BlogRepository;
+use App\Services\Ai\AiBatchService;
+use App\Services\Ai\AutoReevaluationService;
 use App\Services\Schedule\ScheduledTaskService;
+use App\Services\ServerStatusService;
 use App\Support\DisplayTime;
+use App\Support\ListSettings\Definitions\ScheduledTaskDetailRunList;
 use App\Support\ListSettings\Definitions\ScheduledTaskRunList;
 use App\Support\ListSettings\ListTable;
 use App\Support\ScheduledTasks;
@@ -53,13 +59,73 @@ class ScheduledTaskController extends Controller
     }
 
     /**
-     * 定期実行の詳細（一覧の名前から開く。D-180-01）。「詳細」パネルに、設定の値を2列の表で出す
+     * 定期実行の詳細（一覧の名前から開く。D-180-01）。「詳細」パネルに、設定の値を2列の表で出す。
+     * 記事の再評価は、その下に「今日の時点で対象になる記事」パネル（以前は画面「AIの設定」。D-188-03）、
+     * 古い記録の削除は、その下に「古い記録の削除」パネル（以前は画面「XServer情報」。D-188-04）を出す
      */
-    public function show(string $key)
+    public function show(Request $request, string $key)
     {
         abort_if(! in_array($key, ScheduledTasks::MENU, true), 404);
 
-        return view('scheduled-tasks.show', ['row' => $this->taskRows()[$key]]);
+        return view('scheduled-tasks.show', [
+            'row'     => $this->taskRows()[$key],
+            // 一番下の「履歴」パネル：この定期実行の記録だけ（共通の一覧パネル。D-189-05）
+            'history' => new ListTable(app(ScheduledTaskDetailRunList::class)->forTask($key), $request),
+        ] + match ($key) {
+            'ai:auto-reevaluate' => $this->reevaluationTargets(),
+            'model:prune'        => $this->prunableTargets(),
+            default              => [],
+        });
+    }
+
+    /**
+     * 記事の再評価：今日の時点で対象になる記事（有効・無効にかかわらず出す。選択中のブログの記事。D-25・D-188-03）。
+     * 表は共通の一覧の表（SortableList）。最初は再評価する順（見出し「順」に ↑）
+     *
+     * @return array{reevaluationBlog: \App\Models\Blog|null, targetList?: SortableList, targetTotal?: int, remaining?: int}
+     */
+    protected function reevaluationTargets(): array
+    {
+        $blog = app(BlogRepository::class)->findSelected();
+        if ($blog === null) {
+            return ['reevaluationBlog' => null];
+        }
+        $targets = collect(app(AiBatchService::class)->targets($blog, AiMode::QualityDiagnosis, AiBatchTarget::NeedsReevaluation))
+            ->values()->map(fn ($row, $index) => $row + ['order' => $index + 1]);
+
+        return [
+            'reevaluationBlog' => $blog,
+            'targetTotal'      => $targets->count(),
+            'remaining'        => app(AutoReevaluationService::class)->remainingToday($blog),
+            'targetList'       => new SortableList($targets, 'targets', [
+                'order'     => 'order',
+                'reason'    => fn ($row) => $row['reason']?->label(),
+                'article'   => fn ($row) => $row['article']->title_raw,
+                'score'     => fn ($row) => $row['evaluation']?->score,
+                'evaluated' => fn ($row) => $row['evaluation']?->created_at?->getTimestamp(),
+            ], ['order', 'asc']),
+        ];
+    }
+
+    /**
+     * 古い記録の削除：記録ごとの件数・一番古い日付・今削除の対象（全ブログ共通。D-188-04。以前は画面「XServer情報」のパネル）。
+     * 表は共通の一覧の表（SortableList）。最初は決まった記録の順（見出し「記録」に ↑。D-177-01）
+     *
+     * @return array{prunableList: SortableList}
+     */
+    protected function prunableTargets(): array
+    {
+        $prunable = collect(app(ServerStatusService::class)->prunable())->values();
+
+        return [
+            'prunableList' => new SortableList($prunable, 'prunable', [
+                'label'    => fn ($item) => $prunable->search($item),
+                'rule'     => 'rule',
+                'rows'     => 'rows',
+                'oldest'   => 'oldest',
+                'prunable' => 'prunable',
+            ], ['label', 'asc']),
+        ];
     }
 
     /**

@@ -20,14 +20,14 @@ class ServerStatusController extends Controller
 
         $environment = EnvironmentCheck::orderByRaw("field(target, '" . implode("','", EnvironmentCheck::TARGETS) . "')")->get();
         $backups = \App\Models\Backup::latest('started_at')->latest('id')->get();
-        $prunable = collect($status->prunable())->values();
         $files = collect($status->files())->values();
 
         return view('server.index', [
             // サーバー環境の点検の最新の結果（D-88。定期実行 environment:check）
             'environment'    => $environment,
             // パネルの表（共通の一覧パネルと同じ見た目。見出しで並べ替え。D-177-01）。
-            // 決まった並び（対象・記録・フォルダの順）の表は、その見出しに ↑（↑ ↓ はこの並び）。バックアップは作った日時の新しい順（↓）
+            // 古い記録の削除の表は、定期実行「古い記録の削除」の詳細に移した（D-188-04）。
+            // 決まった並び（対象・フォルダの順）の表は、その見出しに ↑（↑ ↓ はこの並び）。バックアップは作った日時の新しい順（↓）
             'environmentList' => new SortableList($environment, 'checks', [
                 'target'  => fn ($check) => array_search($check->target, EnvironmentCheck::TARGETS, true),
                 'current' => 'current_version',
@@ -40,13 +40,6 @@ class ServerStatusController extends Controller
                 'total'  => 'total_bytes',
                 'at'     => fn ($backup) => $backup->finished_at ?? $backup->started_at,
             ], ['at', 'desc']),
-            'prunableList'   => new SortableList($prunable, 'prunable', [
-                'label'    => fn ($item) => $prunable->search($item),
-                'rule'     => 'rule',
-                'rows'     => 'rows',
-                'oldest'   => 'oldest',
-                'prunable' => 'prunable',
-            ], ['label', 'asc']),
             'fileList'       => new SortableList($files, 'files', [
                 'label' => fn ($item) => $files->search($item),
                 'bytes' => 'bytes',

@@ -122,6 +122,35 @@ class ArticleScreensTest extends TestCase
             ->assertSeeInOrder(['banner.gif', 'メディアが見つかりません（外部の画像など）']);
     }
 
+    /**
+     * 投稿詳細・固定ページ詳細の題名（記事のタイトル）の左に、アイキャッチの画像を出す（なければ出さない。D-188-01）
+     */
+    public function test_article_title_shows_featured_image(): void
+    {
+        $post = Post::where('wordpress_id', 100)->sole();
+        $page = \App\Models\Page::where('wordpress_id', 50)->sole();
+        $media = \App\Models\Media::forceCreate(['blog_id' => $this->blog->id, 'wordpress_id' => 700, 'title_raw' => 'JS', 'alt_text' => 'JavaScript のアイキャッチ',
+            'source_url' => 'https://blog.example.test/wp-content/uploads/js.jpg', 'mime_type' => 'image/jpeg', 'width' => 1024, 'height' => 1024]);
+        // 投稿は WordPress の番号だけ（メディアの ID がない）でも探す。固定ページはメディアの ID
+        $post->forceFill(['featured_media_id' => null, 'wordpress_featured_media_id' => 700])->save();
+        $page->forceFill(['featured_media_id' => $media->id, 'wordpress_featured_media_id' => 700])->save();
+
+        $image = '<img class="article-title-eyecatch" src="https://blog.example.test/wp-content/uploads/js.jpg" alt="JavaScript のアイキャッチ" title="アイキャッチ（#700）">';
+        foreach ([['posts', $post], ['pages', $page]] as [$type, $article]) {
+            $this->get(route('articles.show', ['type' => $type, 'id' => $article->id]))->assertOk()
+                ->assertSee('<h1 class="article-title">' . $image . '<span>', false);
+        }
+
+        // アイキャッチのない記事・WordPress で削除された画像は、画像を出さない
+        $other = Post::where('wordpress_id', 101)->sole();
+        $other->forceFill(['featured_media_id' => null, 'wordpress_featured_media_id' => 0])->save();
+        $this->get(route('articles.show', ['type' => 'posts', 'id' => $other->id]))->assertOk()
+            ->assertSee('<h1 class="article-title"><span>', false);
+        $media->forceFill(['wordpress_deleted_at' => now()])->save();
+        $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()
+            ->assertDontSee('article-title-eyecatch', false);
+    }
+
     public function test_pagination_renders_text_links_without_svg(): void
     {
         $paginator = new \Illuminate\Pagination\LengthAwarePaginator(range(1, 50), 120, 50, 2, ['path' => '/articles/posts']);
@@ -196,6 +225,59 @@ class ArticleScreensTest extends TestCase
         $draft = ArticleDraft::sole();
         $this->assertTrue($draft->isNewArticle());
         $this->get(route('drafts.edit', ['id' => $draft->id]))->assertOk()->assertSee('新規の固定ページ');
+    }
+
+    public function test_new_article_buttons_open_ai_new_article_screen(): void
+    {
+        // 投稿一覧・固定ページ一覧の「新しい○○の編集案を作る」は、画面「AIの実行：新規記事作成」を開くだけ（記事の種類を選んでおく。D-189-01）。押しても編集案は作らない
+        foreach (['posts' => '投稿', 'pages' => '固定ページ'] as $type => $label) {
+            $url = route('ai.generations.create', ['mode' => 'new_article', 'target_type' => $label]);
+            $this->get(route('articles.index', ['type' => $type]))->assertOk()
+                ->assertSee('<a href="' . e($url) . '" class="button-link">新しい' . $label . 'の編集案を作る</a>', false)
+                ->assertDontSee('action="' . route('drafts.store') . '"', false);
+            $this->get($url)->assertOk()
+                ->assertSee('<h1>AIの実行：新規記事作成</h1>', false)
+                ->assertSee('<option selected>' . $label . '</option>', false);
+        }
+        $this->assertSame(0, ArticleDraft::count());
+        // メニューの「AI」（「AIで新規記事の案を作る」など）はなくした（D-189-01・D-189-04）
+        $this->assertNotContains('ai', array_column(\App\Support\DashboardLinks::GROUPS, 'key'));
+    }
+
+    public function test_article_push_operations_panel_is_common_list(): void
+    {
+        // 投稿詳細の「反映記録」パネルは、共通の一覧パネル（この記事の反映の記録だけ。新しい順。D-189-02）
+        $post = Post::where('wordpress_id', 100)->firstOrFail();
+        $other = Post::where('wordpress_id', 101)->firstOrFail();
+        $make = fn (Post $target, string $state, string $message) => WordPressPushOperation::create(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'blog_id' => $this->blog->id, 'resource_type' => 'post', 'post_id' => $target->id, 'operation' => 'update', 'state' => $state, 'message' => $message]);
+        $first = $make($post, 'completed', '一回目の反映');
+        $second = $make($post, 'unknown', '二回目の反映');
+        $make($other, 'completed', 'ほかの記事の反映');
+
+        $response = $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk();
+        $list = $response->viewData('operations');
+        $this->assertSame([$second->id, $first->id], collect($list->rows()->items())->pluck('__id')->all());
+        $html = $response->getContent();
+        preg_match('/<section class="panel list-panel" id="list-article-push-operations-panel">.*?<\/section>/s', $html, $panel);
+        $this->assertNotEmpty($panel);
+        $this->assertStringContainsString('<span class="panel-title-text">反映記録</span>', $panel[0]);
+        // 「検索条件」（投稿：#ID）・全○件・ID のリンク（反映の記録の画面）・結果が確定していない記録の行は赤
+        $this->assertMatchesRegularExpression('/<tr><th>投稿<\/th><td>#' . $post->id . '<\/td><\/tr>/', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全2件</p>', $panel[0]);
+        $this->assertStringContainsString('href="' . route('push-operations.show', ['id' => $second->id]) . '"', $panel[0]);
+        $this->assertStringContainsString('二回目の反映', $panel[0]);
+        $this->assertStringNotContainsString('ほかの記事の反映', $panel[0]);
+        $this->assertStringContainsString('row-error', $panel[0]);
+        // DB のアイコンは、この記事の反映の記録の ID で、BlogOS の DB の一覧を開く
+        $this->assertStringContainsString(e(route('database.blogos-db.index', ['table' => 'wordpress_push_operations']) . '?' . http_build_query(['searched' => 1, 'f' => ['base.id' => [(string) $first->id, (string) $second->id]]])), $panel[0]);
+        $this->assertStringContainsString('action="' . route('list-settings.update', ['key' => 'article-push-operations']) . '"', $html);
+        $this->assertStringNotContainsString('<h2>反映記録</h2>', $html);
+
+        // 固定ページ：記録がなければ「ありません。」
+        $page = \App\Models\Page::firstOrFail();
+        $this->get(route('articles.show', ['type' => 'pages', 'id' => $page->id]))->assertOk()
+            ->assertSee('<tr><th>固定ページ</th><td>#' . $page->id . '</td></tr>', false)
+            ->assertSee('ありません。');
     }
 
     public function test_conflict_resolution_take_in(): void

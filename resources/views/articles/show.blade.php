@@ -1,5 +1,7 @@
 {{--
     記事の詳細（業務画面）。記事の内容（DB）、記事同士の関係、内部リンク、反映記録。
+    「反映記録」パネルは、共通の一覧パネル（partials/list/list-panel。一覧の定義は App\Support\ListSettings\Definitions\ArticlePushOperationList。D-189-02）。
+    画面の題名（記事のタイトル）の左に、記事のアイキャッチの画像を出す（なければ出さない。D-188-01）。
     管理情報（記事種類・作業状態・キーワード・検索意図など）は、管理情報詳細で見て更新する（上のリンク。D-185-04。以前はこの画面の「管理情報」パネルで更新し、「管理情報の変更履歴」パネルで履歴を見た）
 --}}
 
@@ -7,7 +9,7 @@
 
 @section('content')
 
-    <h1>{{ $article->title_raw ?: '（タイトルなし）' }}</h1>
+    <h1 class="article-title">@if ($featuredMedia)<img class="article-title-eyecatch" src="{{ $featuredMedia->source_url }}" alt="{{ $featuredMedia->alt_text ?: 'アイキャッチ' }}" title="アイキャッチ（#{{ $featuredMedia->wordpress_id }}）">@endif<span>{{ $article->title_raw ?: '（タイトルなし）' }}</span></h1>
 
     <p>
         {{-- 上のリンクは、一覧の名前（D-159-03）と管理情報詳細（D-185-04）。DB の値と変更履歴は、「詳細」パネルの DB のアイコンから開く（D-159-03） --}}
@@ -527,7 +529,7 @@
     </section>
     @if ($legacyImages !== [] && ! $article->wordpress_deleted_at)
     <section class="panel" id="legacy-images">
-    <h2>古い画像の移し替え（{{ count($legacyImages) }}件） @include('partials.tip', ['tip' => "本文で使っている、メディアライブラリにない古い画像（/wp-content/img/…）です。\n1. 取り込む：サイトから読み込み、BlogOS の画像にします。\n2. 名前・alt・ファイル名を入れて、確認済みにします。\n3. WordPress のメディアに登録します（人の承認）。\n4. 置き換える：公開中の記事の URL だけを置き換えて反映し、作業中の編集案の URL も置き換えます。\n5. 古い画像の削除の画面で、どこにも使われなくなったファイルを消すコマンドを出します（SSH で人が実行）。"])</h2>
+    <h2>古い画像の移し替え（{{ count($legacyImages) }}件） @include('partials.tip', ['tip' => "本文で使っている、メディアライブラリにない古い画像（/wp-content/img/…）です。\n1. 取り込む：サイトから読み込み、BlogOS の画像にします。\n2. 名前・alt・ファイル名を入れて、確認済みにします。\n3. WordPress のメディアに登録します（人の承認）。\n4. 置き換える：公開中の記事の URL だけを置き換えて反映し、作業中の編集案の URL も置き換えます。"])</h2>
     @php $legacyImagesPage = \App\Support\ListPage::of($legacyImages, 'legacy_page')->fragment('legacy-images'); @endphp
     @include('partials.history-count', ['paginator' => $legacyImagesPage, 'order' => '本文の順'])
     <div style="overflow-x:auto;">
@@ -604,26 +606,17 @@
         @if (collect($legacyImages)->contains(fn ($row) => $row['image']?->media))
             <a href="{{ route('articles.legacy-images.confirm', ['type' => $type, 'id' => $article->id]) }}">登録済みの画像で置き換える（{{ collect($legacyImages)->filter(fn ($row) => $row['image']?->media)->count() }}件）</a>
         @endif
-        / <a href="{{ route('images.legacy') }}">古い画像の削除と、古い画像が残っている記事</a>
     </p>
     </section>
     @endif
 
-    {{-- 反映記録 --}}
-    <section class="panel">
-    <h2>反映記録</h2>
-    <ul>
-        @forelse ($operations as $operation)
-            <li>
-                <a href="{{ route('push-operations.show', ['id' => $operation->id]) }}">#{{ $operation->id }}</a>
-                {{ $operation->operation->label() }} / {{ $operation->state->label() }} / {{ \App\Support\DisplayTime::format($operation->created_at) }}（{{ $operation->approver?->name ?? '-' }}）
-            </li>
-        @empty
-            <li>ありません。</li>
-        @endforelse
-    </ul>
-
-    </section>
+    {{-- 反映記録：この記事の WordPress への反映の記録。共通の一覧パネル（一覧の定義は ArticlePushOperationList。D-189-02。以前は列挙） --}}
+    @include('partials.list.list-panel', [
+        'list'    => $operations,
+        'title'   => '反映記録',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'wordpress_push_operations']),
+        'dbTitle' => 'WordPressへの反映記録',
+    ])
 
     {{-- 共通の削除のポップアップ（D-125-01）。ironman のパネルは切り抜き（clip-path）があり、中に置くと画面全体に出せないため、パネルの外に置く --}}
     @if (! $article->wordpress_deleted_at)

@@ -86,7 +86,7 @@
                     <label><input type="checkbox" checked disabled> 有効</label>
                     @include('partials.tip', ['tip' => $scheduledTask['manual']
                         ? 'この定期実行は止められません（止めると、保存期間を過ぎた記録が削除されず、データベースが増え続けるため）。時刻は変えられます。'
-                        : '有効・無効は、画面「AIの設定」で決めます。時刻は変えられます。'])
+                        : '有効・無効は、ブログごとに決めます。時刻は変えられます。'])
                 </p>
             @endif
 
