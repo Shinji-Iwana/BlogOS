@@ -17,12 +17,13 @@ use Illuminate\Support\HtmlString;
  *
  * 行：選択中のブログのカテゴリ（WordPress で削除されたものを除く。設定のないカテゴリも出す）。並べ替えていないときは、カテゴリ一覧と同じ親子の順。
  * アイキャッチの設定（category_eyecatches）は、カテゴリと1対1でつながる。変更履歴のテーブルがないため、履歴パネルは出さない。
- * 最初の設定（⑦）：ID・親カテゴリ（検索可）・名前（検索可）・記事（記事の数）・今の記事で多い画像・アイキャッチ（今の設定）。
+ * 最初の設定（⑦）：ID・親カテゴリ（検索可）・名前（検索可）・記事（記事の数）・アイキャッチ（今の設定）。
+ * 「今の記事で多い画像」の列は、なくした（D-187-01。記事で多い画像は、「編集」のポップアップの画像の並びの1つ目に印を付けて出す）。
  * 行ごとの操作（「編集」。アイキャッチのポップアップを開く）は、表示項目の外で、いつも右端。
  */
 final class EyecatchList extends ListDefinition
 {
-    /** @var array<int, array{media_id: int, count: int}>|null 今の記事で多い画像（カテゴリの ID => 画像と記事の数） */
+    /** @var array<int, array{media_id: int, count: int}>|null 記事で多い画像（カテゴリの ID => 画像と記事の数。ポップアップで使う） */
     private ?array $used = null;
 
     /** @var Collection<int, Media>|null 表に出す画像（media の ID => 画像） */
@@ -63,7 +64,6 @@ final class EyecatchList extends ListDefinition
             ['key' => 'parent_id.name', 'label' => '親カテゴリ', 'search' => true],
             ['key' => 'base.name', 'search' => true],
             ['key' => 'computed.posts', 'label' => '記事'],
-            ['key' => 'computed.used'],
             ['key' => 'computed.eyecatch'],
         ];
     }
@@ -103,20 +103,8 @@ final class EyecatchList extends ListDefinition
                 'type' => 'number',
                 'sql'  => fn (string $alias) => "(select count(*) from post_categories as pc join posts as p on p.id = pc.post_id where pc.category_id = {$alias}.id and p.wordpress_deleted_at is null)",
             ],
-            // 今の記事で多い画像：このカテゴリの記事で、いちばん多く使われているアイキャッチ（ImageRepository::usedEyecatches と同じ数え方）。
-            // 並べ替えは、その画像を使っている記事の数（SQL の値は数。セルは画像のため、型は文字にして左に寄せる。検索はしない）
-            'used' => [
-                'name'   => '今の記事で多い画像',
-                'type'   => 'text',
-                'sql'    => fn (string $alias) => '(select count(*) from post_categories as pc join posts as p on p.id = pc.post_id'
-                    . ' join media as m on m.wordpress_id = p.wordpress_featured_media_id and m.blog_id = p.blog_id'
-                    . " where pc.category_id = {$alias}.id and p.wordpress_deleted_at is null and p.wordpress_featured_media_id > 0"
-                    . ' group by m.id order by count(*) desc limit 1)',
-                'filter' => null,
-                'format' => fn ($value, $row) => $this->usedCell((int) ($row->__id ?? 0)),
-            ],
             // アイキャッチ（今の設定）：設定した画像。設定がなければ、親のカテゴリの設定を使う（実際に使う親の画像を薄く出す）。
-            // 並べ替えは、設定した画像の WordPress の番号（今の記事で多い画像と同じく、型は文字。検索はしない）
+            // 並べ替えは、設定した画像の WordPress の番号（SQL の値は数。セルは画像のため、型は文字にして左に寄せる。検索はしない）
             'eyecatch' => [
                 'name'   => 'アイキャッチ',
                 'type'   => 'text',
@@ -157,7 +145,7 @@ final class EyecatchList extends ListDefinition
     }
 
     /**
-     * 今の記事で多い画像（カテゴリの ID => [media の ID, 記事の数]）。「編集」のポップアップでも使う
+     * 記事で多い画像（カテゴリの ID => [media の ID, 記事の数]）。「編集」のポップアップで、画像の並びの1つ目に印を付けて出す
      *
      * @return array<int, array{media_id: int, count: int}>
      */
@@ -201,21 +189,10 @@ final class EyecatchList extends ListDefinition
         if ($mediaId === null) {
             return null;
         }
-        $this->media ??= Media::whereIn('id', array_unique([...array_column($this->used(), 'media_id'), ...array_values($this->settings())]))
+        $this->media ??= Media::whereIn('id', array_unique(array_values($this->settings())))
             ->get(['id', 'wordpress_id', 'title_raw', 'source_url', 'width', 'height'])->keyBy('id');
 
         return $this->media->get($mediaId);
-    }
-
-    protected function usedCell(int $categoryId): ?HtmlString
-    {
-        $used = $this->used()[$categoryId] ?? null;
-        $media = $this->mediaFor($used['media_id'] ?? null);
-        if ($media === null) {
-            return null;
-        }
-
-        return new HtmlString('<span class="eyecatch-used"><img src="' . e($media->source_url) . '" alt="" loading="lazy"><span>' . $used['count'] . '記事</span></span>');
     }
 
     protected function eyecatchCell(int $categoryId): HtmlString

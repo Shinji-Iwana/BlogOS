@@ -3215,6 +3215,15 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装（項目186）：app/Http/Controllers/Images/EyecatchController.php、app/Repositories/ImageRepository.php（selectableMedia の上限を外した）、app/Support/ListSettings/Definitions/EyecatchList.php（新規）、app/Support/ListSettings/ListDefinitions.php、resources/views/images/eyecatches.blade.php、resources/views/images/partials/eyecatch-edit-button.blade.php（新規）、resources/views/partials/list/list-panel.blade.php（$dbCarry）、public/css/blogos.css。
 * テスト：tests/Feature/Images/ImageTest.php（test_category_eyecatches）、tests/Feature/ListPanelTest.php（共通の一覧パネルを使う画面に移した）。
 
+### 項目187：カテゴリごとのアイキャッチの一覧から「今の記事で多い画像」の列をなくす（2026-12-14）
+
+**D-187-01 一覧の表から「今の記事で多い画像」の列をなくす**
+* 利用者の指示（2026-12-14）。カテゴリごとのアイキャッチの一覧（D-186-01）の表から、「今の記事で多い画像」の列をなくす。表の列は ID・親カテゴリ・名前・記事・アイキャッチ・操作（「編集」）になる。
+* 表示項目のポップアップでも選べないようにした（一覧の定義の計算した項目から外した。開発支援AIの判断）。
+* 記事で多い画像は、今までどおり「編集」のポップアップの画像の並びの1つ目に「記事で多い（N記事）」の印を付けて出す（D-186-02）。画面の上の説明の文も、ポップアップの「記事で多い」の説明にした。
+* 実装（項目187）：app/Support/ListSettings/Definitions/EyecatchList.php、resources/views/images/eyecatches.blade.php、public/css/blogos.css（使わなくなった .eyecatch-used を外した）。
+* テスト：tests/Feature/Images/ImageTest.php（test_category_eyecatches）。
+
 
 
 | 事項 | 決める時期 |

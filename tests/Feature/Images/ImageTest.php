@@ -310,7 +310,7 @@ class ImageTest extends TestCase
         $media30 = Media::where('wordpress_id', 30)->sole();
         $media31 = Media::where('wordpress_id', 31)->sole();
 
-        // 今の記事で多い画像を目安として表示する
+        // 記事で多い画像を目安として、「編集」のポップアップに出す
         $used = app(ImageRepository::class)->usedEyecatches($this->blog->id);
         $this->assertSame($media30->id, $used[$child->id]['media_id']);
         $this->assertSame(2, $used[$child->id]['count']);
@@ -318,7 +318,8 @@ class ImageTest extends TestCase
         // 共通の一覧（条件パネル・一覧パネル。D-186-01）：行の右端の「編集」で、アイキャッチのポップアップ（編集のモード）を開く。表のまとめて保存する選ぶ欄はない
         $html = $this->get(route('images.eyecatches'))->assertOk()->getContent();
         $this->assertStringContainsString('<section class="panel list-panel" id="list-eyecatches-panel">', $html);
-        $this->assertStringContainsString('2記事', $html);
+        // 「今の記事で多い画像」の列はない（D-187-01）。記事で多い画像は、「編集」のポップアップの画像の並びの1つ目に印を付けて出す
+        $this->assertStringNotContainsString('今の記事で多い画像', $html);
         $this->assertStringContainsString('data-eyecatch-edit="' . $child->id . '" data-used="' . $media30->id . '" data-used-count="2"', $html);
         $this->assertStringContainsString('id="eyecatch-edit-modal"', $html);
         $this->assertStringNotContainsString('name="eyecatch[', $html);
