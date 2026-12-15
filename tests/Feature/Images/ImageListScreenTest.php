@@ -6,6 +6,7 @@ use App\Enums\ImageKind;
 use App\Enums\ImageStatus;
 use App\Models\Blog;
 use App\Models\Image;
+use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -131,5 +132,48 @@ class ImageListScreenTest extends TestCase
         foreach ([route('images.show', ['id' => $image->id]), route('images.eyecatches')] as $url) {
             $this->get($url)->assertOk()->assertSee('<a href="' . route('images.index') . '">画像</a>', false);
         }
+    }
+
+    public function test_wordpress_only_media_are_listed_with_images(): void
+    {
+        // WordPress のメディアにだけある画像も、一覧に出す（D-191-01）。BlogOS の画像とつながっているメディア・画像でないメディア・WordPress で削除したメディアは出さない
+        $only = Media::create(['blog_id' => $this->blog->id, 'wordpress_id' => 501, 'title_raw' => 'WordPressだけの画像', 'mime_type' => 'image/png', 'source_url' => 'https://blog.example.test/wp-content/uploads/only.png', 'sizes' => ['medium' => ['source_url' => 'https://blog.example.test/wp-content/uploads/only-300x200.png']], 'wordpress_date' => '2020-01-01 00:00:00']);
+        $linked = Media::create(['blog_id' => $this->blog->id, 'wordpress_id' => 502, 'title_raw' => 'つながっているメディア', 'mime_type' => 'image/png', 'source_url' => 'https://blog.example.test/wp-content/uploads/linked.png']);
+        Media::create(['blog_id' => $this->blog->id, 'wordpress_id' => 503, 'title_raw' => 'PDFのメディア', 'mime_type' => 'application/pdf', 'source_url' => 'https://blog.example.test/a.pdf']);
+        Media::create(['blog_id' => $this->blog->id, 'wordpress_id' => 504, 'title_raw' => '削除したメディア', 'mime_type' => 'image/png', 'source_url' => 'https://blog.example.test/gone.png', 'wordpress_deleted_at' => now()]);
+        Image::create(['blog_id' => $this->blog->id, 'kind' => ImageKind::Screenshot, 'status' => ImageStatus::Ready, 'title' => '登録済みの画面', 'media_id' => $linked->id]);
+
+        $edit = route('terms.edit', ['type' => 'media', 'id' => $only->id]);
+        $this->get(route('images.index'))->assertOk()
+            ->assertSee('<select name="origin">', false)
+            ->assertSee('<tr><th>出どころ</th><td>全て</td></tr>', false)
+            ->assertSee('<p class="list-count">全4件</p>', false)
+            // 新しい順：BlogOS の画像（今日作った）が先、2020年にアップロードしたメディアが後
+            ->assertSeeInOrder(['登録済みの画面', '確認済みの画面', '図解の案', 'WordPressだけの画像'])
+            ->assertSee('<a href="' . $edit . '">WordPressだけの画像</a>', false)
+            ->assertSee('src="https://blog.example.test/wp-content/uploads/only-300x200.png"', false)
+            ->assertSee('WordPress のメディア #501 / <span class="text-muted">WordPress にだけある</span>', false)
+            ->assertDontSee('つながっているメディア')->assertDontSee('PDFのメディア')->assertDontSee('削除したメディア');
+
+        // 出どころで絞り込む
+        $this->get(route('images.index', ['origin' => 'wordpress']))->assertOk()
+            ->assertSee('<option value="wordpress" selected>', false)
+            ->assertSee('<tr><th>出どころ</th><td>WordPress にだけある</td></tr>', false)
+            ->assertSee('<p class="list-count">全1件</p>', false)
+            ->assertSee('WordPressだけの画像')->assertDontSee('確認済みの画面');
+        $this->get(route('images.index', ['origin' => 'registered']))->assertOk()
+            ->assertSee('<p class="list-count">全1件</p>', false)
+            ->assertSee('登録済みの画面')->assertDontSee('WordPressだけの画像')->assertDontSee('図解の案');
+        $this->get(route('images.index', ['origin' => 'blogos']))->assertOk()
+            ->assertSee('<p class="list-count">全2件</p>', false)
+            ->assertSee('図解の案')->assertSee('確認済みの画面')->assertDontSee('登録済みの画面')->assertDontSee('WordPressだけの画像');
+
+        // 種類・状態で絞り込むと、メディアは出ない（種類・状態がないため）
+        $this->get(route('images.index', ['status' => 'ready']))->assertOk()
+            ->assertSee('<p class="list-count">全2件</p>', false)
+            ->assertDontSee('WordPressだけの画像');
+
+        // メディアの行から、メディアの詳細を開ける
+        $this->get($edit)->assertOk()->assertSee('WordPressだけの画像');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Enums\ImageKind;
+use App\Enums\ImageOrigin;
 use App\Enums\ImageStatus;
 use App\Models\Category;
 use App\Models\CategoryEyecatch;
@@ -19,16 +20,45 @@ use Illuminate\Support\Facades\DB;
 class ImageRepository
 {
     /**
-     * 画面「画像」の一覧（1ページ最大50件。新しい順。D-98-01・D-102-05）
+     * 画面「画像」の一覧（1ページ最大50件。新しい順。D-98-01・D-102-05）。
+     * BlogOS の画像（images）に、BlogOS の画像とつながっていない WordPress のメディアの画像（media）を合わせて出す（D-191-01）。
+     * 並びは、画像は作った日時、メディアは WordPress にアップロードした日時の新しい順。
+     * メディアには種類・状態がないため、種類か状態で絞り込んだときは出さない。
+     * 行は Image か Media。
+     *
+     * @return LengthAwarePaginator<int, Image|Media>
      */
-    public function listForBlog(int $blogId, ?ImageKind $kind = null, ?ImageStatus $status = null): LengthAwarePaginator
+    public function listForBlog(int $blogId, ?ImageKind $kind = null, ?ImageStatus $status = null, ?ImageOrigin $origin = null): LengthAwarePaginator
     {
-        return Image::with(['media:id,wordpress_id,source_url', 'variantOf:id,title'])
-            ->where('blog_id', $blogId)
-            ->when($kind, fn ($query) => $query->where('kind', $kind))
-            ->when($status, fn ($query) => $query->where('status', $status))
-            ->latest('id')
-            ->paginate(ListPage::PER_PAGE)->withQueryString();
+        $images = DB::table('images')->where('blog_id', $blogId)
+            ->when($kind, fn ($query) => $query->where('kind', $kind->value))
+            ->when($status, fn ($query) => $query->where('status', $status->value))
+            ->when($origin === ImageOrigin::Blogos, fn ($query) => $query->whereNull('media_id'))
+            ->when($origin === ImageOrigin::Registered, fn ($query) => $query->whereNotNull('media_id'))
+            ->when($origin === ImageOrigin::WordPress, fn ($query) => $query->whereRaw('1 = 0'))
+            ->selectRaw("'image' as item_type, id, created_at as listed_at");
+
+        if ($kind === null && $status === null && in_array($origin, [null, ImageOrigin::WordPress], true)) {
+            $images->unionAll($this->unlinkedMedia($blogId)->selectRaw("'media' as item_type, id, coalesce(wordpress_date, created_at) as listed_at"));
+        }
+
+        $page = $images->orderByDesc('listed_at')->orderByDesc('id')->paginate(ListPage::PER_PAGE)->withQueryString();
+
+        $rows = collect($page->items());
+        $loadedImages = Image::with(['media:id,wordpress_id,source_url', 'variantOf:id,title'])
+            ->whereIn('id', $rows->where('item_type', 'image')->pluck('id'))->get()->keyBy('id');
+        $loadedMedia = Media::whereIn('id', $rows->where('item_type', 'media')->pluck('id'))->get()->keyBy('id');
+
+        return $page->setCollection($rows->map(fn ($row) => $row->item_type === 'image' ? $loadedImages[$row->id] : $loadedMedia[$row->id])->values());
+    }
+
+    /**
+     * BlogOS の画像とつながっていない、このブログの WordPress のメディアの画像（WordPress で削除したものは除く）
+     */
+    protected function unlinkedMedia(int $blogId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('media')->where('blog_id', $blogId)->whereNull('wordpress_deleted_at')->where('mime_type', 'like', 'image/%')
+            ->whereNotIn('id', DB::table('images')->whereNotNull('media_id')->select('media_id'));
     }
 
     public function findForBlog(int $blogId, int $id): ?Image

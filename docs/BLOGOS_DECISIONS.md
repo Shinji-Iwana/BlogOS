@@ -3289,6 +3289,17 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Services/Images/LegacyImageService.php（remaining・deletion と、それだけが使う関数を外した）、app/Http/Controllers/Images/LegacyImageController.php（index を外した）、routes/web.php、resources/views/images/index.blade.php、resources/views/articles/show.blade.php。resources/views/images/legacy.blade.php は消した。
 * テスト：tests/Feature/Images/LegacyImageTest.php（test_deletion_list_excludes_files_still_used_anywhere を外し、test_legacy_list_screen_is_removed を足した）、tests/Feature/Images/ImageListScreenTest.php（test_other_screens_link_with_new_name から画面を外した）。
 
+### 項目191：画面「画像」に WordPress のメディアにだけある画像も出す（2026-12-16）
+
+**D-191-01 画面「画像」の一覧に、BlogOS の画像とつながっていない WordPress のメディアの画像も出し、条件に「出どころ」を足す**
+* 利用者の指示（2026-12-16）。画面「画像」は BlogOS の画像（images）だけを出していたため、BlogOS を通さずに WordPress で入れた画像（本番で 21件。メディア 248件のうち 227件は BlogOS の画像とつながっている。2026-12-16 に読むだけで確かめた）が出ていなかった。BlogOS から登録したもの・BlogOS で作って未登録のもの・元から WordPress にあるもの、全てを出す。
+* 出し方は、1つの一覧に並べる（利用者の判断。同期で BlogOS の画像の記録を作る案は採らない）。DB には書かず、同期のたびに自然に合う。
+* 出すメディア：このブログのメディアのうち、画像（mime_type が image/…）で、WordPress で削除していないもので、どの BlogOS の画像ともつながっていないもの。
+* 並びは新しい順（画像は作った日時、メディアは WordPress にアップロードした日時）。メディアの行は、縮小版（medium。なければ元の画像）・タイトル・「WordPress のメディア #ID / WordPress にだけある」を出し、押すとメディアの詳細（/terms/media/{id}/edit）を開く。
+* 条件パネルに「出どころ」（全て／BlogOS（WordPress に未登録）／BlogOS（WordPress に登録済み）／WordPress にだけある）を足し、検索条件にも出す。メディアには種類・状態がないため、種類か状態で絞り込んだときはメディアを出さない。
+* 実装：app/Enums/ImageOrigin.php（新規。DB の列ではなく絞り込みの値）、app/Repositories/ImageRepository.php（listForBlog）、app/Http/Controllers/Images/ImageController.php（index）、resources/views/images/index.blade.php。
+* テスト：tests/Feature/Images/ImageListScreenTest.php（test_wordpress_only_media_are_listed_with_images を足した）。
+
 
 
 | 事項 | 決める時期 |

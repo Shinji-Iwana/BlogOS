@@ -7,6 +7,8 @@
     画像を並べる一覧のため、15行のスクロール・表示項目の設定（歯車）・DB のアイコンはない。
     画像のアップロードは、一覧パネルの題名の行のアップロードのアイコンから開く、画像のポップアップ（新規のモード）にした（D-174-01・D-174-02。以前は画面の中の枠）
     図を AI で作る欄は、一覧パネルの題名の行の AI（OpenAI）のアイコン「企画」から開く、図の企画のポップアップ（共通の AI のポップアップ）にした（D-175-01・D-175-02。以前は画面の中の「AI で図を作る」の枠）
+    一覧には、BlogOS の画像に加えて、BlogOS の画像とつながっていない WordPress のメディアの画像（BlogOS を通さずに WordPress で入れたもの）も出し、
+    条件に「出どころ」を足した（D-191-01。以前は BlogOS の画像だけ）。メディアの行は、押すとメディアの詳細を開く。メディアには種類・状態がないため、種類か状態で絞り込むと出ない
 --}}
 
 @extends('layouts.app')
@@ -31,6 +33,7 @@
     <p class="text-muted">
         図解・イラストは、一覧パネルの「企画」のアイコンから AI で作ります。スクリーンショット・実行結果は、実際の画面を撮って、一覧パネルのアップロードのアイコンから登録してください。
         確認済みにした画像を、WordPress のメディアに登録して記事で使います。
+        一覧には、WordPress のメディアにだけある画像（BlogOS を通さずに WordPress で入れたもの）も出します。
     </p>
 
     {{-- 条件（共通の条件パネル partials/list/filter-panel と同じ見た目。D-174-03） --}}
@@ -60,6 +63,17 @@
                         </select>
                     </label>
                 </div>
+                <div class="list-filter-field">
+                    <label>
+                        <span class="list-filter-label">出どころ</span>
+                        <select name="origin">
+                            <option value="">全て</option>
+                            @foreach (\App\Enums\ImageOrigin::cases() as $option)
+                                <option value="{{ $option->value }}" @selected($origin === $option)>{{ $option->label() }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
             </div>
             <div class="list-filter-actions"><button type="submit" class="btn-secondary">検索</button></div>
         </form>
@@ -72,6 +86,7 @@
         <table class="data detail-table list-conditions">
             <tr><th>種類</th><td>{{ $kind?->label() ?? '全て' }}</td></tr>
             <tr><th>状態</th><td>{{ $status?->label() ?? '全て' }}</td></tr>
+            <tr><th>出どころ</th><td>{{ $origin?->label() ?? '全て' }}</td></tr>
         </table>
         <p class="list-count">全{{ number_format($images->total()) }}件</p>
         @if ($images->isEmpty())
@@ -79,6 +94,23 @@
         @else
             <div style="display:flex; flex-wrap:wrap; gap:12px;">
                 @foreach ($images as $image)
+                    @if ($image instanceof \App\Models\Media)
+                        {{-- WordPress のメディアにだけある画像（D-191-01）。押すとメディアの詳細を開く --}}
+                        <div class="bordered" style="width:220px; padding:6px;">
+                            <a href="{{ route('terms.edit', ['type' => 'media', 'id' => $image->id]) }}">
+                                @if (filled($image->sizes['medium']['source_url'] ?? $image->source_url))
+                                    <img src="{{ $image->sizes['medium']['source_url'] ?? $image->source_url }}" alt="{{ $image->alt_text }}" class="bg-subtle" style="width:100%; height:130px; object-fit:contain;" loading="lazy">
+                                @else
+                                    <div class="bg-subtle text-faint" style="height:130px; display:flex; align-items:center; justify-content:center;">画像なし</div>
+                                @endif
+                            </a>
+                            <div style="font-size:13px;">
+                                <a href="{{ route('terms.edit', ['type' => 'media', 'id' => $image->id]) }}">{{ $image->title_raw ?: '（タイトルなし）' }}</a><br>
+                                WordPress のメディア #{{ $image->wordpress_id }} / <span class="text-muted">WordPress にだけある</span>
+                            </div>
+                        </div>
+                        @continue
+                    @endif
                     <div class="bordered" style="width:220px; padding:6px;">
                         <a href="{{ route('images.show', ['id' => $image->id]) }}">
                             @if ($image->hasFile())

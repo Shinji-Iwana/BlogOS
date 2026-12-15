@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Images;
 use App\Enums\AiExecutionMethod;
 use App\Enums\AiMode;
 use App\Enums\ImageKind;
+use App\Enums\ImageOrigin;
 use App\Enums\ImageSource;
 use App\Enums\ImageStatus;
 use App\Http\Controllers\Concerns\ResolvesArticleTarget;
@@ -52,12 +53,14 @@ class ImageController extends Controller
         $blog = $this->selectedBlog();
         $kind = ImageKind::tryFrom((string) $request->query('kind'));
         $status = ImageStatus::tryFrom((string) $request->query('status'));
+        $origin = ImageOrigin::tryFrom((string) $request->query('origin'));
 
         return view('images.index', [
             'blog'    => $blog,
-            'images'  => $this->images->listForBlog($blog->id, $kind, $status),
+            'images'  => $this->images->listForBlog($blog->id, $kind, $status, $origin),
             'kind'    => $kind,
             'status'  => $status,
+            'origin'  => $origin,
             'api'     => $this->apiSummary(),
             'formats' => ImagePromptValues::FORMATS,
             'target'  => $request->query('target'),
