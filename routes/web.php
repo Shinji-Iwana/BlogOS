@@ -140,6 +140,8 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     Route::get('/links/check', [InternalLinkCheckController::class, 'index'])->name('links.check');
     Route::get('/articles/{type}', [ArticleController::class, 'index'])->whereIn('type', ['posts', 'pages'])->name('articles.index');
     Route::get('/articles/{type}/{id}', [ArticleController::class, 'show'])->whereIn('type', ['posts', 'pages'])->whereNumber('id')->name('articles.show');
+    // PageSpeed Insights詳細（記事の詳細の「ページの速さ」パネルの「詳細」ボタンで開く。D-195-01）
+    Route::get('/articles/{type}/{id}/pagespeed', [\App\Http\Controllers\Articles\ArticlePageSpeedController::class, 'show'])->whereIn('type', ['posts', 'pages'])->whereNumber('id')->name('articles.pagespeed');
 
     // 編集案と反映（ARCHITECTURE 13-5・17-5）
     Route::get('/drafts', [DraftController::class, 'index'])->name('drafts.index');

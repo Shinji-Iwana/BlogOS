@@ -243,7 +243,7 @@ class ListSettingsTest extends TestCase
                 'index-statuses'      => 'インデックスの登録状態',
                 // 投稿詳細・固定ページ詳細の「AI実行履歴」「PageSpeed Insights測定履歴」パネル、編集案の画面の「指摘と対応」パネル（D-194-02・D-194-03・D-194-05）
                 'article-ai-generations' => '記事詳細AI実行履歴',
-                'article-pagespeed-runs' => '記事詳細PageSpeed Insights測定履歴',
+                'article-pagespeed-runs' => 'PageSpeed Insights詳細測定履歴',
                 'draft-revision-findings' => '編集案詳細指摘と対応',
                 default             => '一覧',
             }, $definition->title(), $key);

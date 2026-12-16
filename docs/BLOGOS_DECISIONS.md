@@ -3368,6 +3368,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Support/ListSettings/Definitions/ArticleAiGenerationList.php・ArticlePageSpeedRunList.php・DraftRevisionFindingList.php（新規）、ListDefinitions.php、ArticleController・DraftController、articles/show・drafts/edit・pagespeed/scores・images/index・materials/index・activities/index と部品（articles/partials/audit-row・drafts/partials/findings-summary・findings-retry）、routes/web.php。
 * テスト：ArticleScreensTest（AI実行履歴のパネル）・PageSpeedTest・RevisionFindingsTest・LegacyImageTest・ActivityLogTest・ImageListScreenTest・MaterialListTest・ListSettingsTest・ButtonIconTest・ListPanelTest。
 
+### 項目195：記事ごとの PageSpeed Insights詳細の画面を作る（2026-12-17）
+
+利用者の指示：投稿詳細・固定ページ詳細の「ページの速さ（PageSpeed Insights）」「PageSpeed Insights測定履歴」「携帯：合格しなかった項目」「デスクトップ：合格しなかった項目」の4つのパネルを、そのまま新しい画面「PageSpeed Insights詳細」に移す。投稿詳細・固定ページ詳細には「ページの速さ（PageSpeed Insights）」パネルだけを残し、中身は円グラフ8つと、その下の右端の「詳細」ボタン（押すと新しい画面を開く）にする。
+
+**D-195-01 記事ごとの PageSpeed Insights詳細の画面を作り、投稿詳細・固定ページ詳細の「ページの速さ」パネルは円グラフと「詳細」ボタンだけにする**
+* 画面：PageSpeed Insights詳細（URL は /articles/{posts|pages}/{id}/pagespeed、ルート名 articles.pagespeed）。題名は「PageSpeed Insights：記事のタイトル」、上のリンクは開く元の投稿詳細・固定ページ詳細（BLOGOS_UI 2-2）。
+* 中身は、以前の投稿詳細・固定ページ詳細の4つのパネルのまま（ページの速さ：円グラフ・表・PageSpeed Insights情報へのリンク・今すぐ測定。PageSpeed Insights測定履歴：D-194-03。合格しなかった項目：D-194-04）。今すぐ測定の後は、この画面に戻る。
+* 投稿詳細・固定ページ詳細の「ページの速さ（PageSpeed Insights）」パネル：携帯・デスクトップ × 4つの区分の円グラフ8つと、その下の右端の「詳細」ボタンだけ。まだ測っていない記事は「まだ測っていません。」と「詳細」ボタン。
+* 一覧の定義 ArticlePageSpeedRunList（article-pagespeed-runs）の題名（表示項目のポップアップの題名）は、「記事詳細PageSpeed Insights測定履歴」から「PageSpeed Insights詳細測定履歴」に変えた。キーは変えない（表示項目の設定は引き継ぐ）。
+* PageSpeed Insights情報の画面の記事へのリンクは、今のまま記事の詳細に向ける。
+
+* 実装：app/Http/Controllers/Articles/ArticlePageSpeedController.php（新規）、ArticleController、routes/web.php、articles/pagespeed（新規）・articles/show、ArticlePageSpeedRunList。
+* テスト：PageSpeedTest（投稿詳細の円グラフと「詳細」ボタン・PageSpeed Insights詳細の4つのパネル・今すぐ測定の戻り先・固定ページ・ない記事）・ListSettingsTest。
+
 
 
 | 事項 | 決める時期 |

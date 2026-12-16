@@ -6,7 +6,7 @@ use App\Models\PageSpeedRun;
 use Illuminate\Database\Query\Builder;
 
 /**
- * 投稿詳細・固定ページ詳細の「PageSpeed Insights測定履歴」パネルの一覧（D-194-03。以前は「ページの速さ（PageSpeed Insights）」パネルの中の、たたんだ「測定の記録」の表）。
+ * PageSpeed Insights詳細（記事ごと）の「PageSpeed Insights測定履歴」パネルの一覧（D-194-03。D-195-01 で投稿詳細・固定ページ詳細から移した。以前は「ページの速さ（PageSpeed Insights）」パネルの中の、たたんだ「測定の記録」の表）。
  *
  * 行：開いている記事の測定の記録。並べ替えていないときは、測った日時の新しい順（見出しに ↓）。
  * 項目は、PageSpeed Insightsとの同期履歴一覧（PageSpeedRunList）と同じ列から選べる。この記事だけのため、最初の設定に「対象」の列は置かない。
@@ -20,11 +20,11 @@ final class ArticlePageSpeedRunList extends ArticleDetailList
     }
 
     /**
-     * 表示項目のポップアップの題名は「画面名＋パネル名＋表示項目」（記事詳細PageSpeed Insights測定履歴表示項目）
+     * 表示項目のポップアップの題名は「画面名＋パネル名＋表示項目」（PageSpeed Insights詳細測定履歴表示項目）
      */
     public function title(): string
     {
-        return '記事詳細PageSpeed Insights測定履歴';
+        return 'PageSpeed Insights詳細測定履歴';
     }
 
     /**

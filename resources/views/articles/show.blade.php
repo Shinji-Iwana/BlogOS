@@ -186,48 +186,20 @@
     ])
 
     </section>
-    {{-- ページの速さ（PageSpeed Insights。D-78）：携帯・デスクトップの最新の結果・今すぐ測定（測定の記録と合格しなかった項目は、下のパネル。D-194-03・D-194-04） --}}
+    {{-- ページの速さ（PageSpeed Insights。D-78）：携帯・デスクトップの最新の点数の円グラフ8つと、その下の右端の「詳細」ボタンだけを出す。
+         表・PageSpeed Insights測定履歴・合格しなかった項目・今すぐ測定は、「詳細」ボタンで開く PageSpeed Insights詳細（articles/pagespeed。D-195-01） --}}
     <section class="panel">
-    <h2>ページの速さ（PageSpeed Insights） @include('partials.tip', ['tip' => "PageSpeed Insights で測った、この記事の表示の速さなどです（定期実行で毎週。下の「今すぐ測定」でも測れます）。\nGoogle は携帯の表示で評価するため、携帯の結果を主に見てください。試しに開いた値は、測るたびに数点ぶれます。"])</h2>
+    <h2>ページの速さ（PageSpeed Insights） @include('partials.tip', ['tip' => "PageSpeed Insights で測った、この記事の表示の速さなどです（定期実行で毎週）。\nGoogle は携帯の表示で評価するため、携帯の結果を主に見てください。試しに開いた値は、測るたびに数点ぶれます。\n詳しい結果・測定の記録・合格しなかった項目・今すぐ測定は、「詳細」から開く画面にあります。"])</h2>
     @if ($pagespeed['mobile'] || $pagespeed['desktop'])
-        {{-- 表の上に、4つの区分 × 携帯・デスクトップの点数の円グラフ（D-78-09） --}}
+        {{-- 4つの区分 × 携帯・デスクトップの点数の円グラフ（D-78-09） --}}
         @include('pagespeed.gauges', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']]])
-        {{-- 合格しなかった項目は、下の端末ごとのパネルで出す（D-194-04） --}}
-        @include('pagespeed.scores', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']], 'withoutAudits' => true])
     @else
         <p>まだ測っていません。</p>
     @endif
-
-    <form method="POST" action="{{ route('pagespeed.measure') }}" class="filter-actions">
-        @csrf
-        @include('partials.selected-blog-field')
-        <input type="hidden" name="type" value="{{ $type }}">
-        <input type="hidden" name="id" value="{{ $article->id }}">
-        <a href="{{ route('pagespeed.index') }}">PageSpeed Insights情報</a>
-        <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])今すぐ測定</button>
-    </form>
+    <div class="filter-actions">
+        <a href="{{ route('articles.pagespeed', ['type' => $type, 'id' => $article->id]) }}" class="button-link">詳細</a>
+    </div>
     </section>
-
-    {{-- PageSpeed Insights測定履歴：この記事の測定の記録。共通の一覧パネル（一覧の定義は ArticlePageSpeedRunList。D-194-03。以前は「ページの速さ」パネルの中のたたんだ「測定の記録」の表） --}}
-    @include('partials.list.list-panel', [
-        'list'    => $pagespeedRunList,
-        'title'   => 'PageSpeed Insights測定履歴',
-        'dbUrl'   => route('database.blogos-db.index', ['table' => 'pagespeed_runs']),
-        'dbTitle' => 'PageSpeed Insightsの測定',
-    ])
-
-    {{-- 携帯・デスクトップの合格しなかった項目：端末ごとの最新の結果の共通の表（D-194-04。以前は「ページの速さ」パネルの中のたたんだ列挙） --}}
-    @foreach ($auditLists as $auditList)
-        <section class="panel">
-        <h2>{{ $auditList['label'] }}：合格しなかった項目</h2>
-        <p class="text-muted">@if ($auditList['run'])最新の測定（{{ \App\Support\DisplayTime::format($auditList['run']->started_at, 'Y-m-d H:i') }}）の結果です。点数は 0〜100（90 以上で合格）。@else まだ測っていません。@endif</p>
-        @include('partials.list.sortable-table', [
-            'list'    => $auditList['list'],
-            'columns' => [['heading' => '区分', 'key' => 'category'], ['heading' => '項目', 'key' => 'title'], ['heading' => '値', 'key' => 'value'], ['heading' => '点数', 'key' => 'score']],
-            'row'     => 'articles.partials.audit-row',
-        ])
-        </section>
-    @endforeach
     {{-- 紹介している教材：共通の一覧パネル（一覧の定義は ArticleMaterialList。D-30・D-193-01。以前は全○件・並べ替えのない表） --}}
     @include('partials.list.list-panel', [
         'list'    => $materialList,

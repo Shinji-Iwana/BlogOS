@@ -178,7 +178,22 @@ class PageSpeedTest extends TestCase
         $this->succeededRun($post, 'mobile', 45, [['id' => 'image-alt', 'categories' => ['accessibility', 'seo'], 'title' => '画像要素に [alt] 属性が指定されていません', 'score' => 0, 'display_value' => null]]);
         $this->succeededRun($post, 'desktop', 95);
 
-        $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()
+        // 投稿詳細の「ページの速さ」パネルは、円グラフ8つと「詳細」ボタンだけ（D-195-01）
+        $detailUrl = route('articles.pagespeed', ['type' => 'posts', 'id' => $post->id]);
+        $html = $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()
+            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'class="score-gauge-rows"', '>45</span>', '>95</span>', '<a href="' . $detailUrl . '" class="button-link">詳細</a>', '</section>'], false)
+            ->assertDontSee('action="' . route('pagespeed.measure') . '"', false)
+            ->assertDontSee('：合格しなかった項目</h2>', false)
+            ->assertDontSee('id="list-article-pagespeed-runs-panel"', false)
+            ->getContent();
+        preg_match('#<h2>ページの速さ（PageSpeed Insights）.*?</section>#s', $html, $panel);
+        $this->assertSame(8, substr_count($panel[0], 'class="score-gauge-item"'), 'グラフは8つ');
+        $this->assertStringNotContainsString('<table', $panel[0]);
+
+        // PageSpeed Insights詳細：以前の投稿詳細の4つのパネルをそのまま出す（D-195-01）
+        $this->get($detailUrl)->assertOk()
+            ->assertSee('<h1>PageSpeed Insights：記事1</h1>', false)
+            ->assertSee('<a href="' . route('articles.show', ['type' => 'posts', 'id' => $post->id]) . '">投稿詳細</a>', false)
             ->assertSee('<h2>ページの速さ（PageSpeed Insights）', false)
             // 表の上に、端末ごとに4つの区分の円グラフ（点数の区切りは表と同じ。D-78-09）
             ->assertSeeInOrder(['class="score-gauge-rows"', '携帯', 'score-gauge-bad', '>45</span>', '不良', 'パフォーマンス', 'score-gauge-good', '>90</span>', 'ユーザー補助',
@@ -195,8 +210,9 @@ class PageSpeedTest extends TestCase
             ->assertSee('今すぐ測定');
 
         // 今すぐ測定：携帯・デスクトップの2回を、手動の測定として Queue に登録する
-        $this->post(route('pagespeed.measure'), ['selected_blog_id' => $this->blog->id, 'type' => 'posts', 'id' => $post->id])
-            ->assertRedirect()->assertSessionHas('status');
+        // PageSpeed Insights詳細から押したら、PageSpeed Insights詳細に戻る（D-195-01）
+        $this->from($detailUrl)->post(route('pagespeed.measure'), ['selected_blog_id' => $this->blog->id, 'type' => 'posts', 'id' => $post->id])
+            ->assertRedirect($detailUrl)->assertSessionHas('status');
         $pushed = Queue::pushed(MeasurePageSpeedJob::class);
         $this->assertSame([[$post->link, 'mobile', 'manual'], [$post->link, 'desktop', 'manual']], $pushed->map(fn ($job) => [$job->url, $job->strategy, $job->trigger])->values()->all());
 
@@ -208,6 +224,28 @@ class PageSpeedTest extends TestCase
         config(['services.pagespeed.key' => null]);
         $this->post(route('pagespeed.measure'), ['selected_blog_id' => $this->blog->id])->assertSessionHasErrors('pagespeed');
         $this->assertCount(4, Queue::pushed(MeasurePageSpeedJob::class));
+    }
+
+    public function test_page_detail_opens_pagespeed_detail(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $page = \App\Models\Page::create([
+            'blog_id' => $this->blog->id, 'wordpress_id' => 5, 'title_raw' => '固定ページ5', 'status' => 'publish',
+            'link' => 'https://blog.example.test/page5/', 'normalized_path' => '/page5/', 'wordpress_modified_gmt' => '2026-09-01 00:00:00',
+        ]);
+        $detailUrl = route('articles.pagespeed', ['type' => 'pages', 'id' => $page->id]);
+
+        // まだ測っていなくても、「詳細」ボタンは出す（D-195-01）
+        $this->get(route('articles.show', ['type' => 'pages', 'id' => $page->id]))->assertOk()
+            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'まだ測っていません。', '<a href="' . $detailUrl . '" class="button-link">詳細</a>'], false);
+
+        $this->get($detailUrl)->assertOk()
+            ->assertSee('<h1>PageSpeed Insights：固定ページ5</h1>', false)
+            ->assertSee('<a href="' . route('articles.show', ['type' => 'pages', 'id' => $page->id]) . '">固定ページ詳細</a>', false)
+            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'まだ測っていません。', '今すぐ測定', 'id="list-article-pagespeed-runs-panel"', '<h2>携帯：合格しなかった項目</h2>', '<h2>デスクトップ：合格しなかった項目</h2>'], false);
+
+        // ない記事・ほかのブログの記事は開けない
+        $this->get(route('articles.pagespeed', ['type' => 'pages', 'id' => $page->id + 100]))->assertNotFound();
     }
 
     public function test_info_page_summarizes_latest_results(): void

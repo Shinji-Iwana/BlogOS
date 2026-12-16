@@ -20,7 +20,6 @@ use App\Support\ListSettings\Definitions\PostList;
 use App\Support\ListSettings\Definitions\ArticleAiGenerationList;
 use App\Support\ListSettings\Definitions\ArticleEvaluationList;
 use App\Support\ListSettings\Definitions\ArticleMaterialList;
-use App\Support\ListSettings\Definitions\ArticlePageSpeedRunList;
 use App\Support\ListSettings\Definitions\ArticlePushOperationList;
 use App\Support\ListSettings\Definitions\ArticleRelationList;
 use App\Support\ListSettings\ListTable;
@@ -131,21 +130,9 @@ class ArticleController extends Controller
             // 「紹介している教材」パネルは、共通の一覧パネル（D-193-01。以前は記事の教材の列挙）
             'materialList'     => new ListTable(app(ArticleMaterialList::class)->forArticle($article), $request),
             'materialReview'   => $this->materials->latestReviewFor($article),
-            // ページの速さ（PageSpeed Insights。D-78）：端末ごとの最新の結果と、測定の記録
-            'pagespeed'        => $pagespeed = app(PageSpeedReportService::class)->latestForArticle($article),
-            // 「PageSpeed Insights測定履歴」パネル：共通の一覧パネル（D-194-03。以前は「ページの速さ」パネルの中のたたんだ表）
-            'pagespeedRunList' => new ListTable(app(ArticlePageSpeedRunList::class)->forArticle($article), $request),
-            // 「携帯：合格しなかった項目」「デスクトップ：合格しなかった項目」パネル：端末ごとの最新の結果の共通の表（最初は区分の順。D-194-04。以前は「ページの速さ」パネルの中のたたんだ列挙）
-            'auditLists'       => collect(['mobile' => '携帯', 'desktop' => 'デスクトップ'])->map(fn ($label, $strategy) => [
-                'label' => $label,
-                'run'   => $pagespeed[$strategy],
-                'list'  => new SortableList((array) ($pagespeed[$strategy]?->failed_audits ?? []), $strategy . '_audits', [
-                    'category' => fn ($row) => array_search($row['categories'][0] ?? '', array_keys(PageSpeedReportService::AUDIT_CATEGORIES), true),
-                    'title'    => fn ($row) => $row['title'] ?? '',
-                    'value'    => fn ($row) => $row['display_value'] ?? null,
-                    'score'    => fn ($row) => isset($row['score']) ? (float) $row['score'] : null,
-                ], ['category', 'asc'], $request),
-            ])->all(),
+            // ページの速さ（PageSpeed Insights。D-78）：端末ごとの最新の結果の円グラフだけを出す。
+            // 表・測定履歴・合格しなかった項目・今すぐ測定は、「詳細」ボタンで開く PageSpeed Insights詳細（ArticlePageSpeedController。D-195-01）
+            'pagespeed'        => app(PageSpeedReportService::class)->latestForArticle($article),
             'relatedQuery'  => $relatedKeyword,
             'relatedType'   => $relatedType,
             'candidates'    => $candidates,
