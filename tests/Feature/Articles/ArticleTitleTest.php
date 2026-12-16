@@ -67,6 +67,9 @@ class ArticleTitleTest extends TestCase
         $this->get(route('articles.titles'))->assertOk()
             ->assertSee('ルールに合わない点がある記事は 2件')
             ->assertSee('タイトルの先頭に【…】があります')
-            ->assertSee('JavaScript とは');
+            ->assertSee('JavaScript とは')
+            // 一覧は共通の表（全○件・見出しでの並べ替え・最初は取りこぼしの多い順（↓）。D-193-04）
+            ->assertSee('取りこぼし<span class="list-sort-icon" aria-label="降順">↓</span>', false)
+            ->assertSee('<p class="list-count">全', false);
     }
 }

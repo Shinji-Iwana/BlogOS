@@ -1,5 +1,5 @@
 {{--
-    記事のインデックスの登録状態（D-37）
+    記事のインデックスの登録状態（D-37）。記事の一覧は、共通の一覧パネル（partials/list/list-panel。一覧の定義は App\Support\ListSettings\Definitions\IndexStatusList。D-193-03）
 --}}
 
 @extends('layouts.app')
@@ -45,37 +45,14 @@
     </ul>
     </section>
 
-    <section class="panel">
-    <h2>{{ $category ? $category->label() . 'の記事' : '登録済み以外の記事' }}（{{ $statuses->total() }}件）</h2>
-    @if ($category)<p><a href="{{ route('google.index-status') }}">登録済み以外の記事をすべて表示する</a></p>@endif
-
-    @if ($statuses->isEmpty())
-        <p>ありません。</p>
-    @else
-        @include('partials.history-count', ['paginator' => $statuses, 'order' => '分類・タイトルの順'])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead><tr><th>記事</th><th>分類</th><th>最後に Google が読んだ日時</th><th>調べた日時</th><th>前の分類</th><th></th></tr></thead>
-                <tbody>
-                    @foreach ($statuses as $status)
-                        @php $article = $status->post ?? $status->page; @endphp
-                        <tr>
-                            <td style="max-width:420px;"><a href="{{ route('articles.show', ['type' => $status->post_id ? 'posts' : 'pages', 'id' => $article->id]) }}">{{ $article->title_raw }}</a></td>
-                            <td>
-                                {{ $status->category?->label() ?? '調べられなかった' }}
-                                @if ($status->error)<br><span class="text-error">{{ $status->error }}</span>@endif
-                            </td>
-                            <td>{{ $status->last_crawl_at ? \App\Support\DisplayTime::format($status->last_crawl_at) : '-' }}</td>
-                            <td>{{ $status->inspected_at ? \App\Support\DisplayTime::format($status->inspected_at) : '-' }}</td>
-                            <td>{{ $status->previous_category?->label() }}{{ $status->category_changed_at ? '（' . \App\Support\DisplayTime::format($status->category_changed_at, 'Y-m-d') . ' に変化）' : '' }}</td>
-                            <td><a href="{{ route('ai.generations.create', ['mode' => 'revision', 'target' => ($status->post_id ? 'posts:' : 'pages:') . $article->id]) }}">AIで改修案を作る</a></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $statuses->links() }}
-    @endif
-    </section>
+    {{-- 記事の一覧：共通の一覧パネル（一覧の定義は IndexStatusList。全○件・見出しでの並べ替え・最初は分類の順（↑）・ページ送り。D-193-03。以前は決まった列の表） --}}
+    @include('partials.list.list-panel', [
+        'list'       => $statuses,
+        'title'      => $category ? $category->label() . 'の記事' : '登録済み以外の記事',
+        'dbUrl'      => route('database.blogos-db.index', ['table' => 'google_index_statuses']),
+        'dbTitle'    => 'インデックスの登録状態',
+        'before'     => 'google.partials.index-status-all-link',
+        'rowActions' => ['heading' => '操作', 'view' => 'google.partials.index-status-action', 'with' => ['definition' => $statuses->definition]],
+    ])
 
 @endsection

@@ -3300,6 +3300,74 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Enums/ImageOrigin.php（新規。DB の列ではなく絞り込みの値）、app/Repositories/ImageRepository.php（listForBlog）、app/Http/Controllers/Images/ImageController.php（index）、resources/views/images/index.blade.php。
 * テスト：tests/Feature/Images/ImageListScreenTest.php（test_wordpress_only_media_are_listed_with_images を足した）。
 
+### 項目192：一覧の表の高さを、折り返しのない1行×15行に固定する（2026-12-16）
+
+**D-192-01 一覧の表の高さは、どの表も「見出し1行＋折り返しのない1行×15行」に固定し、超える分は表の中でスクロールする**
+* 利用者の指示（2026-12-16）。D-153-12 の「15行を超える分は表の中でスクロール」は、表の1〜15行目の実際の高さを表の高さにしていたため、行に折り返しがある表ほど高くなり、表ごとに高さが違っていた（スマホの幅では、行ごとのカードの形になるため、手元で 610〜6258px）。全ての表で高さをそろえる。
+* 1行の高さは、表と同じ class の見えない表（見出し1行・折り返しのない1行）をその場に置いて測る（テーマ・画面の幅による違いも入る）。行が少ない表は、行の分の高さのまま（固定するのは上限の高さ。開発支援AIの判断）。
+* 対象：共通の一覧パネル（partials/list/list-panel）、画面で集めた行の表（partials/list/sortable-table）、同じ形の表（アクティビティログ・AI稼働状況の詳細・教材一覧。data-list-scroll）。
+* 実装：public/js/list-settings.js（fitTables）、public/css/blogos.css・resources/views/partials/list/list-panel.blade.php・sortable-table.blade.php（説明だけ）。
+* テスト：JavaScript の動きのため、PHPUnit のテストはない。確認画面の履歴 r127 で、表の高さを測って確かめた。
+
+### 項目193：記事の詳細のパネルと5つの画面の表を、表の共通ルールにそろえる（2026-12-16）
+
+利用者の指示：表の共通ルール（全○件・見出しでの並べ替え・最初の並びの ↑↓・ページ送り・15行分の高さ）に従い、投稿詳細・固定ページ詳細の「品質評価」「Googleの指標」の検索クエリ・「紹介している教材」「記事同士の関係」の表と、タイトル・メタディスクリプションの改善の候補・内部リンクの確認・記事の教材の見直し・記事の実績と次にやること・インデックスの登録状態の表を直す。
+1つの DB のテーブルの行の表は共通の一覧パネル（D-160-03）、画面で集めた行の表は共通の表（D-177-01）にする（開発支援AIの判断）。
+
+**D-193-01 投稿詳細・固定ページ詳細の「品質評価」「紹介している教材」「記事同士の関係」パネルは、共通の一覧パネルにする**
+* 一覧の定義：ArticleEvaluationList（article-evaluations。最初は ID の降順）・ArticleMaterialList（article-materials。ID の昇順＝本文の順）・ArticleRelationList（article-relations。関係の昇順、同じ関係は並び順）。土台は ArticleDetailList（この記事の行・「検索条件」に「投稿（固定ページ）：#ID」・DB のアイコンはこの記事の行の ID の集まり・URL の引数の頭を一覧ごとに分ける）。
+* パネルの中の一覧以外の部分（人が確定した最新の評価と AI・人の評価のリンク・AI実行記録、最新の見直しと AIで教材を見直すフォーム、関係を追加する記事を探すフォーム）は、一覧の上・下にそのまま置く。記事同士の関係の削除のボタンは、行ごとの操作の列（右端）。
+* 紹介している教材の見出しの「?」（記録の元・見直しの説明）は、共通の一覧パネルの見出しに「?」を置けないため、なくなった。
+
+**D-193-02 「Googleの指標」の検索クエリの表は、共通の表にする（最初はクリックの降順）**
+
+**D-193-03 インデックスの登録状態の記事の一覧は、共通の一覧パネルにする**
+* 一覧の定義：IndexStatusList（index-statuses）。行は公開中の記事の登録状態のうち、登録済み以外（分類ごとの件数のリンクで分類を選んだときは、その分類。「検索条件」に分類）。最初は分類の昇順（同じ分類は記事のタイトルの順）。「AIで改修案を作る」は行ごとの操作の列。
+
+**D-193-04 タイトル・メタディスクリプションの改善の候補の「一覧」は、共通の表にする（最初は取りこぼしの降順）**
+
+**D-193-05 内部リンクの確認のリンク切れ・古い URL・カテゴリの一覧へのリンクの表は、種類ごとの共通の表にする（最初はリンク元の記事の昇順）**
+* 孤立記事・ロードマップに載っていない記事・ほかの記事へのリンクがない記事は、表ではない（箇条書き）ため変えない。
+
+**D-193-06 記事の教材の見直しの「見直しが必要な記事」の表は、共通の表にする（最初は記事の昇順。「AIで見直す」「このままでよい」は右端の列）**
+
+**D-193-07 記事の実績と次にやることの「一覧」は、共通の表にする（最初は次にやることの昇順＝次にやることがある記事が先）**
+* 以前の「並び順」のリンク（?sort=affiliate。アフィリエイトのクリックの多い順。D-91-07）は、「アフィリエイトのクリック」の見出しでの並べ替えに置き換えた。期間・次にやることの絞り込みのリンクは、表の並べ替えを引き継ぐ。
+* 並べ替えの見出しは折り返さないため、長い見出しのままでは表が幅に収まらず、パソコンの幅でも行ごとのカードの形になった。見出しを「クリック率」（以前は「クリック率（目安）」）・「平均順位」（「平均掲載順位」）・「アフィリエイト」（「アフィリエイトのクリック」）・「品質評価」（「品質評価（検索結果で選ばれるか・検索意図）」）に短くし、説明は表の上の文に移した。
+
+* 実装：app/Support/ListSettings/Definitions/ArticleDetailList.php・ArticleEvaluationList.php・ArticleMaterialList.php・ArticleRelationList.php・IndexStatusList.php（新規）、ListDefinitions.php、ArticleController・ArticleTitleController・InternalLinkCheckController・MaterialReviewController・PerformanceController・GoogleIndexController、articles/show・titles・link-check、materials/reviews/index、analytics/performance、google/index-status の各画面と、行・パネルの部品（articles/partials・materials/reviews/partials・analytics/partials・google/partials）。
+* テスト：ArticleScreensTest（記事同士の関係のパネル）・MaterialTest（紹介している教材・教材の見直し）・GoogleIntegrationTest（記事の実績の並べ替え）・GoogleIndexTest・ArticleTitleTest・InternalLinkCheckTest・ListSettingsTest・ListPanelTest。
+
+### 項目194：記事の詳細と編集案の画面のパネルの見直し、条件パネルの「指定なし」の統一（2026-12-17）
+
+利用者の指示：投稿詳細・固定ページ詳細の「古い画像の移し替え」パネルとその処理をなくす。「品質評価」パネルの中の AI実行記録のリンク、「ページの速さ（PageSpeed Insights）」パネルの中のたたんだ「測定の記録」と「携帯／デスクトップ：合格しなかった項目」を、それぞれのパネルにして表の共通ルールにそろえる。編集案の画面の「指摘と対応」の表も、表の共通ルールにそろえる。条件パネルの欄は「（指定なし）」にそろえ、指定なしの項目は一覧パネルの検索条件に出さない。
+
+**D-194-01 投稿詳細・固定ページ詳細の「古い画像の移し替え」パネルと、その処理（取り込み・確認・WordPress への登録・置き換え。D-90）をなくす**
+* 移し替えが済んだため（本番に /wp-content/img/ のフォルダがなく、本文に /wp-content/img/ を含む記事が0件。D-190-01 で確かめた）。画面「古い画像の移し替え」は D-190-01 でなくした。
+* 取り込んだ画像（images の source が legacy、legacy_path）と、編集案の auto_reason の legacy_images は、データとして残す（意味は DB確認の説明のまま）。
+* なくしたもの：LegacyImageService・LegacyImageController・画面 images/legacy-replace・5つのルート（articles.legacy-images.*）。
+
+**D-194-02 投稿詳細・固定ページ詳細に「AI実行履歴」パネルを足し、この記事を対象にした AI の実行を共通の一覧パネルで出す**
+* 一覧の定義：ArticleAiGenerationList（article-ai-generations。「品質評価」パネルの下。最初は ID の降順）。項目は AI実行履歴一覧と同じ。以前の「品質評価」パネルの中の「AI実行記録：」のリンクの列挙（新しい30件）はなくした。
+
+**D-194-03 投稿詳細・固定ページ詳細に「PageSpeed Insights測定履歴」パネルを足し、この記事の測定の記録を共通の一覧パネルで出す**
+* 一覧の定義：ArticlePageSpeedRunList（article-pagespeed-runs。「ページの速さ」パネルの下。最初は日時の降順）。項目は PageSpeed Insightsとの同期履歴一覧と同じ。以前の「ページの速さ」パネルの中のたたんだ「測定の記録」の表はなくした。
+
+**D-194-04 投稿詳細・固定ページ詳細に「携帯：合格しなかった項目」「デスクトップ：合格しなかった項目」パネルを足し、端末ごとの最新の測定の合格しなかった項目を共通の表で出す**
+* 1つの DB のテーブルの行ではない（最新の測定の結果の中の項目）ため、共通の表（SortableList）にする（D-177-01）。列は区分・項目・値・点数（0〜100）。最初は区分の順（パフォーマンス・ユーザー補助・おすすめの方法・SEO）。
+* 測っていない端末も、パネルを出す（「まだ測っていません。」と0件の表）。PageSpeed Insights情報の画面のトップページの結果は、今のまま（たたんだ列挙）。
+
+**D-194-05 編集案の画面の「指摘と対応」の表を、共通の一覧パネルにする**
+* 一覧の定義：DraftRevisionFindingList（draft-revision-findings）。行は、この編集案の最新の記事改修に渡した指摘。最初は番号の昇順。未解消の行は赤、一部解消の行は黄（以前と同じ）。
+* 説明・観点ごとの適合度・解消の件数は一覧の上に、もう一度改修する案内は一覧の下に置く（同じパネルの中）。
+
+**D-194-06 条件パネルの欄の指定なしは「（指定なし）」にそろえ、一覧パネルの「検索条件」には指定した項目だけを出す**
+* 共通の条件パネル（partials/list/filter-panel）はもともと「（指定なし）」で、指定なしの項目を検索条件に出していなかった。画面で書いた条件パネル（画像・教材一覧・アクティビティログ）の「全て」を「（指定なし）」にし、検索条件に「全て」と出すのをやめた（どれも指定なしなら「検索条件」の表も出さない。アクティビティログの期間は、いつも指定があるため出す）。
+* AI の教材の企画のポップアップの「全て」は、条件パネルではないため変えない。
+
+* 実装：app/Support/ListSettings/Definitions/ArticleAiGenerationList.php・ArticlePageSpeedRunList.php・DraftRevisionFindingList.php（新規）、ListDefinitions.php、ArticleController・DraftController、articles/show・drafts/edit・pagespeed/scores・images/index・materials/index・activities/index と部品（articles/partials/audit-row・drafts/partials/findings-summary・findings-retry）、routes/web.php。
+* テスト：ArticleScreensTest（AI実行履歴のパネル）・PageSpeedTest・RevisionFindingsTest・LegacyImageTest・ActivityLogTest・ImageListScreenTest・MaterialListTest・ListSettingsTest・ButtonIconTest・ListPanelTest。
+
 
 
 | 事項 | 決める時期 |

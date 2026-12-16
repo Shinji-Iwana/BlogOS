@@ -45,7 +45,7 @@
                     <label>
                         <span class="list-filter-label">種類</span>
                         <select name="kind">
-                            <option value="">全て</option>
+                            <option value="">（指定なし）</option>
                             @foreach (\App\Enums\ImageKind::cases() as $option)
                                 <option value="{{ $option->value }}" @selected($kind === $option)>{{ $option->label() }}</option>
                             @endforeach
@@ -56,7 +56,7 @@
                     <label>
                         <span class="list-filter-label">状態</span>
                         <select name="status">
-                            <option value="">全て</option>
+                            <option value="">（指定なし）</option>
                             @foreach (\App\Enums\ImageStatus::cases() as $option)
                                 <option value="{{ $option->value }}" @selected($status === $option)>{{ $option->label() }}</option>
                             @endforeach
@@ -67,7 +67,7 @@
                     <label>
                         <span class="list-filter-label">出どころ</span>
                         <select name="origin">
-                            <option value="">全て</option>
+                            <option value="">（指定なし）</option>
                             @foreach (\App\Enums\ImageOrigin::cases() as $option)
                                 <option value="{{ $option->value }}" @selected($origin === $option)>{{ $option->label() }}</option>
                             @endforeach
@@ -82,12 +82,16 @@
     {{-- 一覧（共通の一覧パネルと同じ並び。並びは新しい順。題名の行の「企画」のアイコンで図の企画、アップロードのアイコンで画像のポップアップを開く。D-174-02・D-174-03・D-175-02） --}}
     <section class="panel list-panel" id="images-panel">
         @include('partials.panel-title', ['title' => '一覧', 'aiModal' => 'image-design-modal', 'aiTitle' => '企画', 'uploadModal' => 'image-upload-modal'])
-        <p class="list-conditions-title">検索条件</p>
-        <table class="data detail-table list-conditions">
-            <tr><th>種類</th><td>{{ $kind?->label() ?? '全て' }}</td></tr>
-            <tr><th>状態</th><td>{{ $status?->label() ?? '全て' }}</td></tr>
-            <tr><th>出どころ</th><td>{{ $origin?->label() ?? '全て' }}</td></tr>
-        </table>
+        {{-- 検索条件：指定した項目だけを出す（指定なしの項目は出さない。どれも指定なしなら出さない。D-194-06） --}}
+        @php $imageConditions = array_filter(['種類' => $kind?->label(), '状態' => $status?->label(), '出どころ' => $origin?->label()]); @endphp
+        @if ($imageConditions !== [])
+            <p class="list-conditions-title">検索条件</p>
+            <table class="data detail-table list-conditions">
+                @foreach ($imageConditions as $conditionName => $conditionValue)
+                    <tr><th>{{ $conditionName }}</th><td>{{ $conditionValue }}</td></tr>
+                @endforeach
+            </table>
+        @endif
         <p class="list-count">全{{ number_format($images->total()) }}件</p>
         @if ($images->isEmpty())
             <p>ありません。</p>

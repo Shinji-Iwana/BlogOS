@@ -1972,7 +1972,7 @@ td.cell-empty::after {
     margin-left: 4px;
 }
 
-/* 一覧の表：15行を超える分は、表の中でスクロール（見出しは上に残す。高さは list-settings.js が決める） */
+/* 一覧の表：見出し1行＋折り返しのない1行×15行の高さに固定し、超える分は表の中でスクロール（見出しは上に残す。高さは list-settings.js が決める。D-192-01） */
 .list-table-scroll {
     overflow: auto;
 }

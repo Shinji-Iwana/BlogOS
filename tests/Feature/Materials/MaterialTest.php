@@ -137,10 +137,10 @@ class MaterialTest extends TestCase
         // 登録済みのリンクは、検出の画面で登録済みと表示する
         $this->get(route('materials.detected'))->assertOk()->assertSee('登録済み');
         $this->get(route('materials.index'))->assertOk()->assertSee('いちばんやさしいJavaScriptの教本 第2版');
-        $this->get(route('articles.show', ['type' => 'posts', 'id' => $this->post->id]))->assertOk()->assertSee('紹介している教材（3件）')
-            // 種類・教材・記録の元・見直しを列に分けた表（D-82-04）
-            ->assertSeeInOrder(['<h2>紹介している', '<th>種類</th>', '<th>教材</th>', '<th>記録の元', '<th>見直し',
-                '書籍</td>', '>いちばんやさしいJavaScriptの教本 第2版</a>', '本文から検出</td>'], false);
+        $this->get(route('articles.show', ['type' => 'posts', 'id' => $this->post->id]))->assertOk()
+            // 種類・教材・記録の元・見直しを列に分けた表（D-82-04）。共通の一覧パネル（全○件・見出しでの並べ替え。D-193-01）
+            ->assertSeeInOrder(['紹介している教材</span>', '全3件', '>種類</a></th>', '>教材</a></th>', '>記録の元</a></th>', '<th>見直し</th>',
+                'data-label="種類">書籍</td>', '>いちばんやさしいJavaScriptの教本 第2版</a>', '本文から検出</td>'], false);
 
         // 同期で本文が変わり、リンクがなくなったら、記録も消す
         $this->post->update(['content_raw' => $this->bookBox()]);
@@ -174,7 +174,9 @@ class MaterialTest extends TestCase
         $this->travel(1)->minutes();
         $update(['summary' => '未経験からWeb制作を学ぶ。転職の支援あり', 'scenes' => ['struggling', 'career']]);
         $this->assertSame('教材の情報を更新した', $this->reason($record));
-        $this->get(route('materials.reviews.index'))->assertOk()->assertSee('教材の情報を更新した');
+        // 見直しが必要な記事は共通の表（全○件・見出しでの並べ替え・最初は記事のタイトルの順（↑）。行ごとの操作は右端。D-193-06）
+        $this->get(route('materials.reviews.index'))->assertOk()->assertSee('教材の情報を更新した')
+            ->assertSeeInOrder(['<p class="list-count">全1件</p>', '記事<span class="list-sort-icon" aria-label="昇順">↑</span>', 'value="posts:' . $this->post->id . '"', 'このままでよい'], false);
 
         // 人が見直した（このままでよい）
         $this->post(route('materials.reviews.mark'), $this->selected(['target' => "posts:{$this->post->id}"]))->assertRedirect();

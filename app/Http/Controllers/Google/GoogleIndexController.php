@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Google;
 
-use App\Support\ListPage;
+use App\Support\ListSettings\Definitions\IndexStatusList;
+use App\Support\ListSettings\ListTable;
 use App\Enums\GoogleIndexCategory;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
@@ -32,10 +33,8 @@ class GoogleIndexController extends Controller
             'configured' => $service->isConfigured($blog),
             'category'   => $category,
             'counts'     => $statuses->countBy(fn ($status) => $status->category?->value ?? 'error'),
-            'statuses'   => ListPage::of($statuses
-                ->filter(fn ($status) => $category !== null ? $status->category === $category : $status->category !== GoogleIndexCategory::Indexed)
-                ->sortBy(fn ($status) => [$status->category?->value ?? 'zzz', ($status->post ?? $status->page)?->title_raw])
-                ->values()),
+            // 記事の一覧：共通の一覧パネル（分類は URL の category。D-193-03）
+            'statuses'   => new ListTable(app(IndexStatusList::class), $request),
             'due'        => $service->isConfigured($blog) ? $service->due($blog)->count() : 0,
         ]);
     }

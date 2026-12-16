@@ -84,7 +84,11 @@ class RevisionFindingsTest extends TestCase
             ->assertSee('見出し「書き方」に実行結果を加えた')->assertSee('できることは入ったが、違いが弱い')
             ->assertSee(number_format($before->score, 1) . '点')
             // 観点を行に、改修前・改修後の適合度をバーと割合で出し、列の見出しに点数（評価の画面へのリンク）を出す（D-47-06）
-            ->assertSeeInOrder(['<th>観点</th>', '適合度：改修前（<a href="' . route('evaluations.show', ['id' => $before->id]) . '">', '適合度：改修後（', '<td title="', 'class="bar-track"'], false);
+            ->assertSeeInOrder(['<th>観点</th>', '適合度：改修前（<a href="' . route('evaluations.show', ['id' => $before->id]) . '">', '適合度：改修後（', '<td title="', 'class="bar-track"'], false)
+            // 指摘の表は共通の一覧パネル（全○件・見出しの「番号」に ↑・一部解消の行は黄。D-194-05）
+            ->assertSee('id="list-draft-revision-findings-panel"', false)
+            ->assertSeeInOrder(['<span class="panel-title-text">指摘と対応</span>', '解消 1件', '<p class="list-count">全2件</p>', '番号<span class="list-sort-icon" aria-label="昇順">↑</span>', 'row-attention', '一部解消<br><span class="text-muted">できることは入ったが、違いが弱い</span>', '直した<br><span class="text-muted">見出し「書き方」に実行結果を加えた</span>'], false)
+            ->assertSee('<tr><th>編集案</th><td>#' . $draft->id . '</td></tr>', false);
 
         // 一部解消の指摘は、次の改修では、編集案の評価の指摘として引き継がれる
         $this->post(route('ai.generations.store'), ['selected_blog_id' => $blog->id, 'mode' => 'revision', 'target' => "drafts:{$draft->id}", 'execution_method' => 'manual'])->assertRedirect();

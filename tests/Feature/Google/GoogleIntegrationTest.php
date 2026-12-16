@@ -556,10 +556,14 @@ class GoogleIntegrationTest extends TestCase
             // 押された外部リンク（アフィリエイトが先。D-91-07）
             ->assertSeeInOrder(['アフィリエイトのクリック', '押された外部リンク', '10回：', 'moshimo:170', 'https://af.moshimo.com/af/c/click?a_id=1234567&amp;p_id=170', '10回：', 'https://developer.mozilla.org/ja/'], false);
 
-        // 記事の実績：アフィリエイトのクリックの列と、多い順の並び替え（D-91-07）
-        $this->actingAs($this->user)->get(route('analytics.performance', ['sort' => 'affiliate']))->assertOk()
+        // 記事の実績：アフィリエイトのクリックの列と、多い順の並び替え（D-91-07。見出しでの並べ替え。最初は次にやることがある順。D-193-07）
+        $this->actingAs($this->user)->get(route('analytics.performance'))->assertOk()
+            ->assertSee('次にやること<span class="list-sort-icon" aria-label="昇順">↑</span>', false);
+        $this->actingAs($this->user)->get(route('analytics.performance', ['articles_sort' => 'affiliate', 'articles_dir' => 'desc']))->assertOk()
             ->assertSee('期間の合計 10回')
-            ->assertSee('<strong>アフィリエイトのクリックの多い順</strong>', false);
+            ->assertSee('アフィリエイト<span class="list-sort-icon" aria-label="降順">↓</span>', false)
+            // 期間の切り替えのリンクも、並べ替えを引き継ぐ
+            ->assertSee('days=90&amp;articles_sort=affiliate&amp;articles_dir=desc', false);
     }
 
     public function test_fetch_from_run_now_is_recorded_as_manual(): void

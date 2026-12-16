@@ -6,7 +6,7 @@
     始めと終わりがある作業は、開始と終了を別の行にする。
     ほかの一覧の画面と同じ「条件」パネル＋「一覧」パネルの形（D-166-03。以前は「取得条件」「表示条件」「作業の記録」の3つのパネル。D-77-09）。
     ・条件：期間（日本時間の日付。初めは直近7日間）と種類。「検索」で送る。種類の候補は、同じ期間に記録がある種類だけ（選んで0件にならないように。
-      期間を変えて、選んでいた種類の記録がなくなったときは「全て」に戻す。D-77-08）
+      期間を変えて、選んでいた種類の記録がなくなったときは「（指定なし）」に戻す。D-77-08・D-194-06）
     ・一覧：検索条件（期間・種類）→ 全○件 → 表 → 「全○件を表示」とページ送り（共通の一覧パネル partials/list/list-panel と同じ見た目）。
       いくつものテーブルの記録をまとめて出すため、表示項目の設定（歯車）と DB のアイコンは置かない
 --}}
@@ -32,9 +32,9 @@
                 </div>
                 <div class="list-filter-field">
                     <label>
-                        <span class="list-filter-label">種類 @include('partials.tip', ['tip' => '候補は、期間の中に記録がある種類だけです。期間を変えて、選んでいた種類の記録がなくなったときは「全て」に戻します。'])</span>
+                        <span class="list-filter-label">種類 @include('partials.tip', ['tip' => '候補は、期間の中に記録がある種類だけです。期間を変えて、選んでいた種類の記録がなくなったときは「（指定なし）」に戻します。'])</span>
                         <select name="kind">
-                            <option value="">全て</option>
+                            <option value="">（指定なし）</option>
                             @foreach ($kinds as $kind => $kindLabel)
                                 <option value="{{ $kind }}" @selected($filters['kind'] === $kind)>{{ $kindLabel }}</option>
                             @endforeach
@@ -52,7 +52,10 @@
         <p class="list-conditions-title">検索条件</p>
         <table class="data detail-table list-conditions">
             <tr><th>期間</th><td>{{ $filters['from'] }} 〜 {{ $filters['to'] }}（日本時間）</td></tr>
-            <tr><th>種類</th><td>{{ \App\Services\Activity\ActivityLogService::KINDS[$filters['kind']] ?? '全て' }}</td></tr>
+            {{-- 種類は、指定したときだけ出す（D-194-06） --}}
+            @if (isset(\App\Services\Activity\ActivityLogService::KINDS[$filters['kind']]))
+                <tr><th>種類</th><td>{{ \App\Services\Activity\ActivityLogService::KINDS[$filters['kind']] }}</td></tr>
+            @endif
         </table>
         <p class="list-count">全{{ number_format($activities->total()) }}件</p>
         <div class="list-table-scroll" data-list-scroll>

@@ -63,89 +63,19 @@
     {{-- 指摘 → 改修での対応 → 改修後の確認（D-47） --}}
     @if ($revisionFindings->isNotEmpty())
         @php
-            $allItems = $qualityStandard->allItems();
-            $before = $revisionFindings->first()->sourceEvaluation;
-            $after = $revisionFindings->pluck('checkEvaluation')->filter()->sortByDesc('id')->first();
+            $findingBefore = $revisionFindings->first()->sourceEvaluation;
+            $findingAfter = $revisionFindings->pluck('checkEvaluation')->filter()->sortByDesc('id')->first();
             $checked = $revisionFindings->whereNotNull('check_status');
         @endphp
-        <section class="panel">
-        <h2>指摘と対応</h2>
-        <p class="text-muted">
-            記事改修に渡した指摘（番号付き）と、改修での対応、改修後の品質診断での確認です。
-            @if ($checked->isEmpty() && $editable)
-                改修の結果は、<a href="{{ route('ai.generations.create', ['mode' => 'quality_diagnosis', 'target' => 'drafts:' . $draft->id]) }}">AIで品質診断する</a>と確かめられます（指摘ごとに、解消したかを判定します）。
-            @endif
-        </p>
-        {{-- 観点ごとの適合度：品質評価の詳細の「観点ごとの適合度」と同じく、観点を行に、改修前・改修後の適合度をバーと割合で出す。
-             列の見出しに、それぞれの評価の点数（評価の画面へのリンク）を出す --}}
-        @if ($before || $after)
-            <div style="overflow-x:auto;">
-                <table class="data" style="margin-bottom:8px;">
-                    <thead>
-                        <tr>
-                            <th>観点</th>
-                            @foreach (['改修前' => $before, '改修後' => $after] as $name => $evaluation)
-                                <th>
-                                    適合度：{{ $name }}（@if ($evaluation)<a href="{{ route('evaluations.show', ['id' => $evaluation->id]) }}">{{ $evaluation->score !== null ? number_format($evaluation->score, 1) . '点' : '-' }}</a>@else未評価@endif）
-                                </th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($qualityStandard->axes as $axisKey => $axis)
-                            @php
-                                $axisBefore = isset($before?->axis_scores[$axisKey]) ? (float) $before->axis_scores[$axisKey] : null;
-                                $axisAfter = isset($after?->axis_scores[$axisKey]) ? (float) $after->axis_scores[$axisKey] : null;
-                            @endphp
-                            @continue($axisBefore === null && $axisAfter === null)
-                            <tr>
-                                <td title="{{ $axis['description'] }}">{{ $axis['label'] }}</td>
-                                <td style="white-space:nowrap;">@include('quality.evaluations.axis-bar', ['value' => $axisBefore])</td>
-                                <td style="white-space:nowrap;">@include('quality.evaluations.axis-bar', ['value' => $axisAfter])</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-        <p>
-            解消 {{ $revisionFindings->where('check_status', 'resolved')->count() }}件 / 一部解消 {{ $revisionFindings->where('check_status', 'partial')->count() }}件 / 未解消 {{ $revisionFindings->where('check_status', 'unresolved')->count() }}件
-            / 未確認 {{ $revisionFindings->whereNull('check_status')->count() }}件（全 {{ $revisionFindings->count() }}件）
-        </p>
-        @php $findingPage = \App\Support\ListPage::of($revisionFindings, 'finding_page')->fragment('findings'); @endphp
-        <a id="findings"></a>
-        @include('partials.history-count', ['paginator' => $findingPage, 'order' => '番号の順'])
-        <div style="overflow-x:auto;">
-            <table class="data" style="font-size:90%;">
-                <thead><tr><th>番号</th><th>項目（改修前）</th><th>指摘</th><th>改修での対応</th><th>改修後</th></tr></thead>
-                <tbody>
-                    @foreach ($findingPage as $finding)
-                        <tr @if ($finding->check_status === 'unresolved') class="row-danger" @elseif ($finding->check_status === 'partial') class="row-attention" @endif>
-                            <td>{{ $finding->number }}</td>
-                            <td style="max-width:220px;">{{ $allItems[$finding->item_key]['label'] ?? $qualityStandard->required[$finding->item_key]['label'] ?? $finding->item_key }}（{{ $finding->judgment->label() }}）</td>
-                            <td style="max-width:360px;">
-                                @if ($finding->location)<strong>どこが：</strong>{{ $finding->location }}<br>@endif
-                                @if ($finding->problem)<strong>何が足りないか：</strong>{{ $finding->problem }}<br>@endif
-                                @if ($finding->fix)<strong>どう直すか：</strong>{{ $finding->fix }}@endif
-                            </td>
-                            <td style="max-width:300px;">
-                                {{ \App\Models\RevisionFinding::RESPONSES[$finding->response_status] ?? '（回答なし）' }}
-                                @if ($finding->response_note)<br><span class="text-muted">{{ $finding->response_note }}</span>@endif
-                            </td>
-                            <td style="max-width:300px;">
-                                {{ \App\Models\RevisionFinding::CHECKS[$finding->check_status] ?? '未確認' }}
-                                @if ($finding->check_note)<br><span class="text-muted">{{ $finding->check_note }}</span>@endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $findingPage->links() }}
-        @if ($revisionFindings->whereIn('check_status', ['unresolved', 'partial'])->isNotEmpty() && $editable)
-            <p>未解消・一部解消の指摘は、<a href="{{ route('ai.generations.create', ['mode' => 'revision', 'target' => 'drafts:' . $draft->id]) }}">もう一度AIで改修案を作る</a>と、改修後の評価の指摘として引き継がれます。</p>
-        @endif
-        </section>
+        {{-- 指摘と対応：共通の一覧パネル（一覧の定義は DraftRevisionFindingList。全○件・見出しでの並べ替え・最初は番号の順。D-194-05。以前は決まった列の表） --}}
+        @include('partials.list.list-panel', [
+            'list'    => $findingList,
+            'title'   => '指摘と対応',
+            'dbUrl'   => route('database.blogos-db.index', ['table' => 'revision_findings']),
+            'dbTitle' => '記事改修の指摘',
+            'before'  => 'drafts.partials.findings-summary',
+            'after'   => 'drafts.partials.findings-retry',
+        ])
     @endif
 
     {{-- 孤立記事：この記事をロードマップに載せる編集案（D-70-06） --}}
@@ -337,7 +267,7 @@
         'title'   => '履歴',
         'dbUrl'   => route('database.blogos-db.index', ['table' => 'article_draft_histories']),
         'dbTitle' => '変更履歴一覧',
-        // この画面の $before・$after（改修前後の評価）が部品に渡らないよう、使わない値は空にする
+        // 画面の同じ名前の値が部品に渡らないよう、使わない値は空にする（改修前後の評価は $findingBefore・$findingAfter。D-194-05）
         'createModal' => null,
         'aiModal'     => null,
         'aiTitle'     => null,

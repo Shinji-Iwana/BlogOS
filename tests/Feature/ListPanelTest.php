@@ -22,7 +22,6 @@ class ListPanelTest extends TestCase
         'articles/management-suggestions/index.blade.php' => 1, // 管理情報の案の確認
         'drafts/edit.blade.php'                            => 1, // 編集案の画面の画像の一覧
         'drafts/link-switch.blade.php'                     => 1, // リンクの切り替え
-        'images/legacy-replace.blade.php'                  => 1, // 古い画像の置き換え
         'materials/detected.blade.php'                     => 1, // 既存の記事のリンクから教材を登録する
         'materials/index.blade.php'                        => 1, // 教材一覧の「カテゴリごとの、記事で紹介に使える教材の数」（閉じた欄の中）
     ];
@@ -31,8 +30,7 @@ class ListPanelTest extends TestCase
      * 「一覧」のパネルに入れた画面（D-141-02・D-142-01・D-146-02）
      */
     private const LIST_PANELS = [
-        'analytics/performance.blade.php',
-        'articles/titles.blade.php',
+        // 記事の実績と次にやること・タイトル・メタディスクリプションの改善の候補は、共通の表（partials/list/sortable-table。全○件・見出しでの並べ替え）にした（D-193-04・D-193-07）
         // 教材一覧は、共通の一覧パネルと同じ並び（検索条件・全○件・ページ送り）にした（D-171-02）
         // 画面「画像」も、共通の一覧パネルと同じ並びにした（D-174-03）
     ];

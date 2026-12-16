@@ -32,7 +32,7 @@ class ActivityLogTest extends TestCase
         // 直近7日間より前は、初めは出さない
         SyncRun::create(['blog_id' => $blog->id, 'trigger' => 'manual', 'status' => 'failed', 'started_at' => now()->subDays(10), 'finished_at' => now()->subDays(10)]);
 
-        // WordPress のデータの変更（初めの「全て」に含める）
+        // WordPress のデータの変更（初めの種類の指定なしに含める）
         $tag = Tag::create(['blog_id' => $blog->id, 'wordpress_id' => 5, 'name' => 'Java', 'slug' => 'java']);
         DB::table('tag_histories')->insert(['blog_id' => $blog->id, 'tag_id' => $tag->id, 'change_set_id' => 'set-1', 'field' => 'name', 'old_value' => 'java', 'new_value' => 'Java', 'source' => 'wp_sync', 'changed_at' => now()->subMinute()]);
 
@@ -55,7 +55,9 @@ class ActivityLogTest extends TestCase
         $to = now('Asia/Tokyo')->format('Y-m-d');
         $response->assertSeeInOrder(['<span class="panel-title-text">条件</span>', 'name="from"', 'name="kind"', '>検索</button>', '<span class="panel-title-text">一覧</span>', '検索条件'], false)
             ->assertSee("<tr><th>期間</th><td>{$from} 〜 {$to}（日本時間）</td></tr>", false)
-            ->assertSee('<tr><th>種類</th><td>全て</td></tr>', false)
+            // 種類が指定なしなら、検索条件に種類を出さない。条件パネルの欄は「（指定なし）」（D-194-06）
+            ->assertDontSee('<tr><th>種類</th>', false)
+            ->assertSee('<option value="">（指定なし）</option>', false)
             ->assertSee('<p class="list-count">全', false)
             ->assertSee('<strong aria-current="page">1</strong>', false)
             ->assertDontSee('panel-title-icons', false)
@@ -77,10 +79,10 @@ class ActivityLogTest extends TestCase
             ->assertSee('WordPressとの同期を終了：失敗')
             ->assertDontSee('定期実行を開始');
 
-        // 選んでいた種類の記録がなくなったときは「全て」に戻す
+        // 選んでいた種類の記録がなくなったときは「（指定なし）」に戻す（検索条件に種類を出さない）
         $old = now('Asia/Tokyo')->subDays(10)->format('Y-m-d');
         $this->get(route('activities.index', ['from' => $old, 'to' => $old, 'kind' => 'schedule']))->assertOk()
-            ->assertSee('<tr><th>種類</th><td>全て</td></tr>', false)
+            ->assertDontSee('<tr><th>種類</th>', false)
             ->assertSee('WordPressとの同期を終了：失敗');
 
         // メニューの「履歴」から開ける

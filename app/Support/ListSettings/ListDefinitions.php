@@ -42,6 +42,17 @@ final class ListDefinitions
         'push-operations'        => Definitions\PushOperationList::class,
         // 投稿詳細・固定ページ詳細の「反映記録」パネル（D-189-02）
         'article-push-operations' => Definitions\ArticlePushOperationList::class,
+        // 投稿詳細・固定ページ詳細の「品質評価」「紹介している教材」「記事同士の関係」パネル（D-193-01）
+        'article-evaluations'    => Definitions\ArticleEvaluationList::class,
+        'article-materials'      => Definitions\ArticleMaterialList::class,
+        'article-relations'      => Definitions\ArticleRelationList::class,
+        // 投稿詳細・固定ページ詳細の「AI実行履歴」「PageSpeed Insights測定履歴」パネル（D-194-02・D-194-03）
+        'article-ai-generations' => Definitions\ArticleAiGenerationList::class,
+        'article-pagespeed-runs' => Definitions\ArticlePageSpeedRunList::class,
+        // 編集案の画面の「指摘と対応」パネル（D-194-05）
+        'draft-revision-findings' => Definitions\DraftRevisionFindingList::class,
+        // インデックスの登録状態の画面（D-193-03）
+        'index-statuses'         => Definitions\IndexStatusList::class,
         'category-articles'      => Definitions\CategoryArticleList::class,
         'category-suggestions'   => Definitions\CategorySuggestionList::class,
         'topic-suggestions'      => Definitions\TopicSuggestionList::class,

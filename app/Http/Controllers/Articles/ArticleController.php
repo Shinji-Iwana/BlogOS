@@ -8,7 +8,6 @@ use App\Http\Controllers\Concerns\BuildsTopicPlanningModal;
 use App\Http\Controllers\Concerns\UsesSelectedBlog;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
-use App\Repositories\AiGenerationRepository;
 use App\Repositories\ArticleDraftRepository;
 use App\Repositories\ArticleEvaluationRepository;
 use App\Repositories\ArticleManagementRepository;
@@ -18,8 +17,14 @@ use App\Repositories\MaterialRepository;
 use App\Services\PageSpeed\PageSpeedReportService;
 use App\Support\ListSettings\Definitions\PageList;
 use App\Support\ListSettings\Definitions\PostList;
+use App\Support\ListSettings\Definitions\ArticleAiGenerationList;
+use App\Support\ListSettings\Definitions\ArticleEvaluationList;
+use App\Support\ListSettings\Definitions\ArticleMaterialList;
+use App\Support\ListSettings\Definitions\ArticlePageSpeedRunList;
 use App\Support\ListSettings\Definitions\ArticlePushOperationList;
+use App\Support\ListSettings\Definitions\ArticleRelationList;
 use App\Support\ListSettings\ListTable;
+use App\Support\SortableList;
 use Illuminate\Http\Request;
 
 /**
@@ -38,7 +43,6 @@ class ArticleController extends Controller
         protected ArticleDraftRepository $drafts,
         protected GoogleMetricRepository $metrics,
         protected ArticleEvaluationRepository $evaluations,
-        protected AiGenerationRepository $generations,
         protected MaterialRepository $materials,
     ) {
     }
@@ -92,7 +96,8 @@ class ArticleController extends Controller
             // 管理情報詳細へのリンク（なければ「管理情報を作る」。D-185-04）
             'management'    => $management,
             'keywords'      => $this->managements->keywordsFor($article),
-            'relations'     => $this->managements->relationsFor($article),
+            // 「記事同士の関係」パネルは、共通の一覧パネル（D-193-01。以前は関係の一覧の列挙）
+            'relationList'  => new ListTable(app(ArticleRelationList::class)->forArticle($article), $request),
             'outbound'      => $this->articles->outboundLinks($article),
             'inbound'       => $this->articles->inboundLinks($article),
             'media'         => $this->articles->media($article),
@@ -100,9 +105,20 @@ class ArticleController extends Controller
             'operations'    => new ListTable(app(ArticlePushOperationList::class)->forArticle($article), $request),
             'activeDraft'   => $this->drafts->activeFor($article),
             'relationTypes' => RelationType::cases(),
+            // 人が確定した最新の評価を出すための、この記事の評価
             'evaluations'    => $this->evaluations->forArticle($article),
-            'generations'    => $this->generations->forArticle($article),
+            // 「品質評価」パネルの表は、共通の一覧パネル（D-193-01）
+            'evaluationList' => new ListTable(app(ArticleEvaluationList::class)->forArticle($article), $request),
+            // 「AI実行履歴」パネル：共通の一覧パネル（D-194-02。以前は「品質評価」パネルの中のリンクの列挙）
+            'generationList' => new ListTable(app(ArticleAiGenerationList::class)->forArticle($article), $request),
             'google'         => $google,
+            // 「Googleの指標」の検索クエリの表（共通の表。最初はクリックの多い順。D-193-02）
+            'queryList'      => new SortableList($google['queries'], 'queries', [
+                'query'       => 'query',
+                'clicks'      => fn ($row) => (int) $row->clicks,
+                'impressions' => fn ($row) => (int) $row->impressions,
+                'position'    => fn ($row) => $row->position !== null ? (float) $row->position : null,
+            ], ['clicks', 'desc'], $request),
             'googlePrevious' => $this->metrics->articleSummary($column, $article->id, $previousFrom, $previousTo),
             'googlePeriod'   => [$from, $to],
             // その前の28日の期間（Googleの指標の表の列の見出し。D-82-05）
@@ -112,13 +128,24 @@ class ArticleController extends Controller
             // 押されたリンクの教材の名前（D-91-08）
             'outboundMaterials' => \App\Models\Material::where('blog_id', $blog->id)->whereIn('id', $google['outbound']->pluck('material_id')->filter()->all())->pluck('name', 'id')->all(),
             // 記事で使っている教材と、最新の見直しの結果（D-30）
-            'articleMaterials' => $this->materials->forArticle($article),
+            // 「紹介している教材」パネルは、共通の一覧パネル（D-193-01。以前は記事の教材の列挙）
+            'materialList'     => new ListTable(app(ArticleMaterialList::class)->forArticle($article), $request),
             'materialReview'   => $this->materials->latestReviewFor($article),
             // ページの速さ（PageSpeed Insights。D-78）：端末ごとの最新の結果と、測定の記録
-            'pagespeed'        => app(PageSpeedReportService::class)->latestForArticle($article),
-            'pagespeedHistory' => app(PageSpeedReportService::class)->historyForArticle($article),
-            // 古い画像（/wp-content/img/）の移し替え（D-90）
-            'legacyImages'     => app(\App\Services\Images\LegacyImageService::class)->entries($blog, $article),
+            'pagespeed'        => $pagespeed = app(PageSpeedReportService::class)->latestForArticle($article),
+            // 「PageSpeed Insights測定履歴」パネル：共通の一覧パネル（D-194-03。以前は「ページの速さ」パネルの中のたたんだ表）
+            'pagespeedRunList' => new ListTable(app(ArticlePageSpeedRunList::class)->forArticle($article), $request),
+            // 「携帯：合格しなかった項目」「デスクトップ：合格しなかった項目」パネル：端末ごとの最新の結果の共通の表（最初は区分の順。D-194-04。以前は「ページの速さ」パネルの中のたたんだ列挙）
+            'auditLists'       => collect(['mobile' => '携帯', 'desktop' => 'デスクトップ'])->map(fn ($label, $strategy) => [
+                'label' => $label,
+                'run'   => $pagespeed[$strategy],
+                'list'  => new SortableList((array) ($pagespeed[$strategy]?->failed_audits ?? []), $strategy . '_audits', [
+                    'category' => fn ($row) => array_search($row['categories'][0] ?? '', array_keys(PageSpeedReportService::AUDIT_CATEGORIES), true),
+                    'title'    => fn ($row) => $row['title'] ?? '',
+                    'value'    => fn ($row) => $row['display_value'] ?? null,
+                    'score'    => fn ($row) => isset($row['score']) ? (float) $row['score'] : null,
+                ], ['category', 'asc'], $request),
+            ])->all(),
             'relatedQuery'  => $relatedKeyword,
             'relatedType'   => $relatedType,
             'candidates'    => $candidates,

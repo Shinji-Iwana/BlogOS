@@ -280,6 +280,33 @@ class ArticleScreensTest extends TestCase
             ->assertSee('ありません。');
     }
 
+    public function test_article_ai_generations_panel_is_common_list(): void
+    {
+        // 投稿詳細の「AI実行履歴」パネルは、共通の一覧パネル（この記事の AI の実行だけ。新しい順。D-194-02）。「品質評価」パネルの中のリンクの列挙はなくした
+        $post = Post::where('wordpress_id', 100)->firstOrFail();
+        $other = Post::where('wordpress_id', 101)->firstOrFail();
+        $make = fn (Post $target, string $purpose) => \App\Models\AiGeneration::create(['blog_id' => $this->blog->id, 'post_id' => $target->id, 'purpose' => $purpose, 'execution_method' => 'manual', 'provider' => 'openai',
+            'template_key' => $purpose, 'template_version' => '1.0.0', 'quality_common_version' => '1.3.0', 'input' => 'x', 'status' => 'succeeded']);
+        $first = $make($post, 'quality_diagnosis');
+        $second = $make($post, 'seo_analysis');
+        $make($other, 'revision');
+
+        $response = $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk();
+        $this->assertSame([$second->id, $first->id], collect($response->viewData('generationList')->rows()->items())->pluck('__id')->all());
+        $html = $response->getContent();
+        preg_match('/<section class="panel list-panel" id="list-article-ai-generations-panel">.*?<\/section>/s', $html, $panel);
+        $this->assertNotEmpty($panel);
+        $this->assertStringContainsString('<span class="panel-title-text">AI実行履歴</span>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全2件</p>', $panel[0]);
+        $this->assertStringContainsString('ID<span class="list-sort-icon" aria-label="降順">↓</span>', $panel[0]);
+        $this->assertStringContainsString('href="' . route('ai.generations.show', ['id' => $second->id]) . '"', $panel[0]);
+        $this->assertStringContainsString(\App\Enums\AiMode::SeoAnalysis->label(), $panel[0]);
+        $this->assertStringContainsString('action="' . route('list-settings.update', ['key' => 'article-ai-generations']) . '"', $html);
+        $this->assertStringNotContainsString('AI実行記録：', $html);
+        // 品質評価パネルの後ろに置く
+        $this->assertLessThan(strpos($html, 'id="list-article-ai-generations-panel"'), strpos($html, 'id="list-article-evaluations-panel"'));
+    }
+
     public function test_conflict_resolution_take_in(): void
     {
         $post = Post::where('wordpress_id', 100)->sole();
@@ -367,8 +394,22 @@ class ArticleScreensTest extends TestCase
         $relation = ArticleRelation::sole();
         $this->assertTrue(ArticleManagementHistory::where('field', 'relations')->exists());
 
+        // 「記事同士の関係」パネルは共通の一覧パネル（全○件・見出しの「関係」に ↑・右端に削除のボタン。D-193-01）。
         // 本文から post-101 へのリンクがあるため「あり」と表示する
-        $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertSee('あり');
+        $html = $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()->getContent();
+        preg_match('/<section class="panel list-panel" id="list-article-relations-panel">.*?<\/section>/s', $html, $panel);
+        $this->assertNotEmpty($panel);
+        $this->assertStringContainsString('<p class="list-count">全1件</p>', $panel[0]);
+        $this->assertStringContainsString('関係<span class="list-sort-icon" aria-label="昇順">↑</span>', $panel[0]);
+        $this->assertStringContainsString('<td data-label="本文からのリンク">あり</td>', $panel[0]);
+        $this->assertStringContainsString('href="' . route('articles.show', ['type' => 'posts', 'id' => $other->id]) . '"', $panel[0]);
+        $this->assertStringContainsString('action="' . route('articles.relations.destroy', ['type' => 'posts', 'id' => $post->id, 'relationId' => $relation->id]) . '"', $panel[0]);
+        // 関係を追加する記事を探すフォームは、一覧の下（同じパネルの中）
+        $this->assertStringContainsString('関係を追加する記事を探す', $panel[0]);
+        // 「品質評価」「紹介している教材」パネルも共通の一覧パネル（D-193-01）
+        $this->assertStringContainsString('id="list-article-evaluations-panel"', $html);
+        $this->assertStringContainsString('id="list-article-materials-panel"', $html);
+        $this->assertStringContainsString('人が確定した最新の評価', $html);
 
         $this->delete(route('articles.relations.destroy', ['type' => 'posts', 'id' => $post->id, 'relationId' => $relation->id]), $this->selected())
             ->assertSessionHasNoErrors();

@@ -25,6 +25,7 @@ use App\Services\Articles\ArticleTitleChecker;
 use App\Services\Articles\DraftService;
 use App\Support\ArticlePlaceholders;
 use App\Support\ListSettings\Definitions\DraftHistoryList;
+use App\Support\ListSettings\Definitions\DraftRevisionFindingList;
 use App\Support\ListSettings\Definitions\DraftList;
 use App\Support\ListSettings\ListTable;
 use App\Services\Push\PushException;
@@ -124,9 +125,11 @@ class DraftController extends Controller
             'evaluations'    => $this->evaluations->forDraft($draft),
             // 指摘 → 改修での対応 → 改修後の確認（D-47）
             'revisionFindings' => app(\App\Services\Quality\RevisionFindingService::class)->latestFor($draft),
+            // 「指摘と対応」パネルの表：共通の一覧パネル（D-194-05）
+            'findingList'      => new ListTable(app(DraftRevisionFindingList::class)->forDraft($draft, $standard = app(\App\Services\Quality\QualityStandardLoader::class)->load($blog->quality_profile)), $request),
             // この記事をロードマップに載せる編集案（孤立記事。D-70-06）
             'roadmapDraft'     => $article instanceof \App\Models\Post ? app(\App\Services\Articles\RoadmapLinkService::class)->pendingDraftFor($article) : null,
-            'qualityStandard'  => app(\App\Services\Quality\QualityStandardLoader::class)->load($blog->quality_profile),
+            'qualityStandard'  => $standard,
             'categories'     => $draft->target_type === PushResourceType::Post ? $this->articles->terms($blog->id, 'categories') : collect(),
             'tags'           => $draft->target_type === PushResourceType::Post ? $this->articles->terms($blog->id, 'tags') : collect(),
             'statuses'       => self::STATUSES,

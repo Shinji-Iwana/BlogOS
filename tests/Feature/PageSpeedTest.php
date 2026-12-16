@@ -186,7 +186,12 @@ class PageSpeedTest extends TestCase
             // 4つの区分の点数は円グラフだけで出し、表には出さない（D-82-05）
             ->assertDontSee('45（不良）')->assertSeeInOrder(['<table class="data">', 'LCP', '3.2秒'], false)
             ->assertSee('改善が必要（LCP 2.9秒 / INP 180ms / CLS 0.05）')
-            ->assertSee('携帯：合格しなかった項目（1件）')
+            // 合格しなかった項目は、端末ごとのパネルの共通の表（最初は区分の順。D-194-04）
+            ->assertDontSee('携帯：合格しなかった項目（1件）')
+            ->assertSeeInOrder(['<h2>携帯：合格しなかった項目</h2>', '<p class="list-count">全1件</p>', '区分<span class="list-sort-icon" aria-label="昇順">↑</span>', 'ユーザー補助 / SEO', '画像要素に [alt] 属性が指定されていません', '<h2>デスクトップ：合格しなかった項目</h2>', '<p class="list-count">全0件</p>'], false)
+            // 測定の記録は「PageSpeed Insights測定履歴」パネル（共通の一覧パネル。最初は日時の新しい順。D-194-03）
+            ->assertSeeInOrder(['id="list-article-pagespeed-runs-panel"', '<p class="list-count">全2件</p>', '日時<span class="list-sort-icon" aria-label="降順">↓</span>'], false)
+            ->assertDontSee('測定の記録（')
             ->assertSee('今すぐ測定');
 
         // 今すぐ測定：携帯・デスクトップの2回を、手動の測定として Queue に登録する

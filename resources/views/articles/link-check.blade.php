@@ -26,35 +26,20 @@
     </ul>
 
     @foreach (['broken', 'outdated', 'category'] as $kind)
-        @php $rows = $links->get($kind, collect()); @endphp
+        @php $rows = $links[$kind]; @endphp
         <section class="panel">
-        <h2 id="{{ $kind }}">{{ $kinds[$kind] }}（{{ $rows->count() }}件）</h2>
-        @if ($kind === 'broken' && $rows->isNotEmpty())
-            <p><a href="{{ route('ai.batches.create', ['mode' => 'revision', 'target' => 'broken_links']) }}">リンク切れがある記事（{{ $rows->map(fn ($row) => $row['source']::class . $row['source']->id)->unique()->count() }}記事）をまとめて改修する</a></p>
-        @elseif ($rows->isNotEmpty())
+        <h2 id="{{ $kind }}">{{ $kinds[$kind] }}</h2>
+        @if ($kind === 'broken' && $rows->rows()->total() > 0)
+            <p><a href="{{ route('ai.batches.create', ['mode' => 'revision', 'target' => 'broken_links']) }}">リンク切れがある記事（{{ $brokenArticles }}記事）をまとめて改修する</a></p>
+        @elseif ($rows->rows()->total() > 0)
             <p>「<a href="{{ route('drafts.link-switch') }}">リンクの切り替え</a>」で、直す編集案を確認して反映してください（同期・反映の後に自動で作ります。すぐに作るときは、その画面の「今すぐ調べて編集案を作る」）。</p>
         @endif
-        @if ($rows->isEmpty())
-            <p>ありません。</p>
-        @else
-            {{-- 種類ごとに、50件ずつのページに分ける（D-98-01） --}}
-            @php $rowPage = \App\Support\ListPage::of($rows, $kind . '_page')->fragment($kind); @endphp
-            @include('partials.history-count', ['paginator' => $rowPage, 'order' => 'リンク元の記事の順'])
-            <table class="data">
-                <thead><tr><th>リンク元の記事</th><th>リンクの文字</th><th>URL</th><th>内容</th></tr></thead>
-                <tbody>
-                    @foreach ($rowPage as $row)
-                        <tr>
-                            <td style="max-width:320px;"><a href="{{ route('articles.show', ['type' => $row['source'] instanceof \App\Models\Post ? 'posts' : 'pages', 'id' => $row['source']->id]) }}">{{ $row['source']->title_raw ?: '（タイトルなし）' }}</a>@if ($row['source']->status !== 'publish')（{{ $row['source']->status }}）@endif</td>
-                            <td style="max-width:220px;">{{ $row['link']->anchor_text }}</td>
-                            <td style="word-break:break-all; max-width:280px;">{{ \App\Support\UrlLink::html($row['link']->target_url) }}@if ($row['fix'])<br>→ {{ \App\Support\UrlLink::html($row['fix']) }}@endif</td>
-                            <td style="max-width:320px;">{{ $row['reason'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            {{ $rowPage->links() }}
-        @endif
+        {{-- 種類ごとの共通の表（50件ずつのページ。D-98-01・D-193-05） --}}
+        @include('partials.list.sortable-table', [
+            'list'    => $rows,
+            'columns' => [['heading' => 'リンク元の記事', 'key' => 'source'], ['heading' => 'リンクの文字', 'key' => 'anchor'], ['heading' => 'URL', 'key' => 'url'], ['heading' => '内容', 'key' => 'reason']],
+            'row'     => 'articles.partials.link-check-row',
+        ])
         </section>
     @endforeach
 

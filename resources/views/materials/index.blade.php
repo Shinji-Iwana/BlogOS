@@ -95,7 +95,7 @@
                     <label>
                         <span class="list-filter-label">種類</span>
                         <select name="kind">
-                            <option value="">全て</option>
+                            <option value="">（指定なし）</option>
                             @foreach (\App\Enums\MaterialKind::cases() as $option)
                                 <option value="{{ $option->value }}" @selected($kind === $option)>{{ $option->label() }}</option>
                             @endforeach
@@ -106,7 +106,7 @@
                     <label>
                         <span class="list-filter-label">カテゴリ @include('partials.tip', ['tip' => '親カテゴリに登録した教材も出します（記事で候補になる範囲と同じです）。'])</span>
                         <select name="category">
-                            <option value="">全て</option>
+                            <option value="">（指定なし）</option>
                             @foreach ($categories as $option)
                                 <option value="{{ $option->id }}" @selected($category?->id === $option->id)>{{ str_repeat('　', $option->depth ?? 0) }}{{ $option->name }}</option>
                             @endforeach
@@ -133,11 +133,16 @@
             <section class="panel list-panel" id="materials-panel">
             {{-- 題名の行の AI（OpenAI）のアイコン「企画」：教材の企画のポップアップ（教材案一覧と共通。D-172-02） --}}
             @include('partials.panel-title', ['title' => '一覧', 'aiModal' => 'material-discovery-modal', 'aiTitle' => '企画'])
-            <p class="list-conditions-title">検索条件</p>
-            <table class="data detail-table list-conditions">
-                <tr><th>種類</th><td>{{ $kind?->label() ?? '全て' }}</td></tr>
-                <tr><th>カテゴリ</th><td>{{ $category ? $category->name . '（親カテゴリに登録した教材も出す）' : '全て' }}</td></tr>
-            </table>
+            {{-- 検索条件：指定した項目だけを出す（指定なしの項目は出さない。どれも指定なしなら出さない。D-194-06） --}}
+            @php $materialConditions = array_filter(['種類' => $kind?->label(), 'カテゴリ' => $category ? $category->name . '（親カテゴリに登録した教材も出す）' : null]); @endphp
+            @if ($materialConditions !== [])
+                <p class="list-conditions-title">検索条件</p>
+                <table class="data detail-table list-conditions">
+                    @foreach ($materialConditions as $conditionName => $conditionValue)
+                        <tr><th>{{ $conditionName }}</th><td>{{ $conditionValue }}</td></tr>
+                    @endforeach
+                </table>
+            @endif
             <p class="list-count">全{{ number_format($materials->total()) }}件</p>
             <div class="list-table-scroll" data-list-scroll>
                 <table class="data list-table">

@@ -17,13 +17,11 @@ class ButtonIconTest extends TestCase
 
     /**
      * WordPress を変える送るボタン（画面のファイル => 数）。確認画面「WordPress を変えるボタンの名前の一覧」の13個から、記事のゴミ箱へ移動を除いた11個（カテゴリなどの完全削除は、共通の削除のポップアップへ。D-128-04）
-     * （記事のゴミ箱へ移動は、なくした。D-124-01）
+     * （記事のゴミ箱へ移動は、なくした。D-124-01。古い画像の移し替えの「確認済みの画像を WordPress に登録する」「承認して反映する」も、なくした。D-194-01）
      */
     private const WORDPRESS_BUTTONS = [
-        'articles/show.blade.php'          => 1, // 確認済みの画像を WordPress に登録する
         'drafts/link-switch.blade.php'     => 1, // チェックした編集案を反映する
         'drafts/push.blade.php'            => 1, // WordPressへ反映する
-        'images/legacy-replace.blade.php'  => 1, // 承認して反映する
         'images/show.blade.php'            => 1, // WordPress のメディアに登録する
         'partials/delete-modal.blade.php'  => 1, // 共通の削除のポップアップの「削除」（記事の完全削除。D-125-01）
         'categories/partials/create-modal.blade.php' => 1, // カテゴリのポップアップ（新規のモード）の「登録」（WordPress にカテゴリを作る。カテゴリ一覧・子カテゴリ案で共通の部品。D-141-02・D-152-01）
@@ -126,7 +124,8 @@ class ButtonIconTest extends TestCase
         // カテゴリの立ち上げの「新しい技術（親カテゴリ）を始める」の「WordPress に作る」をなくして12個（カテゴリ一覧の新規から作る。D-145-03）
         // カテゴリの立ち上げの画面（公開・親ロードマップの3つ）をなくして9個（D-157-02）
         // タグ一覧の新規のポップアップの「登録」と、タグの詳細の編集の「更新」（タグ・メディアの画面から切り分けた）を足して11個（D-161-01）
-        $this->assertSame(11, array_sum($expected));
+        // 投稿詳細の「確認済みの画像を WordPress に登録する」と、古い画像の置き換えの「承認して反映する」をなくして9個（D-194-01）
+        $this->assertSame(9, array_sum($expected));
     }
 
     public function test_icons_are_rendered_in_pages(): void

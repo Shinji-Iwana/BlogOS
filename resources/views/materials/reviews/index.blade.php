@@ -68,10 +68,8 @@
     </section>
 
     <section class="panel">
-    <h2>見直しが必要な記事：{{ count($articles) }}件</h2>
-    @if ($articles === [])
-        <p>見直しが必要な記事はありません。</p>
-    @else
+    <h2>見直しが必要な記事</h2>
+    @if ($articles->rows()->total() > 0)
         <form method="POST" action="{{ route('materials.reviews.run') }}" id="review-run-form">
             @csrf
             @include('partials.selected-blog-field')
@@ -81,42 +79,14 @@
                 @include('materials.partials.method', ['prefix' => 'review'])
             </fieldset>
         </form>
-
-        @php $articlePage = \App\Support\ListPage::of($articles, 'article_page')->fragment('articles'); @endphp
-        <a id="articles"></a>
-        @include('partials.history-count', ['paginator' => $articlePage, 'order' => '記事の順'])
-        <div style="overflow-x:auto; margin-top:8px;">
-            <table class="data">
-                <thead><tr><th>記事</th><th>教材と理由</th><th></th></tr></thead>
-                <tbody>
-                    @foreach ($articlePage as $key => $row)
-                        @php $type = \App\Http\Controllers\Materials\MaterialReviewController::articleType($row['article']); @endphp
-                        <tr>
-                            <td><a href="{{ route('articles.show', ['type' => $type, 'id' => $row['article']->id]) }}">{{ $row['article']->title_raw }}</a></td>
-                            <td>
-                                @foreach ($row['items'] as $item)
-                                    <div>{{ $item['material']?->name }}：<span class="text-warn">{{ $item['reason'] }}</span></div>
-                                @endforeach
-                            </td>
-                            <td style="white-space:nowrap;">
-                                @if (isset($pending[$type][$row['article']->id]))
-                                    <span class="text-muted">確認待ちの結果あり</span><br>
-                                @endif
-                                <button type="button" onclick="document.getElementById('review-target').value = '{{ $key }}'; document.getElementById('review-run-form').submit();">AIで見直す</button>
-                                <form method="POST" action="{{ route('materials.reviews.mark') }}" style="display:inline;">
-                                    @csrf
-                                    @include('partials.selected-blog-field')
-                                    <input type="hidden" name="target" value="{{ $key }}">
-                                    <button class="btn-secondary" type="submit">@include('partials.button-icon', ['to' => 'blogos'])このままでよい</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $articlePage->links() }}
     @endif
+    @include('partials.list.sortable-table', [
+        'list'    => $articles,
+        'columns' => [['heading' => '記事', 'key' => 'title'], ['heading' => '教材と理由', 'key' => 'materials'], ['heading' => '操作']],
+        'row'     => 'materials.reviews.partials.article-row',
+        'rowWith' => ['pending' => $pending],
+        'empty'   => '見直しが必要な記事はありません。',
+    ])
     </section>
 
 @endsection

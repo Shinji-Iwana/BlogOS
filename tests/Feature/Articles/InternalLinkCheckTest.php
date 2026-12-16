@@ -133,7 +133,7 @@ class InternalLinkCheckTest extends TestCase
         // ロードマップに載っていない記事：記事11・12
         $this->assertSame(2, $counts['not_in_roadmap']);
 
-        $this->get(route('links.check'))->assertOk()->assertSee('リンク切れ（1件）', false)->assertSee('/js/js-basic/xxx.html')
+        $this->get(route('links.check'))->assertOk()->assertSeeInOrder(['>リンク切れ</h2>', '全1件', 'リンク元の記事<span class="list-sort-icon" aria-label="昇順">↑</span>'], false)->assertSee('/js/js-basic/xxx.html')
             ->assertSee('/js/js-document/11.html')->assertSee('リンク切れがある記事（1記事）をまとめて改修する');
         $this->get(route('home'))->assertOk()->assertSee('リンク切れが1件あります');
 

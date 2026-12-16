@@ -93,61 +93,24 @@
 
     {{-- 品質評価とBlogOSのAI機能（D-06-02、D-07-01〜D-07-03） --}}
     </section>
-    <section class="panel">
-    <h2>品質評価</h2>
-    @php
-        $targetKey = ($isPost ? 'posts:' : 'pages:') . $article->id;
-        $confirmed = $evaluations->firstWhere('is_confirmed', true);
-    @endphp
-    <p>
-        人が確定した最新の評価：
-        @if ($confirmed)
-            <a href="{{ route('evaluations.show', ['id' => $confirmed->id]) }}"><strong>{{ number_format($confirmed->score, 1) }}点</strong></a>
-            / {{ \App\Services\Quality\ScoreCalculator::verdict($confirmed->score, $confirmed->required_conditions_passed) }}
-            （{{ \App\Support\DisplayTime::format($confirmed->confirmed_at, 'Y-m-d') }}）
-        @else
-            なし
-        @endif
-    </p>
-    <p>
-        <a href="{{ route('ai.generations.create', ['mode' => 'quality_diagnosis', 'target' => $targetKey]) }}">AIで品質診断する</a>
-        / <a href="{{ route('evaluations.create', ['target' => $targetKey]) }}">人が評価する</a>
-        / <a href="{{ route('ai.generations.create', ['mode' => 'revision', 'target' => $targetKey]) }}">AIで改修案を作る</a>
-        / <a href="{{ route('ai.generations.create', ['mode' => 'seo_analysis', 'target' => $targetKey]) }}">AIでSEO分析する</a>
-        / <a href="{{ route('ai.generations.create', ['mode' => 'management_suggestion', 'target' => $targetKey]) }}">AIで管理情報の案を作る</a>
-    </p>
-    @if ($evaluations->isNotEmpty())
-        @php $evaluationsPage = \App\Support\ListPage::of($evaluations, 'evaluation_page')->fragment('evaluations'); @endphp
-        <a id="evaluations"></a>
-        @include('partials.history-count', ['paginator' => $evaluationsPage])
-        <table class="data">
-            <thead><tr><th>#</th><th>日時</th><th>主体</th><th>対象</th><th>点数</th><th>必須条件</th><th>確定</th></tr></thead>
-            <tbody>
-                @foreach ($evaluationsPage as $evaluation)
-                    <tr>
-                        <td><a href="{{ route('evaluations.show', ['id' => $evaluation->id]) }}">{{ $evaluation->id }}</a></td>
-                        <td>{{ \App\Support\DisplayTime::format($evaluation->created_at, 'Y-m-d H:i') }}</td>
-                        <td>{{ $evaluation->evaluator_type->label() }}</td>
-                        <td>{{ $evaluation->article_draft_id ? '編集案 #' . $evaluation->article_draft_id : '記事' }}</td>
-                        <td>{{ $evaluation->score !== null ? number_format($evaluation->score, 1) : '-' }}</td>
-                        <td>{{ match ($evaluation->required_conditions_passed) { true => '○', false => '×', default => '未確定' } }}</td>
-                        <td>{{ $evaluation->is_confirmed ? '確定' : '' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        {{ $evaluationsPage->links() }}
-    @endif
-    @if ($generations->isNotEmpty())
-        <p>AI実行記録：
-            @foreach ($generations as $generation)
-                <a href="{{ route('ai.generations.show', ['id' => $generation->id]) }}">#{{ $generation->id }} {{ $generation->purpose->label() }}（{{ $generation->status->label() }}）</a>@if (! $loop->last) / @endif
-            @endforeach
-        </p>
-    @endif
+    {{-- 品質評価：共通の一覧パネル（一覧の定義は ArticleEvaluationList。D-193-01。以前は全○件・並べ替えのない表） --}}
+    @include('partials.list.list-panel', [
+        'list'    => $evaluationList,
+        'title'   => '品質評価',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'article_evaluations']),
+        'dbTitle' => '品質評価',
+        'before'  => 'articles.partials.evaluation-links',
+    ])
+
+    {{-- AI実行履歴：この記事を対象にした AI の実行。共通の一覧パネル（一覧の定義は ArticleAiGenerationList。D-194-02。以前は「品質評価」パネルの中のリンクの列挙） --}}
+    @include('partials.list.list-panel', [
+        'list'    => $generationList,
+        'title'   => 'AI実行履歴',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'ai_generations']),
+        'dbTitle' => 'AIの生成',
+    ])
 
     {{-- Googleの指標（保存済みのデータ。D-21-02〜D-21-04） --}}
-    </section>
     <section class="panel">
     <h2>Googleの指標</h2>
     @php
@@ -214,67 +177,25 @@
             @endforeach
         </p>
     @endif
-    @php $queries = $google['queries']; @endphp
-    @php $queriesPage = \App\Support\ListPage::of($queries, 'query_page')->fragment('queries'); @endphp
-    <a id="queries"></a>
-    @include('partials.history-count', ['paginator' => $queriesPage, 'order' => 'クリックの多い順'])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>検索クエリ</th><th>クリック</th><th>表示回数</th><th>平均掲載順位</th></tr></thead>
-            <tbody>
-                @forelse ($queriesPage as $query)
-                    <tr>
-                        <td>{{ $query->query }}</td>
-                        <td>{{ number_format($query->clicks) }}</td>
-                        <td>{{ number_format($query->impressions) }}</td>
-                        <td>{{ $query->position !== null ? round($query->position, 1) : '-' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4">データがありません。</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $queriesPage->links() }}
+    {{-- 検索クエリの表：共通の表（全○件・見出しでの並べ替え・最初はクリックの多い順（↓）・ページ送り。D-193-02。以前は並べ替えのない表） --}}
+    @include('partials.list.sortable-table', [
+        'list'    => $queryList,
+        'columns' => [['heading' => '検索クエリ', 'key' => 'query'], ['heading' => 'クリック', 'key' => 'clicks'], ['heading' => '表示回数', 'key' => 'impressions'], ['heading' => '平均掲載順位', 'key' => 'position']],
+        'row'     => 'articles.partials.query-row',
+        'empty'   => 'データがありません。',
+    ])
 
     </section>
-    {{-- ページの速さ（PageSpeed Insights。D-78）：携帯・デスクトップの最新の結果・合格しなかった項目・測定の記録・今すぐ測定 --}}
+    {{-- ページの速さ（PageSpeed Insights。D-78）：携帯・デスクトップの最新の結果・今すぐ測定（測定の記録と合格しなかった項目は、下のパネル。D-194-03・D-194-04） --}}
     <section class="panel">
     <h2>ページの速さ（PageSpeed Insights） @include('partials.tip', ['tip' => "PageSpeed Insights で測った、この記事の表示の速さなどです（定期実行で毎週。下の「今すぐ測定」でも測れます）。\nGoogle は携帯の表示で評価するため、携帯の結果を主に見てください。試しに開いた値は、測るたびに数点ぶれます。"])</h2>
     @if ($pagespeed['mobile'] || $pagespeed['desktop'])
         {{-- 表の上に、4つの区分 × 携帯・デスクトップの点数の円グラフ（D-78-09） --}}
         @include('pagespeed.gauges', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']]])
-        @include('pagespeed.scores', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']]])
+        {{-- 合格しなかった項目は、下の端末ごとのパネルで出す（D-194-04） --}}
+        @include('pagespeed.scores', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']], 'withoutAudits' => true])
     @else
         <p>まだ測っていません。</p>
-    @endif
-
-    @if ($pagespeedHistory->isNotEmpty())
-        <details @if (request()->filled('pagespeed_page')) open @endif>
-            <summary>測定の記録（{{ number_format($pagespeedHistory->count()) }}件）</summary>
-            @php $pagespeedHistoryPage = \App\Support\ListPage::of($pagespeedHistory, 'pagespeed_page')->fragment('pagespeed-history'); @endphp
-            <a id="pagespeed-history"></a>
-            @include('partials.history-count', ['paginator' => $pagespeedHistoryPage])
-            <div style="overflow-x:auto;">
-                <table class="data">
-                    <thead><tr><th>日時</th><th>端末</th><th>結果</th><th>パフォーマンス</th><th>ユーザー補助</th><th>おすすめの方法</th><th>SEO</th></tr></thead>
-                    <tbody>
-                        @foreach ($pagespeedHistoryPage as $run)
-                            <tr>
-                                <td style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($run->started_at) }}</td>
-                                <td>{{ $run->strategyLabel() }}</td>
-                                <td>{{ $run->statusLabel() }}</td>
-                                <td>{{ $run->performance_score }}</td>
-                                <td>{{ $run->accessibility_score }}</td>
-                                <td>{{ $run->best_practices_score }}</td>
-                                <td>{{ $run->seo_score }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            {{ $pagespeedHistoryPage->links() }}
-        </details>
     @endif
 
     <form method="POST" action="{{ route('pagespeed.measure') }}" class="filter-actions">
@@ -286,139 +207,47 @@
         <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])今すぐ測定</button>
     </form>
     </section>
-    {{-- 記事で使っている教材（D-30） --}}
-    <section class="panel">
-    <h2>紹介している教材（{{ $articleMaterials->count() }}件）</h2>
-    @if ($articleMaterials->isEmpty())
-        <p>本文に、登録済みの教材のリンクはありません。</p>
-    @else
-        {{-- 種類・教材・記録の元・見直しを列に分けた表（以前は「書籍：○○」の1行ずつ。D-82-04） --}}
-        @php $articleMaterialsPage = \App\Support\ListPage::of($articleMaterials, 'material_page')->fragment('materials'); @endphp
-        <a id="materials"></a>
-        @include('partials.history-count', ['paginator' => $articleMaterialsPage, 'order' => '本文の順'])
-        <div style="overflow-x:auto;">
-            <table class="data">
-                <thead>
-                    <tr>
-                        <th>種類</th>
-                        <th>教材</th>
-                        <th>記録の元 @include('partials.tip', ['tip' => "本文から検出：本文の中のリンクから、登録済みの教材を見つけたもの。\n人が登録：人がこの記事の教材として登録したもの。"])</th>
-                        <th>見直し @include('partials.tip', ['tip' => '教材の情報や記事が、最後に見直した後に変わった場合に、見直しが要る理由を出します。'])</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($articleMaterialsPage as $record)
-                        <tr>
-                            <td style="white-space:nowrap;">{{ $record->material->kind->label() }}</td>
-                            <td><a href="{{ route('materials.edit', ['id' => $record->material_id]) }}">{{ $record->material->name }}</a></td>
-                            <td style="white-space:nowrap;">{{ $record->source?->label() ?? '-' }}</td>
-                            <td>@if ($reason = $record->reviewReason())<span class="text-warn">{{ $reason }}</span>@else - @endif</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        {{ $articleMaterialsPage->links() }}
-    @endif
-    <p>
-        @if ($materialReview)
-            最新の見直し：{{ \App\Support\DisplayTime::format($materialReview->created_at) }}（{{ $materialReview->status->value === 'pending' ? '確認待ち' : '確認済み' }}）
-            / <a href="{{ route('materials.reviews.index') }}">記事の教材の見直し</a>
-        @else
-            <a href="{{ route('materials.reviews.index') }}">記事の教材の見直し</a>
-        @endif
-    </p>
-    <form method="POST" action="{{ route('materials.reviews.run') }}">
-        @csrf
-        @include('partials.selected-blog-field')
-        <input type="hidden" name="target" value="{{ $type }}:{{ $article->id }}">
-        AIで教材を見直す：
-        <label><input type="radio" name="execution_method" value="manual" checked> 手動実行</label>
-        <label><input type="radio" name="execution_method" value="api"> API実行（標準のモデル・料金がかかります）</label>
-        <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])見直す</button>
-    </form>
 
-    {{-- 記事同士の関係（D-08-04） --}}
-    </section>
-    <section class="panel">
-    <h2>記事同士の関係</h2>
-    @php $relationsPage = \App\Support\ListPage::of($relations, 'relation_page')->fragment('relations'); @endphp
-    <a id="relations"></a>
-    @include('partials.history-count', ['paginator' => $relationsPage, 'order' => '関係・並び順の順'])
-    <table class="data">
-        <thead><tr><th>関係</th><th>記事</th><th>並び順</th><th>本文からのリンク</th><th></th></tr></thead>
-        <tbody>
-            @php
-                $linkedPostIds = $outbound->pluck('target_post_id')->filter()->all();
-                $linkedPageIds = $outbound->pluck('target_page_id')->filter()->all();
-            @endphp
-            @forelse ($relationsPage as $relation)
-                @php $related = $relation->relatedPost ?? $relation->relatedPage; @endphp
-                <tr>
-                    <td>{{ $relation->relation_type->label() }}</td>
-                    <td>
-                        @if ($related)
-                            <a href="{{ route('articles.show', ['type' => $relation->relatedPost ? 'posts' : 'pages', 'id' => $related->id]) }}">{{ $related->title_raw ?: '（タイトルなし）' }}</a>
-                        @endif
-                    </td>
-                    <td>{{ $relation->sort_order }}</td>
-                    <td>
-                        {{-- 設計上の関係と実際の内部リンクを比べ、リンク漏れを見つける（DATABASE 9-4） --}}
-                        @if (in_array($relation->related_post_id, $linkedPostIds, true) || in_array($relation->related_page_id, $linkedPageIds, true))
-                            あり
-                        @else
-                            <strong class="text-error">なし</strong>
-                        @endif
-                    </td>
-                    <td>
-                        <form method="POST" action="{{ route('articles.relations.destroy', ['type' => $type, 'id' => $article->id, 'relationId' => $relation->id]) }}" style="display:inline;">
-                            @csrf
-                            @method('DELETE')
-                            @include('partials.selected-blog-field')
-                            <button type="submit">@include('partials.button-icon', ['to' => 'blogos'])削除</button>
-                        </form>
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="5">登録されていません。</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-    {{ $relationsPage->links() }}
+    {{-- PageSpeed Insights測定履歴：この記事の測定の記録。共通の一覧パネル（一覧の定義は ArticlePageSpeedRunList。D-194-03。以前は「ページの速さ」パネルの中のたたんだ「測定の記録」の表） --}}
+    @include('partials.list.list-panel', [
+        'list'    => $pagespeedRunList,
+        'title'   => 'PageSpeed Insights測定履歴',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'pagespeed_runs']),
+        'dbTitle' => 'PageSpeed Insightsの測定',
+    ])
 
-    <form method="GET" action="{{ route('articles.show', ['type' => $type, 'id' => $article->id]) }}" style="margin-top:8px;">
-        関係を追加する記事を探す：
-        <select name="related_type">
-            <option value="posts" @selected($relatedType === 'posts')>投稿</option>
-            <option value="pages" @selected($relatedType === 'pages')>固定ページ</option>
-        </select>
-        <input type="text" name="related_q" value="{{ $relatedQuery }}" placeholder="タイトル・スラッグ">
-        <button type="submit" class="btn-secondary">探す</button>
-    </form>
+    {{-- 携帯・デスクトップの合格しなかった項目：端末ごとの最新の結果の共通の表（D-194-04。以前は「ページの速さ」パネルの中のたたんだ列挙） --}}
+    @foreach ($auditLists as $auditList)
+        <section class="panel">
+        <h2>{{ $auditList['label'] }}：合格しなかった項目</h2>
+        <p class="text-muted">@if ($auditList['run'])最新の測定（{{ \App\Support\DisplayTime::format($auditList['run']->started_at, 'Y-m-d H:i') }}）の結果です。点数は 0〜100（90 以上で合格）。@else まだ測っていません。@endif</p>
+        @include('partials.list.sortable-table', [
+            'list'    => $auditList['list'],
+            'columns' => [['heading' => '区分', 'key' => 'category'], ['heading' => '項目', 'key' => 'title'], ['heading' => '値', 'key' => 'value'], ['heading' => '点数', 'key' => 'score']],
+            'row'     => 'articles.partials.audit-row',
+        ])
+        </section>
+    @endforeach
+    {{-- 紹介している教材：共通の一覧パネル（一覧の定義は ArticleMaterialList。D-30・D-193-01。以前は全○件・並べ替えのない表） --}}
+    @include('partials.list.list-panel', [
+        'list'    => $materialList,
+        'title'   => '紹介している教材',
+        'dbUrl'   => route('database.blogos-db.index', ['table' => 'article_materials']),
+        'dbTitle' => '記事で使っている教材',
+        'after'   => 'articles.partials.materials-review',
+    ])
 
-    @if ($relatedQuery !== '')
-        @forelse ($candidates as $candidate)
-            <form method="POST" action="{{ route('articles.relations.store', ['type' => $type, 'id' => $article->id]) }}" style="margin:4px 0;">
-                @csrf
-                @include('partials.selected-blog-field')
-                <input type="hidden" name="related_type" value="{{ $relatedType }}">
-                <input type="hidden" name="related_id" value="{{ $candidate->id }}">
-                {{ $candidate->title_raw ?: '（タイトルなし）' }}（{{ $candidate->status }}）
-                <select name="relation_type">
-                    @foreach ($relationTypes as $relationType)
-                        <option value="{{ $relationType->value }}">{{ $relationType->label() }}</option>
-                    @endforeach
-                </select>
-                <input type="number" name="sort_order" value="0" min="0" style="width:60px;">
-                <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])追加</button>
-            </form>
-        @empty
-            <p>見つかりませんでした。</p>
-        @endforelse
-    @endif
+    {{-- 記事同士の関係：共通の一覧パネル（一覧の定義は ArticleRelationList。D-08-04・D-193-01）。行ごとの削除のボタンは右端 --}}
+    @include('partials.list.list-panel', [
+        'list'       => $relationList,
+        'title'      => '記事同士の関係',
+        'dbUrl'      => route('database.blogos-db.index', ['table' => 'article_relations']),
+        'dbTitle'    => '記事同士の関係',
+        'rowActions' => ['heading' => '操作', 'view' => 'articles.partials.relation-delete', 'with' => ['type' => $type, 'article' => $article]],
+        'after'      => 'articles.partials.relations-add',
+    ])
 
     {{-- 内部リンク（本文から抽出） --}}
-    </section>
     <section class="panel">
     <h2>この記事からのリンク（{{ $outbound->count() }}件）</h2>
     {{-- 列名で、どちらが何かを分かるようにする（以前は「リンクの文字 → リンク先」の1行。D-82-01） --}}
@@ -525,90 +354,7 @@
         </div></div>
     @endif
 
-    {{-- 古い画像（/wp-content/img/）の移し替え（D-90）。古い画像がある記事だけに出す --}}
     </section>
-    @if ($legacyImages !== [] && ! $article->wordpress_deleted_at)
-    <section class="panel" id="legacy-images">
-    <h2>古い画像の移し替え（{{ count($legacyImages) }}件） @include('partials.tip', ['tip' => "本文で使っている、メディアライブラリにない古い画像（/wp-content/img/…）です。\n1. 取り込む：サイトから読み込み、BlogOS の画像にします。\n2. 名前・alt・ファイル名を入れて、確認済みにします。\n3. WordPress のメディアに登録します（人の承認）。\n4. 置き換える：公開中の記事の URL だけを置き換えて反映し、作業中の編集案の URL も置き換えます。"])</h2>
-    @php $legacyImagesPage = \App\Support\ListPage::of($legacyImages, 'legacy_page')->fragment('legacy-images'); @endphp
-    @include('partials.history-count', ['paginator' => $legacyImagesPage, 'order' => '本文の順'])
-    <div style="overflow-x:auto;">
-        <table class="data">
-            <thead><tr><th>画像</th><th>古いファイル</th><th>状態と入力</th></tr></thead>
-            <tbody>
-                @foreach ($legacyImagesPage as $row)
-                    <tr>
-                        <td style="width:140px;">
-                            <a href="{{ $row['url'] }}" target="_blank" rel="noopener"><img src="{{ $row['url'] }}" alt="" loading="lazy" style="max-width:120px; max-height:90px;"></a>
-                        </td>
-                        <td style="word-break:break-all;">
-                            {{ $row['path'] }}
-                            @if ($row['others'] !== [])
-                                <br><span class="text-muted">ほかに使っている記事：
-                                    @foreach ($row['others'] as $other)
-                                        <a href="{{ route('articles.show', ['type' => $other instanceof \App\Models\Post ? 'posts' : 'pages', 'id' => $other->id]) }}#legacy-images">{{ $other->title_raw ?: '（タイトルなし）' }}</a>@if (! $loop->last)、@endif
-                                    @endforeach
-                                </span>
-                            @endif
-                        </td>
-                        <td>
-                            @if (! $row['image'])
-                                未取り込み
-                                <form method="POST" action="{{ route('articles.legacy-images.import', ['type' => $type, 'id' => $article->id]) }}" style="display:inline;">
-                                    @csrf
-                                    @include('partials.selected-blog-field')
-                                    <input type="hidden" name="path" value="{{ $row['path'] }}">
-                                    <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])取り込む</button>
-                                </form>
-                            @elseif ($row['image']->media)
-                                <span class="text-ok">WordPress に登録済み</span>：<a href="{{ $row['image']->media->source_url }}" target="_blank" rel="noopener">{{ basename((string) parse_url($row['image']->media->source_url, PHP_URL_PATH)) }}</a>
-                                <br><span class="text-muted">alt：{{ $row['image']->alt }}</span>
-                            @else
-                                {{ $row['image']->status->label() }}（<a href="{{ route('images.show', ['id' => $row['image']->id]) }}">画像 #{{ $row['image']->id }}</a>）
-                                <form method="POST" action="{{ route('articles.legacy-images.update', ['type' => $type, 'id' => $article->id, 'imageId' => $row['image']->id]) }}">
-                                    @csrf
-                                    @method('PUT')
-                                    @include('partials.selected-blog-field')
-                                    <select name="kind">
-                                        @foreach ([\App\Enums\ImageKind::Screenshot, \App\Enums\ImageKind::Illustration, \App\Enums\ImageKind::Diagram] as $kind)
-                                            <option value="{{ $kind->value }}" @selected($row['image']->kind === $kind)>{{ $kind->label() }}</option>
-                                        @endforeach
-                                    </select>
-                                    <input type="text" name="title" value="{{ $row['image']->title }}" placeholder="名前（何の画像か）" required maxlength="255" style="width:100%;">
-                                    <input type="text" name="alt" value="{{ $row['image']->alt }}" placeholder="alt（画像の代わりの文章）" required maxlength="1000" style="width:100%;">
-                                    <input type="text" name="filename" value="{{ $row['image']->filename }}" placeholder="ファイル名（英小文字・数字・ハイフン。例：excel-vlookup-result）" required maxlength="100" style="width:100%;">
-                                    <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])保存して確認済みにする</button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-    {{ $legacyImagesPage->links() }}
-
-    <p>
-        @if (collect($legacyImages)->contains(fn ($row) => ! $row['image']))
-            <form method="POST" action="{{ route('articles.legacy-images.import', ['type' => $type, 'id' => $article->id]) }}" style="display:inline;">
-                @csrf
-                @include('partials.selected-blog-field')
-                <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])まとめて取り込む（{{ collect($legacyImages)->filter(fn ($row) => ! $row['image'])->count() }}件）</button>
-            </form>
-        @endif
-        @if (collect($legacyImages)->contains(fn ($row) => $row['image'] && ! $row['image']->media && $row['image']->status === \App\Enums\ImageStatus::Ready))
-            <form method="POST" action="{{ route('articles.legacy-images.upload', ['type' => $type, 'id' => $article->id]) }}" style="display:inline;">
-                @csrf
-                @include('partials.selected-blog-field')
-                <button type="submit">@include('partials.button-icon', ['to' => 'wordpress'])確認済みの画像を WordPress に登録する（{{ collect($legacyImages)->filter(fn ($row) => $row['image'] && ! $row['image']->media && $row['image']->status === \App\Enums\ImageStatus::Ready)->count() }}件）</button>
-            </form>
-        @endif
-        @if (collect($legacyImages)->contains(fn ($row) => $row['image']?->media))
-            <a href="{{ route('articles.legacy-images.confirm', ['type' => $type, 'id' => $article->id]) }}">登録済みの画像で置き換える（{{ collect($legacyImages)->filter(fn ($row) => $row['image']?->media)->count() }}件）</a>
-        @endif
-    </p>
-    </section>
-    @endif
 
     {{-- 反映記録：この記事の WordPress への反映の記録。共通の一覧パネル（一覧の定義は ArticlePushOperationList。D-189-02。以前は列挙） --}}
     @include('partials.list.list-panel', [

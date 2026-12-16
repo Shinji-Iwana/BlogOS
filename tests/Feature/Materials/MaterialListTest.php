@@ -49,8 +49,10 @@ class MaterialListTest extends TestCase
             ->assertDontSee('種類：')
             ->assertDontSee('onchange="this.form.submit()"', false)
             ->assertDontSee('絞り込みを外す')
-            // 一覧パネル：検索条件 → 全○件 → 表 → 全○件を表示とページ送り
-            ->assertSeeInOrder(['<p class="list-conditions-title">検索条件</p>', '<tr><th>種類</th><td>全て</td></tr>', '<tr><th>カテゴリ</th><td>全て</td></tr>', '<p class="list-count">全2件</p>', '全2件を表示', '<strong aria-current="page">1</strong>'], false);
+            // 一覧パネル：全○件 → 表 → 全○件を表示とページ送り。指定なしなら検索条件は出さない（条件パネルの欄は「（指定なし）」。D-194-06）
+            ->assertSee('<option value="">（指定なし）</option>', false)
+            ->assertDontSee('<p class="list-conditions-title">検索条件</p>', false)
+            ->assertSeeInOrder(['<p class="list-count">全2件</p>', '全2件を表示', '<strong aria-current="page">1</strong>'], false);
 
         $this->get(route('materials.index', ['kind' => 'book', 'category' => $js->id]))->assertOk()
             ->assertSee('<option value="book" selected>', false)

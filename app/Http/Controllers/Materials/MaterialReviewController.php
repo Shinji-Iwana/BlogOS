@@ -11,6 +11,7 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Repositories\MaterialRepository;
 use App\Services\Ai\AiApiPolicy;
+use App\Support\SortableList;
 use Illuminate\Http\Request;
 
 /**
@@ -30,7 +31,7 @@ class MaterialReviewController extends Controller
     ) {
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
 
@@ -43,6 +44,7 @@ class MaterialReviewController extends Controller
                 continue;
             }
             $key = ($article instanceof Post ? 'posts:' : 'pages:') . $article->id;
+            $articles[$key]['key'] ??= $key;
             $articles[$key]['article'] ??= $article;
             $articles[$key]['items'][] = ['material' => $record->material, 'reason' => $reason];
         }
@@ -52,7 +54,11 @@ class MaterialReviewController extends Controller
 
         return view('materials.reviews.index', [
             'blog'          => $blog,
-            'articles'      => $articles,
+            // 見直しが必要な記事：共通の表（全○件・見出しでの並べ替え・最初は記事のタイトルの順（↑）・ページ送り。D-193-06）
+            'articles'      => new SortableList($articles, 'articles', [
+                'title'     => fn ($row) => $row['article']->title_raw ?: '（タイトルなし）',
+                'materials' => fn ($row) => count($row['items']),
+            ], ['title', 'asc'], $request),
             'reviews'       => $reviews,
             'materialNames' => $materialNames,
             'pending'       => $this->materials->pendingReviewArticles($blog->id),

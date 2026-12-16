@@ -104,13 +104,16 @@ class ImageListScreenTest extends TestCase
 
     public function test_filters_are_in_condition_panel_and_shown_in_list_panel(): void
     {
-        // 何も選ばないとき：検索条件は「全て」
+        // 何も選ばないとき：条件パネルの欄は「（指定なし）」で、一覧パネルに検索条件を出さない（D-194-06）
         $this->get(route('images.index'))->assertOk()
             ->assertSee('<section class="panel list-filter-panel" id="images-filter">', false)
             ->assertSee('<select name="kind">', false)
             ->assertSee('<select name="status">', false)
             ->assertSee('<button type="submit" class="btn-secondary">検索</button>', false)
-            ->assertSeeInOrder(['<section class="panel list-panel" id="images-panel">', '<p class="list-conditions-title">検索条件</p>', '<tr><th>種類</th><td>全て</td></tr>', '<tr><th>状態</th><td>全て</td></tr>', '<p class="list-count">全2件</p>'], false)
+            ->assertSee('<option value="">（指定なし）</option>', false)
+            ->assertDontSee('全て</option>', false)
+            ->assertSeeInOrder(['<section class="panel list-panel" id="images-panel">', '<p class="list-count">全2件</p>'], false)
+            ->assertDontSee('<p class="list-conditions-title">検索条件</p>', false)
             ->assertSee('図解の案')->assertSee('確認済みの画面')
             // 以前の種類・状態のリンクはない
             ->assertDontSee('種類：')
@@ -122,6 +125,8 @@ class ImageListScreenTest extends TestCase
             ->assertSee('<option value="ready" selected>', false)
             ->assertSee('<tr><th>種類</th><td>' . ImageKind::Screenshot->label() . '</td></tr>', false)
             ->assertSee('<tr><th>状態</th><td>' . ImageStatus::Ready->label() . '</td></tr>', false)
+            // 指定なしの出どころは出さない
+            ->assertDontSee('<tr><th>出どころ</th>', false)
             ->assertSee('<p class="list-count">全1件</p>', false)
             ->assertSee('確認済みの画面')->assertDontSee('図解の案');
     }
@@ -146,7 +151,7 @@ class ImageListScreenTest extends TestCase
         $edit = route('terms.edit', ['type' => 'media', 'id' => $only->id]);
         $this->get(route('images.index'))->assertOk()
             ->assertSee('<select name="origin">', false)
-            ->assertSee('<tr><th>出どころ</th><td>全て</td></tr>', false)
+            ->assertDontSee('<tr><th>出どころ</th>', false)
             ->assertSee('<p class="list-count">全4件</p>', false)
             // 新しい順：BlogOS の画像（今日作った）が先、2020年にアップロードしたメディアが後
             ->assertSeeInOrder(['登録済みの画面', '確認済みの画面', '図解の案', 'WordPressだけの画像'])

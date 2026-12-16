@@ -3,7 +3,8 @@
  *
  * 1. 表示項目のポップアップ（partials/list/settings-modal）：左右の表・→←↑↓・表示ラベル・検索可。「更新」で設定を JSON にして送る
  * 2. 条件パネル（partials/list/filter-panel）：複数選べる選ぶ欄と、選択のポップアップ（partials/list/pick-modal）
- * 3. 一覧の表（partials/list/list-panel）：15行を超える分は、表の中でスクロール（見出しは上に残す。D-153-12）
+ * 3. 一覧の表（partials/list/list-panel・sortable-table）：高さは、どの表も「見出し1行＋折り返しのない1行×15行」に固定し、
+ *    それを超える分は、表の中でスクロール（見出しは上に残す。D-153-12・D-192-01）
  *
  * ポップアップを開く・閉じるのは、共通の JavaScript（layouts/header。data-modal-open・data-modal-close）。
  */
@@ -11,7 +12,7 @@
     'use strict';
 
     const SEPARATOR = ' / ';
-    // 一覧の表の高さ（この行数を超える分は、表の中でスクロール）
+    // 一覧の表の高さ（折り返しのない1行の、この行数分。超える分は、表の中でスクロール）
     const ROWS = 15;
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     // 外せない項目（ID・変更履歴の更新日時）の鍵のアイコン
@@ -253,14 +254,31 @@
     };
 
     // ------------------------------------------------------------------
-    // 3. 一覧の表：15行まで。それより多いときは、表の中でスクロール（D-153-12）
+    // 3. 一覧の表：高さは「見出し1行＋折り返しのない1行×15行」に固定し、超える分は表の中でスクロール（D-153-12・D-192-01）
+    //    以前は、表の1〜15行目の実際の高さにしていたため、折り返しのある表（スマホの幅の、行ごとのカードの形を含む）ほど高くなっていた。
+    //    1行の高さは、表と同じ class の見えない表（見出し1行・折り返しのない1行）を、その場に置いて測る（テーマ・画面の幅の違いも入る）。
+    //    スマホの幅の、行ごとのカードの形（stacked。表ごとに、幅に収まらないときだけ）でも、ふつうの表の形で測る（どの表も同じ高さにするため）。
+    //    行が少ない表は、行の分の高さのまま（上限の高さにする）
     // ------------------------------------------------------------------
+    const fixedHeight = (scroll, table) => {
+        const probe = document.createElement('table');
+        probe.className = table.className;
+        probe.classList.remove('stacked');
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.cssText = 'position:absolute; visibility:hidden; left:0; top:0; width:100%;';
+        probe.innerHTML = '<thead><tr><th style="white-space:nowrap">あ</th></tr></thead><tbody><tr><td style="white-space:nowrap">あ</td></tr></tbody>';
+        scroll.appendChild(probe);
+        const head = probe.tHead.getBoundingClientRect().height;
+        const row = probe.tBodies[0].rows[0].getBoundingClientRect().height;
+        probe.remove();
+
+        return Math.ceil(head + row * ROWS + 1);
+    };
     const fitTables = () => document.querySelectorAll('[data-list-scroll]').forEach((scroll) => {
         scroll.style.maxHeight = '';
         const table = scroll.querySelector('table');
-        const trs = table ? table.querySelectorAll('tbody tr') : [];
-        if (trs.length > ROWS) {
-            scroll.style.maxHeight = Math.ceil(trs[ROWS - 1].getBoundingClientRect().bottom - table.getBoundingClientRect().top + 1) + 'px';
+        if (table) {
+            scroll.style.maxHeight = fixedHeight(scroll, table) + 'px';
         }
     });
 

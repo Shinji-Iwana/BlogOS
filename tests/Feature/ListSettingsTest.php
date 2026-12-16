@@ -236,6 +236,15 @@ class ListSettingsTest extends TestCase
                 // 投稿詳細・固定ページ詳細の「反映記録」パネル、定期実行の詳細の「履歴」パネル（D-189-02・D-189-05）
                 'article-push-operations' => '記事詳細反映記録',
                 'scheduled-task-detail-runs' => '定期実行詳細履歴',
+                // 投稿詳細・固定ページ詳細の「品質評価」「紹介している教材」「記事同士の関係」パネル、インデックスの登録状態の画面（D-193-01・D-193-03）
+                'article-evaluations' => '記事詳細品質評価',
+                'article-materials'   => '記事詳細紹介している教材',
+                'article-relations'   => '記事詳細記事同士の関係',
+                'index-statuses'      => 'インデックスの登録状態',
+                // 投稿詳細・固定ページ詳細の「AI実行履歴」「PageSpeed Insights測定履歴」パネル、編集案の画面の「指摘と対応」パネル（D-194-02・D-194-03・D-194-05）
+                'article-ai-generations' => '記事詳細AI実行履歴',
+                'article-pagespeed-runs' => '記事詳細PageSpeed Insights測定履歴',
+                'draft-revision-findings' => '編集案詳細指摘と対応',
                 default             => '一覧',
             }, $definition->title(), $key);
             $list->rows();

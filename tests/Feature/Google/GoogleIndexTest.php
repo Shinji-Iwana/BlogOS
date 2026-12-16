@@ -108,7 +108,12 @@ class GoogleIndexTest extends TestCase
         $this->get(route('google.index-status'))->assertOk()
             ->assertSee('検出 - インデックス未登録')
             ->assertSee('内部リンクを増やし')
-            ->assertSee('記事3');
+            ->assertSee('記事3')
+            // 記事の一覧は共通の一覧パネル（全○件・最初は分類の順（↑）・行ごとの「AIで改修案を作る」。D-193-03）
+            ->assertSee('id="list-index-statuses-panel"', false)
+            ->assertSee('分類<span class="list-sort-icon" aria-label="昇順">↑</span>', false)
+            ->assertSee('<tr><th>分類</th><td>登録済み以外</td></tr>', false)
+            ->assertSee(e(route('ai.generations.create', ['mode' => 'revision', 'target' => 'posts:' . $discovered->id])), false);
 
         // 改修の指示文に、登録状態と方針を入れる
         $built = app(PromptBuilder::class)->build(AiMode::Revision, $this->blog, $discovered, null, [], null);
