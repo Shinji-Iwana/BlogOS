@@ -5,7 +5,9 @@ namespace App\Services\PageSpeed;
 use App\Models\Page;
 use App\Models\PageSpeedRun;
 use App\Models\Post;
+use App\Support\SortableList;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
@@ -76,6 +78,21 @@ class PageSpeedReportService
     {
         return PageSpeedRun::where('blog_id', $blogId)->whereNull('post_id')->whereNull('page_id')
             ->where('strategy', $strategy)->where('status', 'succeeded')->latest('started_at')->latest('id')->first();
+    }
+
+    /**
+     * 「合格しなかった項目」パネルの共通の表（D-194-04・D-196-01）。測定の結果の中の項目のため、SortableList にする（D-177-01）。
+     * 列は区分・項目・値・点数で、最初は区分の順（パフォーマンス・ユーザー補助・おすすめの方法・SEO。複数の区分の項目は最初の区分）。
+     * PageSpeed Insights詳細（記事ごと）の携帯・デスクトップと、PageSpeed Insights情報のトップページで使う。$name は URL の引数の名前（{$name}_sort など）
+     */
+    public static function auditList(?PageSpeedRun $run, string $name, ?Request $request = null): SortableList
+    {
+        return new SortableList((array) ($run?->failed_audits ?? []), $name, [
+            'category' => fn ($row) => array_search($row['categories'][0] ?? '', array_keys(self::AUDIT_CATEGORIES), true),
+            'title'    => fn ($row) => $row['title'] ?? '',
+            'value'    => fn ($row) => $row['display_value'] ?? null,
+            'score'    => fn ($row) => isset($row['score']) ? (float) $row['score'] : null,
+        ], ['category', 'asc'], $request);
     }
 
     /**

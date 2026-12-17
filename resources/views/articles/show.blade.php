@@ -197,7 +197,7 @@
         <p>まだ測っていません。</p>
     @endif
     <div class="filter-actions">
-        <a href="{{ route('articles.pagespeed', ['type' => $type, 'id' => $article->id]) }}" class="button-link">詳細</a>
+        <a href="{{ route('articles.pagespeed', ['type' => $type, 'id' => $article->id]) }}" class="button-link btn-secondary">詳細</a>
     </div>
     </section>
     {{-- 紹介している教材：共通の一覧パネル（一覧の定義は ArticleMaterialList。D-30・D-193-01。以前は全○件・並べ替えのない表） --}}

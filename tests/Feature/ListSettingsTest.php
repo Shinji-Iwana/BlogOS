@@ -245,7 +245,9 @@ class ListSettingsTest extends TestCase
                 'article-ai-generations' => '記事詳細AI実行履歴',
                 'article-pagespeed-runs' => 'PageSpeed Insights詳細測定履歴',
                 'draft-revision-findings' => '編集案詳細指摘と対応',
-                default             => '一覧',
+                // 教材案一覧の「新しい教材の候補」パネル（D-197-01）
+                'material-candidates' => '教材案一覧新しい教材の候補',
+                default            => '一覧',
             }, $definition->title(), $key);
             $list->rows();
             foreach ($list->columns() as $index => $column) {

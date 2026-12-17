@@ -51,6 +51,7 @@ final class ListDefinitions
         'article-pagespeed-runs' => Definitions\ArticlePageSpeedRunList::class,
         // 編集案の画面の「指摘と対応」パネル（D-194-05）
         'draft-revision-findings' => Definitions\DraftRevisionFindingList::class,
+        'material-candidates'     => Definitions\MaterialCandidateList::class,
         // インデックスの登録状態の画面（D-193-03）
         'index-statuses'         => Definitions\IndexStatusList::class,
         'category-articles'      => Definitions\CategoryArticleList::class,

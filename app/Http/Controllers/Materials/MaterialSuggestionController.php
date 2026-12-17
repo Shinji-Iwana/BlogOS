@@ -13,6 +13,8 @@ use App\Models\MaterialSuggestion;
 use App\Repositories\MaterialRepository;
 use App\Services\Materials\MaterialService;
 use App\Support\AffiliateLink;
+use App\Support\ListSettings\Definitions\MaterialCandidateList;
+use App\Support\ListSettings\ListTable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -67,7 +69,7 @@ class MaterialSuggestionController extends Controller
     ) {
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $blog = $this->selectedBlog();
 
@@ -75,6 +77,8 @@ class MaterialSuggestionController extends Controller
         return view('materials.suggestions.index', $this->materialDiscoveryModal($blog) + [
             'blog'        => $blog,
             'suggestions' => $this->materials->pendingSuggestions($blog->id),
+            // 「新しい教材の候補」パネル：共通の一覧パネル（D-197-01。以前は決まった列の表）
+            'candidateList' => new ListTable(app(MaterialCandidateList::class), $request),
         ]);
     }
 

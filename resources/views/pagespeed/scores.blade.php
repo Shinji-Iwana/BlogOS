@@ -1,13 +1,12 @@
 {{--
     PageSpeed Insights の結果の表（D-78。記事の画面のパネル・PageSpeed Insights情報の画面のトップページ）。
-    受け取る値：$runs（[見出し => PageSpeedRun|null]。例：['携帯' => …, 'デスクトップ' => …]）、$withoutAudits（任意。true なら合格しなかった項目を出さない。記事の画面は、端末ごとのパネルで出す。D-194-04）
+    受け取る値：$runs（[見出し => PageSpeedRun|null]。例：['携帯' => …, 'デスクトップ' => …]）
 
     4つの区分の点数は、表の上の円グラフ（pagespeed/gauges。Lighthouse と同じ区切り）で出し、表には出さない（D-82-05）。
     実際の利用者の値は、Chrome の利用者の記録（直近28日の75パーセンタイル）で、アクセスが少ないとない。
-    合格しなかった項目は、区分ごとにたたんで出す。
+    合格しなかった項目は、この表の下の別のパネル（pagespeed/audit-panel）で出す（D-194-04・D-196-01。以前はこの表の下に区分ごとにたたんで出した）。
 --}}
 @php
-    $report = \App\Services\PageSpeed\PageSpeedReportService::class;
     $ms = fn ($value) => $value !== null ? number_format($value / 1000, 1) . '秒' : '-';
     $field = fn ($run, $prefix) => $run && $run->{$prefix . '_category'}
         ? (\App\Models\PageSpeedRun::FIELD_CATEGORIES[$run->{$prefix . '_category'}] ?? $run->{$prefix . '_category'})
@@ -58,24 +57,3 @@
     </table>
 </div>
 
-{{-- 合格しなかった項目（区分ごと） --}}
-@foreach (($withoutAudits ?? false) ? [] : $runs as $label => $run)
-    @if ($run && $run->failed_audits)
-        <details>
-            <summary>{{ $label }}：合格しなかった項目（{{ count($run->failed_audits) }}件）</summary>
-            @foreach ($report::AUDIT_CATEGORIES as $categoryKey => $categoryLabel)
-                @php
-                    $audits = array_filter($run->failed_audits, fn ($audit) => in_array($categoryKey, $audit['categories'] ?? [], true));
-                @endphp
-                @if ($audits !== [])
-                    <p><strong>{{ $categoryLabel }}</strong></p>
-                    <ul>
-                        @foreach ($audits as $audit)
-                            <li>{{ $audit['title'] }}{{ ! empty($audit['display_value']) ? '（' . $audit['display_value'] . '）' : '' }}</li>
-                        @endforeach
-                    </ul>
-                @endif
-            @endforeach
-        </details>
-    @endif
-@endforeach

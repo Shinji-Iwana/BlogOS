@@ -125,7 +125,7 @@ input[type="submit"]:disabled {
    ・何も付けない：主な操作（スーツの赤と金）
    ・.btn-secondary：補助の操作（HUD の青白い線）
    ・赤枠の .btn-danger（取り消せない・壊す操作）は、なくした。削除・破棄・取り消し・解除も、主な操作と同じ見た目（D-122）
-   ・a.button-link：主な操作へのリンクを、ボタンの形で出す
+   ・a.button-link：主な操作へのリンクを、ボタンの形で出す（a.button-link.btn-secondary は、補助の操作へのリンク。青白い線。D-197-03）
    ・a.panel-icon-link：パネルの題名の行の右端の、画面を開くアイコン（DB。partials/panel-title。D-134-02）。補助の操作のボタンと同じ見た目
    public/css/blogos.css では何もしないため、blank の見た目は変わらない。
    ========================================================== */
@@ -263,6 +263,23 @@ button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-but
 button.btn-secondary:not(.blog-switch-button):not(.logout-button):not(.voice-button):focus-visible,
 a.panel-icon-link:hover,
 a.panel-icon-link:focus-visible {
+    --btn-line: var(--im-cyan);
+    filter: drop-shadow(0 0 6px var(--btn-glow));
+}
+
+/* 補助の操作へのリンクを、ボタンの形で出す（a.button-link.btn-secondary。補助の操作のボタンと同じ青白い線。
+   例：投稿詳細・固定ページ詳細の「ページの速さ」パネルの「詳細」。D-197-03） */
+a.button-link.btn-secondary {
+    color: var(--im-cyan);
+    --btn-fill: rgba(102, 217, 255, 0.06);
+    --btn-line: var(--im-line-strong);
+    --btn-glow: rgba(102, 217, 255, 0.45);
+    --btn-bw: 1px;
+}
+
+a.button-link.btn-secondary:hover,
+a.button-link.btn-secondary:focus-visible {
+    color: var(--im-cyan-bright);
     --btn-line: var(--im-cyan);
     filter: drop-shadow(0 0 6px var(--btn-glow));
 }

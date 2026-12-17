@@ -181,7 +181,7 @@ class PageSpeedTest extends TestCase
         // 投稿詳細の「ページの速さ」パネルは、円グラフ8つと「詳細」ボタンだけ（D-195-01）
         $detailUrl = route('articles.pagespeed', ['type' => 'posts', 'id' => $post->id]);
         $html = $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()
-            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'class="score-gauge-rows"', '>45</span>', '>95</span>', '<a href="' . $detailUrl . '" class="button-link">詳細</a>', '</section>'], false)
+            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'class="score-gauge-rows"', '>45</span>', '>95</span>', '<a href="' . $detailUrl . '" class="button-link btn-secondary">詳細</a>', '</section>'], false)
             ->assertDontSee('action="' . route('pagespeed.measure') . '"', false)
             ->assertDontSee('：合格しなかった項目</h2>', false)
             ->assertDontSee('id="list-article-pagespeed-runs-panel"', false)
@@ -237,7 +237,7 @@ class PageSpeedTest extends TestCase
 
         // まだ測っていなくても、「詳細」ボタンは出す（D-195-01）
         $this->get(route('articles.show', ['type' => 'pages', 'id' => $page->id]))->assertOk()
-            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'まだ測っていません。', '<a href="' . $detailUrl . '" class="button-link">詳細</a>'], false);
+            ->assertSeeInOrder(['<h2>ページの速さ（PageSpeed Insights）', 'まだ測っていません。', '<a href="' . $detailUrl . '" class="button-link btn-secondary">詳細</a>'], false);
 
         $this->get($detailUrl)->assertOk()
             ->assertSee('<h1>PageSpeed Insights：固定ページ5</h1>', false)
@@ -259,7 +259,7 @@ class PageSpeedTest extends TestCase
         $this->succeededRun($first, 'mobile', 30, [$alt]);
         $this->succeededRun($first, 'mobile', 80, [$alt]);
         $this->succeededRun($second, 'mobile', 40, [$alt]);
-        $this->succeededRun(null, 'mobile', 70);
+        $this->succeededRun(null, 'mobile', 70, [$alt, ['id' => 'speed-index', 'categories' => ['performance'], 'title' => 'Speed Index', 'score' => 0.7, 'display_value' => '4.6 秒']]);
         $this->succeededRun($first, 'desktop', 99);
 
         $this->get(route('pagespeed.index'))->assertOk()
@@ -272,7 +272,11 @@ class PageSpeedTest extends TestCase
                 '<h2>記事のまとめ', 'class="score-gauge-rows"', '記事の平均', '2件の平均', 'score-gauge-mid', '>60.0</span>', 'パフォーマンス', '<table class="data">'], false)
             // パフォーマンスの平均 (80 + 40) / 2
             ->assertSeeInOrder(['パフォーマンス', '60', '0件', '1件', '1件'])
-            ->assertSeeInOrder(['画像要素に [alt] 属性が指定されていません', 'ユーザー補助 / SEO', '2件'])
+            ->assertSeeInOrder(['<h2>多い問題', '画像要素に [alt] 属性が指定されていません', 'ユーザー補助 / SEO', '2件'], false)
+            // トップページの合格しなかった項目は、「トップページ」パネルの下の別のパネルの共通の表（最初は区分の順。D-196-01。以前はたたんだ列挙）
+            ->assertDontSee('：合格しなかった項目（')
+            ->assertSeeInOrder(['<h2>トップページ（携帯）</h2>', 'トップページを今すぐ測定', '<h2>トップページ（携帯）：合格しなかった項目</h2>', '最新の測定（', '<p class="list-count">全2件</p>',
+                '区分<span class="list-sort-icon" aria-label="昇順">↑</span>', 'パフォーマンス', 'Speed Index', '4.6 秒', '70', 'ユーザー補助 / SEO', '画像要素に [alt] 属性が指定されていません', '<h2>記事のまとめ'], false)
             // 記事ごとの最新の結果は、点数の低い順
             ->assertSeeInOrder(['記事2', '記事1'])
             ->assertSee(route('articles.show', ['type' => 'posts', 'id' => $first->id]))
@@ -289,6 +293,9 @@ class PageSpeedTest extends TestCase
         // デスクトップに切り替える
         $this->get(route('pagespeed.index', ['strategy' => 'desktop']))->assertOk()
             ->assertSee('記事のまとめ（デスクトップ）')
+            // 測っていない端末も、合格しなかった項目のパネルを出す。並べ替えのリンクは端末を引き継ぐ
+            ->assertSeeInOrder(['<h2>トップページ（デスクトップ）：合格しなかった項目</h2>', 'まだ測っていません。', '<p class="list-count">全0件</p>'], false)
+            ->assertSee('strategy=desktop&amp;home_audits_sort=category', false)
             ->assertSee('測った記事：1件');
 
         // メニューの「情報」から開ける

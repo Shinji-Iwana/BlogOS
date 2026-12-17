@@ -32,7 +32,12 @@ class InternalLinkCheckController extends Controller
                     'url'    => fn ($row) => $row['link']->target_url,
                     'reason' => fn ($row) => $row['reason'],
                 ], ['source', 'asc'], $request)]),
-            'articles' => collect($result['articles'])->groupBy('kind'),
+            // 孤立記事・ロードマップに載っていない記事・内部リンクがない記事の表：種類ごとの共通の表（全○件・見出しでの並べ替え・最初は記事の順（↑）・ページ送り。D-197-02。以前はたたんだ列挙）
+            'articles' => collect(['orphan', 'not_in_roadmap', 'no_outbound'])->mapWithKeys(fn ($kind) => [$kind => new SortableList(
+                collect($result['articles'])->where('kind', $kind)->values(), $kind . '_articles', [
+                    'article' => fn ($row) => $row['article']->title_raw ?: '（タイトルなし）',
+                    'reason'  => fn ($row) => $row['reason'],
+                ], ['article', 'asc'], $request)]),
             // リンク切れがある記事の数（まとめて改修するリンクの文）
             'brokenArticles' => collect($result['links'])->where('kind', 'broken')->map(fn ($row) => $row['source']::class . $row['source']->id)->unique()->count(),
         ]);

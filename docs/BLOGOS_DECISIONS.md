@@ -3382,6 +3382,38 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Http/Controllers/Articles/ArticlePageSpeedController.php（新規）、ArticleController、routes/web.php、articles/pagespeed（新規）・articles/show、ArticlePageSpeedRunList。
 * テスト：PageSpeedTest（投稿詳細の円グラフと「詳細」ボタン・PageSpeed Insights詳細の4つのパネル・今すぐ測定の戻り先・固定ページ・ない記事）・ListSettingsTest。
 
+### 項目196：PageSpeed Insights情報のトップページの「合格しなかった項目」をパネルにする（2026-12-17）
+
+利用者の指示：PageSpeed Insights情報の画面の「トップページ」パネルの中のたたんだ「合格しなかった項目」を、PageSpeed Insights詳細（D-194-04・D-195-01）と同じく、パネルに分けて一覧表で出す。
+
+**D-196-01 PageSpeed Insights情報の「トップページ」パネルの下に「トップページ（携帯／デスクトップ）：合格しなかった項目」パネルを足し、トップページの最新の測定の合格しなかった項目を共通の表で出す**
+* 表は PageSpeed Insights詳細の「携帯：合格しなかった項目」「デスクトップ：合格しなかった項目」と同じ（共通の表。列は区分・項目・値・点数。最初は区分の順）。パネルの部品（pagespeed/audit-panel）と表の作り方（PageSpeedReportService::auditList）を、2つの画面で共通にした。
+* 端末は、画面の「表示条件」で選んだ方だけ（以前のたたんだ列挙と同じ）。測っていないときも、パネルを出す（「まだ測っていません。」と0件の表）。
+* 以前の「トップページ」パネルの中のたたんだ列挙はなくした。結果の表の部品（pagespeed/scores）から、たたんだ列挙を出す部分をなくした（使う画面がなくなったため）。
+
+* 実装：PageSpeedReportService（auditList）、PageSpeedController・ArticlePageSpeedController、pagespeed/index・pagespeed/scores・articles/pagespeed、pagespeed/audit-panel・pagespeed/partials/audit-row（新規。articles/partials/audit-row から移した）。
+* テスト：PageSpeedTest。
+
+### 項目197：教材案一覧の「新しい教材の候補」と、内部リンクの確認の記事の列挙を共通の形にし、「詳細」ボタンを青にする（2026-12-18）
+
+利用者の指示：教材案一覧の「新しい教材の候補」パネルの表に、共通ルールを当てる。内部リンクの確認の「孤立記事」「内部リンクがない記事」などのたたんだ列挙を、共通ルールの一覧表にする。投稿詳細・固定ページ詳細の「ページの速さ」パネルの「詳細」ボタンを、赤ではなく青のボタンにする。
+
+**D-197-01 教材案一覧の「新しい教材の候補」パネルを、共通の一覧パネルにする**
+* 1つの DB のテーブル（material_suggestions）の行のため、共通の一覧パネル（D-160-03）。一覧の定義：MaterialCandidateList（material-candidates。題名「教材案一覧新しい教材の候補」）。行は、選択中のブログの確認待ちの新しい教材の候補。最初は ID の昇順（作った順）。
+* 項目：名前・種類・版・出版日・新しい版の元の教材・AIの理由・作成日時（以前の表と同じ中身。新しい版の元の教材は、以前は名前の下の注記）。以前の「確認する」のリンクは、ID のリンク（候補の確認の画面）にした。
+* 題名の行は「企画」（AI）→ DB → 設定（歯車）のアイコン。候補が0件でもパネルを出す（D-172-02 のまま）。条件パネル・履歴パネルは出さない。
+* 「教材の情報の案」パネルは、指示の対象外のため、今の表のまま。
+
+**D-197-02 内部リンクの確認の「孤立記事」「ロードマップに載っていない記事」「内部リンクがない記事」を、種類ごとの共通の表にする**
+* 画面で集めた行のため、共通の表（SortableList。D-177-01）。列は記事・内容。最初は記事の順（↑）。上の3つ（リンク切れ・古い URL・カテゴリの一覧へのリンク。D-193-05）と同じ形。
+* 以前の題名の件数（「孤立記事（69件）」など）と、たたんだ列挙（20件より多いときは閉じていた）はなくした。件数は「全○件」で出す。
+
+**D-197-03 投稿詳細・固定ページ詳細の「ページの速さ」パネルの「詳細」ボタンを、補助の操作の見た目（青）にする**
+* 画面を開くリンクをボタンの形にする a.button-link は主な操作の見た目（赤と金）のため、補助の操作のリンクの形 a.button-link.btn-secondary（補助の操作のボタンと同じ青白い線）を ironman のテーマに足した。blank のテーマの見た目は変わらない。
+
+* 実装：app/Support/ListSettings/Definitions/MaterialCandidateList.php（新規）、ListDefinitions.php、MaterialSuggestionController・InternalLinkCheckController、materials/suggestions/index・articles/link-check・articles/show、articles/partials/link-check-article-row（新規）、public/themes/ironman/css/components/form.css。
+* テスト：MaterialTest・PlanningPopupTest・InternalLinkCheckTest・PageSpeedTest・ListSettingsTest。
+
 
 
 | 事項 | 決める時期 |

@@ -1,7 +1,8 @@
 {{--
     AIが作った教材の案の一覧（D-30）：教材の情報の案と、新しい教材の候補
 
-    「新しい教材の候補」のパネルは、候補が0件でもいつも出し、題名の行の AI（OpenAI）のアイコン「企画」から、
+    「新しい教材の候補」のパネルは、共通の一覧パネル（partials/list/list-panel。一覧の定義は MaterialCandidateList。D-197-01）。
+    候補が0件でもいつも出し、題名の行の AI（OpenAI）のアイコン「企画」から、
     教材の企画のポップアップ（AI で新しい教材の候補を探す。教材一覧と共通）を開く（D-172-02。以前は画面「AIで新しい教材の候補を探す」へのリンク）
 --}}
 
@@ -28,13 +29,12 @@
         登録するまで、教材は変わりません。
     </p>
 
-        @foreach ([\App\Enums\MaterialSuggestionType::Research, \App\Enums\MaterialSuggestionType::Candidate] as $type)
+        {{-- 教材の情報の案は、あるときだけ出す --}}
+        @foreach ([\App\Enums\MaterialSuggestionType::Research] as $type)
             @php $rows = $suggestions->where('type', $type); @endphp
-            @php $isCandidate = $type === \App\Enums\MaterialSuggestionType::Candidate; @endphp
-            {{-- 教材の情報の案は、あるときだけ出す。新しい教材の候補は、いつも出す（「企画」のアイコンを押せるように。D-172-02） --}}
-            @continue($rows->isEmpty() && ! $isCandidate)
+            @continue($rows->isEmpty())
             <section class="panel" id="{{ $type->value }}">
-            @include('partials.panel-title', ['title' => $type->label() . '：' . $rows->count() . '件'] + ($isCandidate ? ['aiModal' => 'material-discovery-modal', 'aiTitle' => '企画'] : []))
+            @include('partials.panel-title', ['title' => $type->label() . '：' . $rows->count() . '件'])
             @php $rowPage = \App\Support\ListPage::of($rows->values(), $type->value . '_page')->fragment($type->value); @endphp
             @include('partials.history-count', ['paginator' => $rowPage, 'order' => '作った順'])
             <div style="overflow-x:auto;">
@@ -67,6 +67,18 @@
             {{ $rowPage->links() }}
             </section>
         @endforeach
+
+        {{-- 新しい教材の候補：共通の一覧パネル（一覧の定義は MaterialCandidateList。D-197-01。以前は決まった列の表）。
+             いつも出す（題名の行の「企画」のアイコンを押せるように。D-172-02）。以前の「確認する」のリンクは、ID のリンク --}}
+        <a id="{{ \App\Enums\MaterialSuggestionType::Candidate->value }}"></a>
+        @include('partials.list.list-panel', [
+            'list'    => $candidateList,
+            'title'   => \App\Enums\MaterialSuggestionType::Candidate->label(),
+            'dbUrl'   => route('database.blogos-db.index', ['table' => 'material_suggestions']),
+            'dbTitle' => '素材の提案',
+            'aiModal' => 'material-discovery-modal',
+            'aiTitle' => '企画',
+        ])
 
     {{-- 教材の「企画」のポップアップ（AI のモード。教材一覧と共通の部品）。ironman のパネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
     @include('materials.partials.discovery-modal', ['discoverySelected' => 0])

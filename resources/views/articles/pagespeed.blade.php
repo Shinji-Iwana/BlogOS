@@ -25,7 +25,7 @@
         {{-- 表の上に、4つの区分 × 携帯・デスクトップの点数の円グラフ（D-78-09） --}}
         @include('pagespeed.gauges', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']]])
         {{-- 合格しなかった項目は、下の端末ごとのパネルで出す（D-194-04） --}}
-        @include('pagespeed.scores', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']], 'withoutAudits' => true])
+        @include('pagespeed.scores', ['runs' => ['携帯' => $pagespeed['mobile'], 'デスクトップ' => $pagespeed['desktop']]])
     @else
         <p>まだ測っていません。</p>
     @endif
@@ -48,17 +48,9 @@
         'dbTitle' => 'PageSpeed Insightsの測定',
     ])
 
-    {{-- 携帯・デスクトップの合格しなかった項目：端末ごとの最新の結果の共通の表（D-194-04） --}}
+    {{-- 携帯・デスクトップの合格しなかった項目：端末ごとの最新の結果の共通の表（共通のパネル pagespeed/audit-panel。D-194-04） --}}
     @foreach ($auditLists as $auditList)
-        <section class="panel">
-        <h2>{{ $auditList['label'] }}：合格しなかった項目</h2>
-        <p class="text-muted">@if ($auditList['run'])最新の測定（{{ \App\Support\DisplayTime::format($auditList['run']->started_at, 'Y-m-d H:i') }}）の結果です。点数は 0〜100（90 以上で合格）。@else まだ測っていません。@endif</p>
-        @include('partials.list.sortable-table', [
-            'list'    => $auditList['list'],
-            'columns' => [['heading' => '区分', 'key' => 'category'], ['heading' => '項目', 'key' => 'title'], ['heading' => '値', 'key' => 'value'], ['heading' => '点数', 'key' => 'score']],
-            'row'     => 'articles.partials.audit-row',
-        ])
-        </section>
+        @include('pagespeed.audit-panel', ['title' => $auditList['label'] . '：合格しなかった項目', 'run' => $auditList['run'], 'list' => $auditList['list']])
     @endforeach
 
 @endsection

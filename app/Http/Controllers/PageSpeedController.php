@@ -44,11 +44,15 @@ class PageSpeedController extends Controller
             'at'          => 'started_at',
         ], ['performance', 'asc']);
 
+        $home = $blog ? $report->latestForHome($blog->id, $strategy) : null;
+
         return view('pagespeed.index', [
             'blog'       => $blog,
             'strategy'   => $strategy,
             'configured' => $service->isConfigured(),
-            'home'       => $blog ? $report->latestForHome($blog->id, $strategy) : null,
+            'home'       => $home,
+            // 「トップページ：合格しなかった項目」パネルの共通の表（最初は区分の順。D-196-01。以前は「トップページ」パネルの中のたたんだ列挙）
+            'homeAudits' => PageSpeedReportService::auditList($home, 'home_audits', $request),
             'summary'    => $blog ? $report->summary($blog->id, $strategy) : null,
             'failures'   => $failures,
             'articles'   => $articles,

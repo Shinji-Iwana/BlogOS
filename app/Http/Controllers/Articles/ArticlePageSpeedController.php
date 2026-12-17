@@ -9,7 +9,6 @@ use App\Repositories\ArticleRepository;
 use App\Services\PageSpeed\PageSpeedReportService;
 use App\Support\ListSettings\Definitions\ArticlePageSpeedRunList;
 use App\Support\ListSettings\ListTable;
-use App\Support\SortableList;
 use Illuminate\Http\Request;
 
 /**
@@ -50,12 +49,7 @@ class ArticlePageSpeedController extends Controller
             'auditLists' => collect(['mobile' => '携帯', 'desktop' => 'デスクトップ'])->map(fn ($label, $strategy) => [
                 'label' => $label,
                 'run'   => $pagespeed[$strategy],
-                'list'  => new SortableList((array) ($pagespeed[$strategy]?->failed_audits ?? []), $strategy . '_audits', [
-                    'category' => fn ($row) => array_search($row['categories'][0] ?? '', array_keys(PageSpeedReportService::AUDIT_CATEGORIES), true),
-                    'title'    => fn ($row) => $row['title'] ?? '',
-                    'value'    => fn ($row) => $row['display_value'] ?? null,
-                    'score'    => fn ($row) => isset($row['score']) ? (float) $row['score'] : null,
-                ], ['category', 'asc'], $request),
+                'list'  => PageSpeedReportService::auditList($pagespeed[$strategy], $strategy . '_audits', $request),
             ])->all(),
         ]);
     }

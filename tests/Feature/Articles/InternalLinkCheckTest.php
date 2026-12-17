@@ -134,7 +134,11 @@ class InternalLinkCheckTest extends TestCase
         $this->assertSame(2, $counts['not_in_roadmap']);
 
         $this->get(route('links.check'))->assertOk()->assertSeeInOrder(['>リンク切れ</h2>', '全1件', 'リンク元の記事<span class="list-sort-icon" aria-label="昇順">↑</span>'], false)->assertSee('/js/js-basic/xxx.html')
-            ->assertSee('/js/js-document/11.html')->assertSee('リンク切れがある記事（1記事）をまとめて改修する');
+            ->assertSee('/js/js-document/11.html')->assertSee('リンク切れがある記事（1記事）をまとめて改修する')
+            // 孤立記事・ロードマップに載っていない記事・内部リンクがない記事も、種類ごとの共通の表（最初は記事の順。D-197-02。以前はたたんだ列挙）
+            ->assertDontSee('一覧を開く')
+            ->assertSeeInOrder(['<h2 id="orphan">孤立記事</h2>', '<p class="list-count">全2件</p>', '記事<span class="list-sort-icon" aria-label="昇順">↑</span>', 'ロードマップ100', '記事12',
+                '<h2 id="not_in_roadmap">ロードマップに載っていない記事</h2>', '<p class="list-count">全2件</p>', '<h2 id="no_outbound">内部リンクがない記事</h2>'], false);
         $this->get(route('home'))->assertOk()->assertSee('リンク切れが1件あります');
 
         // 機械的に直せるもの（古い URL・カテゴリの一覧 → ロードマップ）は、リンクの切り替えの編集案で直す（仕上げは通さない）

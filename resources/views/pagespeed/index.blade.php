@@ -59,7 +59,7 @@
         <section class="panel">
         <h2>トップページ（{{ $strategyLabel }}）</h2>
         @if ($home)
-            {{-- 表の上に、4つの区分の点数の円グラフ（記事の画面と同じ。D-78-11） --}}
+            {{-- 表の上に、4つの区分の点数の円グラフ（記事の画面と同じ。D-78-11）。合格しなかった項目は、下のパネル（D-196-01） --}}
             @include('pagespeed.gauges', ['runs' => [$strategyLabel => $home]])
             @include('pagespeed.scores', ['runs' => [$strategyLabel => $home]])
         @else
@@ -71,6 +71,9 @@
             <button type="submit" class="btn-secondary">@include('partials.button-icon', ['to' => 'blogos'])トップページを今すぐ測定</button>
         </form>
         </section>
+
+        {{-- トップページの合格しなかった項目：最新の結果の共通の表（PageSpeed Insights詳細と同じパネル。D-196-01。以前は「トップページ」パネルの中のたたんだ列挙） --}}
+        @include('pagespeed.audit-panel', ['title' => "トップページ（{$strategyLabel}）：合格しなかった項目", 'run' => $home, 'list' => $homeAudits])
 
         {{-- 記事のまとめ --}}
         <section class="panel">

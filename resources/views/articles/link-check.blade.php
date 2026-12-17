@@ -44,24 +44,14 @@
     @endforeach
 
     @foreach (['orphan', 'not_in_roadmap', 'no_outbound'] as $kind)
-        @php $rows = $articles->get($kind, collect()); @endphp
         <section class="panel">
-        <h2 id="{{ $kind }}">{{ $kinds[$kind] }}（{{ $rows->count() }}件）</h2>
-        @if ($rows->isEmpty())
-            <p>ありません。</p>
-        @else
-            <details @if ($rows->count() <= 20) open @endif>
-                <summary>一覧を開く</summary>
-                <ul>
-                    @foreach ($rows as $row)
-                        <li>
-                            <a href="{{ route('articles.show', ['type' => $row['article'] instanceof \App\Models\Post ? 'posts' : 'pages', 'id' => $row['article']->id]) }}">{{ $row['article']->title_raw ?: '（タイトルなし）' }}</a>
-                            <span class="text-muted">— {{ $row['reason'] }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            </details>
-        @endif
+        <h2 id="{{ $kind }}">{{ $kinds[$kind] }}</h2>
+        {{-- 種類ごとの共通の表（全○件・見出しでの並べ替え・最初は記事の順（↑）・ページ送り。D-197-02。以前は件数を題名に出し、たたんだ列挙） --}}
+        @include('partials.list.sortable-table', [
+            'list'    => $articles[$kind],
+            'columns' => [['heading' => '記事', 'key' => 'article'], ['heading' => '内容', 'key' => 'reason']],
+            'row'     => 'articles.partials.link-check-article-row',
+        ])
         </section>
     @endforeach
 

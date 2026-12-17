@@ -247,7 +247,10 @@ class MaterialTest extends TestCase
         $this->assertSame($book->id, $candidate->related_material_id);
 
         // 情報の案：チェックした項目だけを写す
-        $this->get(route('materials.suggestions.index'))->assertOk()->assertSee('いちばんやさしいJavaScriptの教本 第3版');
+        // 新しい教材の候補は、共通の一覧パネル（最初は ID の昇順。ID から候補の確認の画面。新しい版の元の教材の列。D-197-01）
+        $this->get(route('materials.suggestions.index'))->assertOk()
+            ->assertSeeInOrder(['id="list-material-candidates-panel"', '<p class="list-count">全1件</p>', 'ID<span class="list-sort-icon" aria-label="昇順">↑</span>',
+                'href="' . route('materials.suggestions.show', ['id' => $candidate->id]) . '"', 'いちばんやさしいJavaScriptの教本 第3版', e($book->name)], false);
         $this->get(route('materials.suggestions.show', ['id' => $research->id]))->assertOk()->assertSee('基礎を学べる入門書。');
         $this->post(route('materials.suggestions.apply', ['id' => $research->id]), $this->selected([
             'apply'  => ['topics', 'scenes', 'category_ids', 'published_on'],
