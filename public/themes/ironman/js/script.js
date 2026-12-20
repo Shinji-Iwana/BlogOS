@@ -182,6 +182,8 @@
      * 秒数は、CSS の animation の長さと同じにする。ここにない種類（スライド・フェード・無効）は、足すものがない
      */
     const DRAWER_OPEN_SECONDS = { slide: 0.25, hud: 0.6, holo: 0.75, scan: 0.75, boot: 0.85 };
+    // 開き終わってから、左に残ったトップページの中身が消えるまで（css の drawerHomeOut）
+    const DRAWER_HOME_OUT_SECONDS = 0.2;
     const DRAWER_CLOSE_SECONDS = { hud: 0.45, holo: 0.5, scan: 0.5, boot: 0.6 };
     const REACTOR_MOVE_SECONDS = 0.75;
     const REACTOR_BACK_SECONDS = { spin: 0.7, move: 0.6, ignite: 0.85, shock: 0.75, iris: 0.7 };
@@ -228,6 +230,43 @@
         const endOpening = () => {
             clearTimeout(openTimer);
             drawer.classList.remove('is-opening');
+        };
+
+        // ---- 開く間は、閉じるときと同じく、トップページを残したまま、その上にパネルを重ねる（D-199） ----
+        // アークリアクターが左へ移ると、並び（格子）から抜けてほかのパネルがずれるため、同じ大きさの空きを置いておく
+        let coverTimers = [];
+        let space = null;
+        const keepSpace = () => {
+            const box = reactor.getBoundingClientRect();
+            const place = getComputedStyle(reactor);
+            space = document.createElement('div');
+            space.setAttribute('aria-hidden', 'true');
+            Object.assign(space.style, { width: box.width + 'px', height: box.height + 'px', gridColumn: place.gridColumn, order: place.order });
+            reactor.before(space);
+        };
+        const endCovering = () => {
+            coverTimers.forEach(clearTimeout);
+            coverTimers = [];
+            body.classList.remove('drawer-covering', 'reactor-waiting');
+            if (space) {
+                space.remove();
+                space = null;
+            }
+        };
+        const startCovering = (seconds) => {
+            body.style.setProperty('--drawer-open-time', seconds + 's');
+            body.classList.add('drawer-covering');
+            if (REACTOR_BACK_SECONDS[effectValue('drawer-reactor')]) {
+                keepSpace();
+            } else {
+                // フェード・無効：閉じるときは真ん中に先に戻っているので、開くときも、開き終わるまで真ん中に残す
+                body.classList.add('reactor-waiting');
+                coverTimers.push(setTimeout(() => {
+                    keepSpace();
+                    body.classList.remove('reactor-waiting');
+                }, seconds * 1000));
+            }
+            coverTimers.push(setTimeout(endCovering, (seconds + DRAWER_HOME_OUT_SECONDS) * 1000));
         };
         const endClosing = () => {
             clearTimeout(closeTimer);
@@ -293,6 +332,7 @@
         document.addEventListener('blogos:screen-opening', () => {
             endClosing();
             endOpening();
+            endCovering();
             stopBack();
             reactorFrom = reactor && wide.matches ? reactor.getBoundingClientRect() : null;
             frame.classList.remove('is-loaded');
@@ -300,6 +340,9 @@
             if (seconds) {
                 drawer.classList.add('is-opening');
                 openTimer = setTimeout(endOpening, seconds * 1000);
+                if (reactorFrom) {
+                    startCovering(seconds);
+                }
             }
         });
         document.addEventListener('blogos:screen-opened', () => {
@@ -326,6 +369,11 @@
                 closeTimer = setTimeout(endClosing, seconds * 1000);
             }
             reactorFrom = reactor && wide.matches ? reactor.getBoundingClientRect() : null;
+            if (body.classList.contains('reactor-waiting')) {
+                // 真ん中に残っている間に閉じたとき：戻す動きはいらない
+                reactorFrom = null;
+            }
+            endCovering();
             if (reactorFrom) {
                 stopBack();
                 // 開く途中で閉じたとき：「移動」の動きをやめる

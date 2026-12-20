@@ -7,6 +7,8 @@
    ・上の帯：SCREEN の札・画面の名前・全画面で開く・閉じる。左端の点が、声の操作の状態で光る
    ・トップページ（パソコン・タブレットの幅）：パネルを開いている間は、左の空いた所にアークリアクターだけを出す
      （聞いている・考えている・話している の反応が見えるように。状態のパネル・お知らせ・入口は隠す）
+     開く動きの間は、閉じるときと同じく、トップページを残したままパネルを重ねる（D-199。js/script.js が body に付ける class）
+     ・drawer-covering：トップページの中身を残す　・reactor-waiting：アークリアクターも真ん中に残す
    ========================================================== */
 
 .screen-drawer {
@@ -118,15 +120,15 @@ body.voice-speaking .screen-drawer-signal {
 
 @media (min-width: 769px) {
 
-    body.drawer-open .hud-statusbar,
-    body.drawer-open .hud-messages,
-    body.drawer-open .hud-crew,
-    body.drawer-open .hud-panels,
-    body.drawer-open .hud-connectors {
+    body.drawer-open:not(.drawer-covering) .hud-statusbar,
+    body.drawer-open:not(.drawer-covering) .hud-messages,
+    body.drawer-open:not(.drawer-covering) .hud-crew,
+    body.drawer-open:not(.drawer-covering) .hud-panels,
+    body.drawer-open:not(.reactor-waiting) .hud-connectors {
         display: none;
     }
 
-    body.drawer-open .hud-reactor {
+    body.drawer-open:not(.reactor-waiting) .hud-reactor {
         position: fixed;
         top: calc(var(--drawer-top, 0px) + (100vh - var(--drawer-top, 0px)) / 2);
         left: calc((100vw - var(--drawer-width)) / 2);
@@ -136,7 +138,12 @@ body.voice-speaking .screen-drawer-signal {
         animation: drawerReactorIn 0.4s ease;
     }
 
-    body.drawer-open .hud-reactor .reactor {
+    /* トップページの中身が残っている間は、閉じるときと同じく、パネルの文字の後ろに置く */
+    body.drawer-open.drawer-covering:not(.reactor-waiting) .hud-reactor {
+        z-index: 0;
+    }
+
+    body.drawer-open:not(.reactor-waiting) .hud-reactor .reactor {
         width: 100%;
     }
 

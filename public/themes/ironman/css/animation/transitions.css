@@ -30,6 +30,11 @@ html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"]
 html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"], [data-fx-drawer="boot"]) .screen-drawer.is-closing { visibility: visible; opacity: 1; }
 body.drawer-closing .drawer-fx { display: block; }
 @keyframes fxContent { from { opacity: 0; } }
+/* 開く間は、閉じるときと同じく、トップページの上にパネルを重ねる。開き終わったら、左に残った中身を消す（--drawer-open-time は js/script.js が入れる。D-199） */
+@media (min-width: 769px) {
+  body.drawer-covering :is(.hud-statusbar, .hud-messages, .hud-crew, .hud-panels) { animation: drawerHomeOut 0.2s ease var(--drawer-open-time, 0s) both; }
+}
+@keyframes drawerHomeOut { to { opacity: 0; } }
 
 /* ---- A. HUD展開 ---- */
 html[data-fx-drawer="hud"] .screen-drawer.is-open { animation: hudOpen 0.6s cubic-bezier(.2,.8,.2,1) both; }
@@ -170,7 +175,7 @@ html[data-fx-drawer="boot"] body.drawer-open .drawer-fx .corners { inset: 6px; a
    ========================================================== */
 
 @media (min-width: 769px) {
-  html[data-fx-drawer-reactor="off"] body.drawer-open .hud-reactor { animation: none; }
+  html[data-fx-drawer-reactor="off"] body.drawer-open:not(.reactor-waiting) .hud-reactor { animation: none; }
 }
 
 .reactor-fx {
@@ -183,17 +188,17 @@ html[data-fx-drawer="boot"] body.drawer-open .drawer-fx .corners { inset: 6px; a
 @media (min-width: 769px) {
   body.drawer-open .reactor-fx { display: block; }
   /* 回転しながら */
-  html[data-fx-drawer-reactor="spin"] body.drawer-open .hud-reactor { animation: rSpin 0.7s cubic-bezier(.2,.8,.2,1) both; }
+  html[data-fx-drawer-reactor="spin"] body.drawer-open:not(.reactor-waiting) .hud-reactor { animation: rSpin 0.7s cubic-bezier(.2,.8,.2,1) both; }
   /* 移動：もとの場所（トップページの真ん中）から、左の空いた所へ動く（JavaScript で位置を合わせる） */
-  html[data-fx-drawer-reactor="move"] body.drawer-open .hud-reactor { animation: none; }
+  html[data-fx-drawer-reactor="move"] body.drawer-open:not(.reactor-waiting) .hud-reactor { animation: none; }
   /* 点火：暗いところから、2回ちらついて明るく灯る */
-  html[data-fx-drawer-reactor="ignite"] body.drawer-open .hud-reactor { animation: rIgnite 1.1s linear both; }
+  html[data-fx-drawer-reactor="ignite"] body.drawer-open:not(.reactor-waiting) .hud-reactor { animation: rIgnite 1.1s linear both; }
   /* 衝撃波：光って出た瞬間に、輪が外へ広がる */
-  html[data-fx-drawer-reactor="shock"] body.drawer-open .hud-reactor { animation: rShock 0.8s cubic-bezier(.2,.8,.2,1) both; }
+  html[data-fx-drawer-reactor="shock"] body.drawer-open:not(.reactor-waiting) .hud-reactor { animation: rShock 0.8s cubic-bezier(.2,.8,.2,1) both; }
   html[data-fx-drawer-reactor="shock"] body.drawer-open .reactor-fx .ring { inset: 0; border-radius: 50%; border: 2px solid var(--im-red); box-shadow: 0 0 18px var(--im-red), inset 0 0 18px rgba(255,90,82,.5); animation: rRing 0.9s cubic-bezier(.1,.7,.3,1) both; }
   html[data-fx-drawer-reactor="shock"] body.drawer-open .reactor-fx .ring2 { animation-delay: 0.15s; border-color: var(--im-gold); box-shadow: 0 0 18px var(--im-gold); }
   /* 中心から展開：真ん中から円が広がって映る（縁に光の輪） */
-  html[data-fx-drawer-reactor="iris"] body.drawer-open .hud-reactor { animation: rIris 0.7s cubic-bezier(.3,.7,.2,1) both; }
+  html[data-fx-drawer-reactor="iris"] body.drawer-open:not(.reactor-waiting) .hud-reactor { animation: rIris 0.7s cubic-bezier(.3,.7,.2,1) both; }
   html[data-fx-drawer-reactor="iris"] body.drawer-open .reactor-fx .ring { inset: 0; border-radius: 50%; border: 2px solid var(--im-cyan-bright); box-shadow: 0 0 16px var(--im-cyan), inset 0 0 16px var(--im-cyan); animation: rIrisRing 0.7s cubic-bezier(.3,.7,.2,1) both; }
 }
 /* リアクターが真ん中に戻るまで、パネルへの線を隠す（動いている途中の位置から引かれるため。戻ったら引き直す） */

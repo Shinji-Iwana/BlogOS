@@ -3453,6 +3453,18 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Support/Animations.php・app/Http/Controllers/AnimationController.php・resources/views/animations/（新規）、public/js/animations.js・animation-compare.js（新規）、public/themes/ironman/css/animation/transitions.css（新規）・css/components/crew.css・js/script.js、public/js/blogos.js、MenuItems、layouts/header・head・app、partials/screen-drawer（新規。画面のパネルの枠を分けた）。themes/ironman/components/animation-settings はなくした。
 * テスト：AnimationTest（新規）・ThemeTest・DashboardStatusTest・AiCreditTest。
 
+### 項目199：右パネルを開くときも、閉じるときと同じく、トップページを残したままパネルを重ねる（2026-12-20）
+
+利用者の指示：右パネルを開くときと閉じるときで、背景（トップページ）の見え方が違うため、閉じるときの見え方にそろえる。
+
+**D-199-01 開く動きの間は、トップページの中身を残す**（D-59 の「開いている間は、左にアークリアクターだけを出す」を、開き終わってからにする）
+* 以前は、開き始めた時にトップページの中身を消していたため、開く間の背景が真っ暗だった。開き終わるまで残し、その後0.2秒で左に残った中身を消す。開き終わった後の見え方は変わらない。
+* アークリアクターは、「フェード」「無効」では開き終わるまで真ん中に残し、開き終わってから左に出す（閉じるときは、真ん中に先に戻っているため）。ほかの種類は、今までどおり開き始めから左で動く。どちらも、並びがずれないよう、もとの場所に同じ大きさの空きを置く。
+* ironman の、パソコン・タブレットの幅（769px 以上）だけ。右パネルの開き方が無効のときは、今までどおりすぐに切り替わる。
+
+* 実装：public/themes/ironman/js/script.js（startCovering・endCovering）、css/components/drawer.css・css/animation/transitions.css。
+* テスト：画面の動きのため、Chrome で確かめた（右パネル6種 × アークリアクター7種、幅 1440・900・390px、開く途中で閉じた場合）。
+
 
 
 | 事項 | 決める時期 |
