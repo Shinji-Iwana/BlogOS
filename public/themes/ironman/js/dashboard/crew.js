@@ -149,6 +149,8 @@
         window.addEventListener('resize', drawLines);
         window.addEventListener('load', drawLines);
         WIDE.addEventListener('change', drawLines);
+        // 右パネルを閉じて、アークリアクターが真ん中に戻ったとき（js/script.js。D-198）
+        document.addEventListener('blogos:reactor-placed', drawLines);
         if ('ResizeObserver' in window) {
             new ResizeObserver(() => drawLines()).observe(board);
         }

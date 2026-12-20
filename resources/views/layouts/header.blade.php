@@ -298,8 +298,8 @@
      メニューの「画面のテーマ」を押した場合に表示する。
      data-modal-open="theme-switch-modal" を付けた要素で開く。ブログ切替ポップアップと同じ形。
 
-     表示内容：テーマの名前（説明は「?」）、選択用radio（使用中のテーマを選択済み）、ironman の欄の中のアニメーションの設定、切替ボタン、キャンセルボタン。
-     切り替えた後は、開いていた画面に戻る。アニメーションの設定は、ironman を選んで「切替」を押したときに保存する（D-73-02）。
+     表示内容：テーマの名前（説明は「?」）、選択用radio（使用中のテーマを選択済み）、切替ボタン、キャンセルボタン。
+     切り替えた後は、開いていた画面に戻る。アニメーションの設定は、メニューの「設定 → アニメーション」の画面に移した（D-198）。
      ============================================================== --}}
 
 {{-- 1行の @php(...) と @php … @endphp を同じ画面に混ぜると、Blade が読み違えるため、ブロックで書く --}}
@@ -329,7 +329,7 @@
 
             @foreach ($headerThemes->available() as $key => $theme)
 
-                {{-- テーマの選択欄。説明はテーマ名の「?」に出す。ironman の欄には、アニメーションの設定を入れる（D-73-02） --}}
+                {{-- テーマの選択欄。説明はテーマ名の「?」に出す --}}
                 <div
                     class="blog-switch-option theme-option"
                 >
@@ -349,10 +349,6 @@
                         </label>
                         @include('partials.tip', ['tip' => $theme['description']])
                     </div>
-
-                    @if ($key === 'ironman')
-                        @include('themes.ironman.components.animation-settings')
-                    @endif
 
                 </div>
 
@@ -499,7 +495,7 @@
         // ==========================================================
 
         openButton.addEventListener('click', function () {
-            modal.style.display = 'block';
+            window.BlogOS.openModal(modal);
         });
 
 
@@ -508,7 +504,7 @@
         // ==========================================================
 
         cancelButton.addEventListener('click', function () {
-            modal.style.display = 'none';
+            window.BlogOS.closeModal(modal);
         });
 
 
@@ -521,7 +517,7 @@
 
         modal.addEventListener('click', function (event) {
             if (event.target === modal) {
-                modal.style.display = 'none';
+                window.BlogOS.closeModal(modal);
             }
         });
 
@@ -558,29 +554,7 @@
      「全画面で開く」で、パネルの中の画面を、ふつうの画面として開く。public/js/blogos.js が開く・閉じる。
      ============================================================== --}}
 
-<aside id="screen-drawer" class="screen-drawer" aria-label="画面のパネル" aria-hidden="true">
-    {{-- 見出しの行とパンくずリストを、ヘッダー（BlogOS とメニューバー）と同じく、ひとまとまりに見せる（D-75） --}}
-    <div class="screen-drawer-top">
-        <div class="screen-drawer-head">
-            {{-- 声の操作の状態（聞いている・考えている・話している）。狭い画面で、アークリアクターの代わりに光る --}}
-            <span class="screen-drawer-signal" aria-hidden="true"></span>
-            <span class="screen-drawer-code">SCREEN</span>
-            <span class="screen-drawer-title" id="screen-drawer-title"></span>
-            {{-- パネルの中の画面だけを読み込み直す（ブラウザの再読み込みは、トップページを開き直してパネルが消えるため。D-112-01） --}}
-            <button type="button" class="btn-secondary screen-drawer-reload" id="screen-drawer-reload" title="再読み込み" aria-label="再読み込み">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>{{-- 幅のない文字で1行の高さを持たせ、文字で決まる閉じる（×）と高さをそろえる --}}<span aria-hidden="true">&#8203;</span>
-            </button>
-            {{-- 全画面で開く：パネルの中の画面を、ふつうの画面として開くリンク。再読み込みと同じ形のアイコン（四隅に向く矢印。D-159-02） --}}
-            <a href="#" class="btn-secondary panel-icon-button panel-icon-link screen-drawer-full" id="screen-drawer-full" title="全画面で開く" aria-label="全画面で開く">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M4 4l6 6"/><path d="M20 9V4h-5"/><path d="M20 4l-6 6"/><path d="M4 15v5h5"/><path d="M4 20l6-6"/><path d="M20 15v5h-5"/><path d="M20 20l-6-6"/></svg><span aria-hidden="true">&#8203;</span>
-            </a>
-            <button type="button" class="btn-secondary screen-drawer-close" id="screen-drawer-close" title="閉じる" aria-label="閉じる">×</button>
-        </div>
-        {{-- パンくずリスト（パネルの中で開いた画面の順番。前の画面の名前を押すと戻る。最初の画面から出す。D-75） --}}
-        <nav class="screen-drawer-crumbs" id="screen-drawer-crumbs" aria-label="パネルの中で開いた画面" hidden></nav>
-    </div>
-    <iframe class="screen-drawer-frame" id="screen-drawer-frame" title="画面"></iframe>
-</aside>
+@include('partials.screen-drawer')
 
 
 {{-- ==============================================================
@@ -595,7 +569,8 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
 
-        const close = (modal) => { modal.style.display = 'none'; };
+        // 出す・消すのは、共通の処理（public/js/blogos.js の openModal・closeModal。テーマが動きを付ける。D-198）
+        const close = (modal) => window.BlogOS.closeModal(modal);
 
         // ポップアップのモード（D-100）：アイコンは CSS（data-modal-mode）が切り替え、送るボタンの名前はここで書き換える。
         // 名前は App\Support\ModalMode::SUBMIT_LABELS（情報のモードは、送るボタンを隠す）。モードの一覧も ModalMode から（削除。D-120-01）
@@ -706,12 +681,12 @@
                 if (opener.dataset.modalMode) {
                     setModalMode(modal, opener.dataset.modalMode);
                 }
-                modal.style.display = 'block';
+                window.BlogOS.openModal(modal);
             });
         });
 
         document.querySelectorAll('.site-modal[data-modal-autoopen]').forEach(function (modal) {
-            modal.style.display = 'block';
+            window.BlogOS.openModal(modal);
         });
 
         document.querySelectorAll('.site-modal').forEach(function (modal) {

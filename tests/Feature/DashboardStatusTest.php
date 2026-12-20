@@ -111,9 +111,9 @@ class DashboardStatusTest extends TestCase
         app(ThemeService::class)->select('ironman', null);
         $this->get(route('home'))->assertOk()
             ->assertSee('data-busy="1"', false)
-            ->assertSee('data-status-url="' . route('api.reactor.status') . '"', false)
-            // アニメーションの設定から、動きを見比べる画面へ
-            ->assertSee(route('reactor.compare'));
+            ->assertSee('data-status-url="' . route('api.reactor.status') . '"', false);
+        // 画面「アニメーション」から、動きを見比べる画面へ（D-198）
+        $this->get(route('animations.index'))->assertOk()->assertSee(route('reactor.compare'));
 
         // 動きを見比べる画面：6つの状態を、見比べ用（data-preview）で並べる
         $response = $this->get(route('reactor.compare'))->assertOk()

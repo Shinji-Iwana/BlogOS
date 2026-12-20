@@ -31,7 +31,7 @@ class ReactorController extends Controller
 
     /**
      * 画面「アークリアクターの動き」：状態ごとの動きを並べて見比べる（色は画面の上で選ぶ）。
-     * テーマの選択（ポップアップ）の、ironman のアニメーションの設定から開く。どのテーマを選んでいても、ironman の見た目で出す
+     * 画面「アニメーション」の「アークリアクター」の編集から開く（D-198）。どのテーマを選んでいても、ironman の見た目で出す
      */
     public function compare()
     {

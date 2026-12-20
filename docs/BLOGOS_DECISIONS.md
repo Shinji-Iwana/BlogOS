@@ -3414,6 +3414,45 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Support/ListSettings/Definitions/MaterialCandidateList.php（新規）、ListDefinitions.php、MaterialSuggestionController・InternalLinkCheckController、materials/suggestions/index・articles/link-check・articles/show、articles/partials/link-check-article-row（新規）、public/themes/ironman/css/components/form.css。
 * テスト：MaterialTest・PlanningPopupTest・InternalLinkCheckTest・PageSpeedTest・ListSettingsTest。
 
+### 項目198：ironman のアニメーションの設定を専用の画面に移し、右パネル・ポップアップ・AI稼働状況の画像の動きの種類を選べるようにする（2026-12-20）
+
+利用者の指示：右パネル（画面のパネル）の開き方・右パネルを開いたときのアークリアクター・右パネルの中で画面を移るときの動き・ポップアップの開き方・AI稼働状況の画像の動きについて、確認画面で見比べた動きを、どれも設定で選べるようにして BlogOS に入れる。「テーマ切替」のポップアップは「blank」「ironman」の切り替えだけにし、アニメーションの設定は専用の画面に移す。
+
+**D-198-01 画面「アニメーション」を作り、設定を移す**
+* メニューの「設定」の「画面のテーマ」の下に「アニメーション」を置く。ironman を適用しているときだけ出す（ほかのテーマで URL を開いたときは、使えないことだけを出す）。「テーマ切替」のポップアップの中の設定の欄（D-73-02）はなくした。
+* 一覧は、アニメーション・適用範囲（共通／トップページ／パネル展開）・有効・種類・負荷・編集の列で14項目。「編集」のポップアップで有効・種類を変える。「全て動かす」「全て止める」は、確かめてから変える。
+* 設定は、今までどおりブラウザごとに保存する（localStorage の `blogos.animations`。利用者の判断）。種類は `{名前}-type` として足した。前に選んだ設定はそのまま使える。
+* サーバーは値を知らないため、並べ替え・保存は画面の JavaScript（`public/js/animations.js`）で行い、共通の表（SortableList。D-177-01）は使わない（見た目は同じにした。開発支援AIの判断）。
+* 項目・種類・説明・負荷・初めの値は `App\Support\Animations`。反映する側（ironman の `js/script.js` の ANIMATION_DEFAULTS・ANIMATION_VALUES）と同じことを、テストで確かめる。
+
+**D-198-02 種類を選べる5つの動き**
+* 右パネルの開き方：スライド（以前の動き。初めの値）・HUD展開・ホログラム投影・スキャン・起動シーケンス。
+* 右パネルを開いたときのアークリアクター：フェード（初めの値）・回転しながら・移動・点火・衝撃波・中心から展開。
+* 右パネルの中で画面を移るときの動き：フェード（初めの値）・右パネルに合わせる・ワイプ・ホログラム・スキャン・起動。パンくずリスト・ブラウザの「戻る」で戻るときは、逆向きに動く。
+* ポップアップの開き方：HUD展開・ホログラム投影・スキャン・起動シーケンス。初めの値は無効（以前と同じく、動きなしで出る）。
+* AI稼働状況の画像：上下（初めの値）・浮遊・鼓動・ホログラム・スキャン・作業中・グリッチ。
+* 閉じるときも、選んだ種類の動きで閉じる（開く動きを逆にたどる。利用者の指示）。初めの値は全て以前の動きのため、設定を変えなければ見え方は変わらない。
+* 右パネルを開いている間に「右パネルの開き方」「右パネルを開いたときのアークリアクター」を変えたときは、閉じた後の次に開くときから変わる（開いたままのパネルで、開く動きが始まらないように。開発支援AIの判断）。
+* パソコンの「動きを減らす」設定のときは、全て止める（D-49-04 のまま）。
+
+**D-198-03 右パネルを開くときのロード中の表示は、必ず開き終わってから出す**
+* 開く動きの間は輪を出さず、開き終わっても中の画面がまだ読み込み中のときだけ出す。中の画面は、読み込めたらふわっと出す。設定にはせず、一覧にも出さない（利用者の判断）。ironman だけの動きで、blank は変わらない。
+
+**D-198-04 動きを見比べる画面を、項目ごとに作る**
+* 5つの項目の編集のポップアップのリンクから、別のタブで開く（`/animations/{crew・drawer・drawer-reactor・drawer-nav・modal}`）。アークリアクターは、今までの画面「アークリアクターの動き」（D-76）に、編集のポップアップから行く。
+* 右パネル・ポップアップの画面は、縮めたトップページの見本を種類ごとに並べ、本番と同じ CSS・JavaScript・速さで、そろえて繰り返し動かす。見本の中身は作った値で、DB のデータは使わない。軽くするため、見比べる動きのほかは止め、アークリアクターは止まった画像（`images/reactor-still.webp`）にした。タブを見ていない間は止まる。
+
+**D-198-05 負荷の目安**
+* 新しい5項目の負荷を、Chrome の CPU（1コアを使い切って100。3440×1440 の大きさ・画面を出さない Chrome）で測った。同じ測り方で、アークリアクターは約63（大）、背景の格子の光は約9（中）。
+* AI稼働状況の画像（動いている役が7つのとき、動いている間ずっと）：約8〜9、ホログラムだけ約23 → 中。
+* 動いている1秒足らずの間だけ増える分：右パネルの開き方 約1〜18 → 小、右パネルの中で画面を移るときの動き 約0〜20 → 小、ポップアップの開き方 約2〜14 → 小、右パネルを開いたときのアークリアクター 測り方のばらつきの中 → ごく小。
+
+**D-198-06 ポップアップを出す・消す処理を1つにまとめる**
+* 閉じる動きを付けるため、ポップアップを出す・消す場所を、全て共通の `BlogOS.openModal`・`BlogOS.closeModal`（`public/js/blogos.js`）にした。画面のパネルとポップアップは、開く・閉じる・中の画面を移るときに知らせ（`blogos:screen-*`・`blogos:modal-*`）を出し、動きはテーマの JavaScript が付ける（テーマは見た目だけを担当する。D-16-01）。
+
+* 実装：app/Support/Animations.php・app/Http/Controllers/AnimationController.php・resources/views/animations/（新規）、public/js/animations.js・animation-compare.js（新規）、public/themes/ironman/css/animation/transitions.css（新規）・css/components/crew.css・js/script.js、public/js/blogos.js、MenuItems、layouts/header・head・app、partials/screen-drawer（新規。画面のパネルの枠を分けた）。themes/ironman/components/animation-settings はなくした。
+* テスト：AnimationTest（新規）・ThemeTest・DashboardStatusTest・AiCreditTest。
+
 
 
 | 事項 | 決める時期 |

@@ -22,9 +22,9 @@
 
 
 /* ==========================================================
-   アニメーションの設定（D-73-02）
+   アニメーションの設定（D-73-02・D-198）
    ----------------------------------------------------------
-   設定 → 画面のテーマのポップアップで止めたもの（html の data-anim-{名前}="off"。このブラウザに保存）。
+   画面「アニメーション」で止めたもの（html の data-anim-{名前}="off"。このブラウザに保存）。
    CSS だけで動くものを、ここで止める。背景の格子の光・時計・アークリアクター・線は、js/script.js と js/dashboard/connectors.js が止める。
    ========================================================== */
 
@@ -53,8 +53,7 @@ html[data-anim-blink="off"] .screen-drawer-signal {
     animation: none !important;
 }
 
-/* 画面を開いたときの動き（画面がふわっと出る・横の画面を開いたときのアークリアクター） */
-html[data-anim-page="off"] .site-main,
-html[data-anim-page="off"] .hud-reactor .reactor {
+/* 画面を開いたときの動き（画面がふわっと出る）。右パネルを開いたときのアークリアクターは、別の設定（animation/transitions.css。D-198） */
+html[data-anim-page="off"] .site-main {
     animation: none !important;
 }

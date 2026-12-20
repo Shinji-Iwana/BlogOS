@@ -207,3 +207,76 @@
     padding: 0 4px;
     background: var(--im-bg);
 }
+
+
+/* ==========================================================
+   動いている役の画像の動きの種類（アニメーションの設定 crew。D-198）
+   ----------------------------------------------------------
+   js/script.js（applyAnimations）が html の data-fx-crew に写す。見比べる画面（animations/crew）では、パネルのまとまりごとに付ける。
+   bob（上下）は、上の crewBob のまま。画像の背景は黒（lighten で消している）ので、影は付けず、明るさと、上に重ねる光で見せる
+   ========================================================== */
+
+/* 動かさない（見比べる画面では、html が off で、まとまりごとに種類を付けるため、上下もここで付け直す） */
+[data-fx-crew="off"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: none; }
+[data-fx-crew="bob"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: crewBob 2.4s ease-in-out infinite; }
+
+/* 役ごとに少しずらして、そろって動かないようにする（上下以外） */
+.hud-crew-panel:nth-child(2n) { --d: -1.3s; }
+.hud-crew-panel:nth-child(3n) { --d: -2.1s; }
+.hud-crew-panel:nth-child(4n+3) { --d: -.7s; }
+.hud-crew-figure::before, .hud-crew-figure::after { pointer-events: none; z-index: 1; }
+
+/* 浮遊：ゆらゆら漂い、足元の光が高さに合わせて強まる */
+[data-fx-crew="float"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: cFloat 5s ease-in-out var(--d, 0s) infinite; }
+[data-fx-crew="float"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -6%; height: 22%; background: radial-gradient(closest-side, rgba(102,217,255,.75), transparent); mix-blend-mode: screen; animation: cFloatGlow 5s ease-in-out var(--d, 0s) infinite; }
+
+/* 鼓動：アークリアクターのように、トクン、トクンと光って少しふくらむ */
+[data-fx-crew="pulse"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: cPulse 2s ease-out var(--d, 0s) infinite; }
+[data-fx-crew="pulse"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 60%, rgba(102,217,255,.55), transparent 65%); mix-blend-mode: screen; animation: cPulseGlow 2s ease-out var(--d, 0s) infinite; }
+
+/* ホログラム：走査線が流れ、ときどきちらつく */
+[data-fx-crew="holo"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: cHolo 4.5s linear var(--d, 0s) infinite; }
+[data-fx-crew="holo"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,10,20,.5) 0 1px, rgba(102,217,255,.12) 1px 4px); animation: cLines 0.6s linear infinite; }
+
+/* スキャン：光の線が上から下へなぞる */
+[data-fx-crew="scan"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: none; }
+[data-fx-crew="scan"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; border-bottom: 2px solid var(--im-cyan-bright); background: linear-gradient(0deg, rgba(102,217,255,.5), transparent); mix-blend-mode: screen; animation: cScan 2.8s cubic-bezier(.45,0,.55,1) var(--d, 0s) infinite; }
+
+/* 作業中：小刻みに体を揺らして、手を動かしているように見せる */
+[data-fx-crew="work"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { transform-origin: 50% 100%; animation: cWork 2.4s ease-in-out var(--d, 0s) infinite; }
+
+/* グリッチ：ふだんは静かで、ときどき映像が乱れる */
+[data-fx-crew="glitch"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure img { animation: cGlitch 3.6s steps(1, end) var(--d, 0s) infinite; }
+[data-fx-crew="glitch"] .hud-crew-panel[data-crew-state="running"] .hud-crew-figure::after { content: ""; position: absolute; left: 0; right: 0; height: 7%; background: rgba(102,217,255,.55); mix-blend-mode: screen; opacity: 0; animation: cGlitchBar 3.6s steps(1, end) var(--d, 0s) infinite; }
+
+@keyframes cFloat {
+  0%, 100% { transform: translate(0, 2px) rotate(-1.5deg); }
+  25% { transform: translate(3px, -3px) rotate(0deg); }
+  50% { transform: translate(0, -8px) rotate(1.5deg); }
+  75% { transform: translate(-3px, -3px) rotate(0deg); }
+}
+@keyframes cFloatGlow { 0%, 100% { opacity: .35; transform: scaleX(.75); } 50% { opacity: 1; transform: scaleX(1.1); } }
+@keyframes cPulse { 0%, 60%, 100% { transform: none; filter: none; } 10% { transform: scale(1.05); filter: brightness(1.35); } 22% { transform: scale(1.01); filter: brightness(1.05); } 32% { transform: scale(1.03); filter: brightness(1.2); } }
+@keyframes cPulseGlow { 0%, 65%, 100% { opacity: 0; } 10% { opacity: 1; } 22% { opacity: .3; } 32% { opacity: .7; } }
+@keyframes cHolo {
+  0%, 60%, 100% { opacity: 1; transform: none; filter: brightness(1.1) saturate(.85); }
+  62% { opacity: .45; transform: translateX(2px); } 64% { opacity: 1; filter: brightness(1.6) saturate(.6); }
+  66% { opacity: .6; transform: translateX(-2px); } 69% { opacity: 1; transform: none; filter: brightness(1.1) saturate(.85); }
+}
+@keyframes cLines { to { background-position: 0 4px; } }
+@keyframes cScan { 0% { transform: translateY(-100%); opacity: 1; } 75% { transform: translateY(300%); opacity: 1; } 76%, 100% { transform: translateY(300%); opacity: 0; } }
+@keyframes cWork {
+  0%, 48%, 100% { transform: none; }
+  6%, 18%, 30% { transform: translateY(1px) rotate(-1.2deg) scaleY(.985); }
+  12%, 24%, 36% { transform: rotate(1.2deg) scaleY(1.01); }
+  60%, 80% { transform: rotate(2.2deg); }
+}
+@keyframes cGlitch {
+  0%, 100% { transform: none; filter: none; clip-path: none; }
+  70% { transform: translateX(-5px); filter: hue-rotate(60deg) brightness(1.4); clip-path: inset(0 0 45% 0); }
+  73% { transform: translateX(5px) skewX(-4deg); filter: hue-rotate(-50deg); clip-path: inset(28% 0 0 0); }
+  76% { transform: none; filter: brightness(1.7); clip-path: none; }
+  79% { transform: translateX(3px); filter: hue-rotate(120deg); clip-path: inset(10% 0 22% 0); }
+  82% { transform: none; filter: none; clip-path: none; }
+}
+@keyframes cGlitchBar { 0%, 100% { opacity: 0; } 70% { opacity: 1; top: 52%; } 73% { opacity: 1; top: 22%; } 76% { opacity: 0; } 79% { opacity: 1; top: 76%; } 82% { opacity: 0; } }

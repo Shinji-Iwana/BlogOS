@@ -169,6 +169,8 @@
         // 大きさの変化（画面の幅・書体の読み込み・パネルの中身）で描き直す
         new ResizeObserver(redraw).observe(board);
         WIDE.addEventListener('change', redraw);
+        // 右パネルを閉じて、アークリアクターが真ん中に戻ったとき（js/script.js。D-198）
+        document.addEventListener('blogos:reactor-placed', redraw);
         if (document.fonts) {
             document.fonts.ready.then(redraw);
         }

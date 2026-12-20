@@ -32,7 +32,7 @@
         document.querySelectorAll('[data-notice-popup-open]').forEach((link) => link.addEventListener('click', () => {
             const popup = document.getElementById('notice-popup');
             if (popup) {
-                popup.style.display = 'none';
+                window.BlogOS.closeModal(popup);
             }
         }));
     </script>

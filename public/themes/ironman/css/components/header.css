@@ -495,7 +495,7 @@
     transition: background var(--im-ease), border-color var(--im-ease);
 }
 
-/* 選んでいるテーマの欄（中のアニメーションの設定のチェックでは光らせない） */
+/* 選んでいるテーマの欄 */
 .blog-switch-option:hover,
 .blog-switch-option:has(input:checked):not(.theme-option),
 .theme-option:has(input[name="theme"]:checked) {
@@ -549,25 +549,6 @@
     border-color: var(--im-red);
     box-shadow: 0 0 10px rgba(255, 90, 82, 0.45);
     filter: none;
-}
-
-
-/* ==========================================================
-   アニメーションの設定（画面のテーマのポップアップの中。themes/ironman/components/animation-settings。D-73-02）
-   ========================================================== */
-
-/* 並び方は public/css/blogos.css。ここでは色だけ ironman に合わせる */
-.animation-settings,
-.animation-settings fieldset {
-    border-color: var(--im-line-faint);
-}
-
-.animation-settings legend {
-    padding: 0 6px;
-}
-
-.animation-settings-when label:has(input:disabled) {
-    opacity: 0.5;
 }
 
 

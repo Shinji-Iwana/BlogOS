@@ -1,0 +1,449 @@
+/* ==========================================================
+   animation/transitions.css
+   ----------------------------------------------------------
+   右パネル（画面のパネル）・ポップアップが開く・閉じるとき、右パネルの中で画面を移るときの動き（D-198）。
+
+   ・どの動きにするかは、アニメーションの設定（画面「アニメーション」。このブラウザに保存）で選ぶ。
+     js/script.js（applyAnimations）が、html の data-fx-{drawer・drawer-reactor・drawer-nav・modal} に、動きの種類（無効なら off）を写す。
+     パソコンの「動きを減らす」設定のときは、全て off。
+   ・閉じる間の class（is-closing など）と、光の線・枠の部品（.drawer-fx・.reactor-fx・.nav-fx・.modal-fx-corners）も、js/script.js が付ける。
+     秒数は js/script.js の OPEN_SECONDS・CLOSE_SECONDS などと同じにする。
+   ・slide（右パネル）・fade（アークリアクター・画面の移り）は、もとからの動き（public/css/blogos.css・components/drawer.css・page.css）のまま。
+   ・閉じる動きも animation にする（開く動きの animation が効いていた値は、transition では動かないため）。
+   ========================================================== */
+
+
+/* ==========================================================
+   右パネルの開き方（data-fx-drawer）
+   ========================================================== */
+
+/* 無効：すぐに開く・閉じる */
+html[data-fx-drawer="off"] .screen-drawer { transition: none; }
+
+/* 効果の重ね（パネルと同じ位置。光の線・走査線・四隅の枠をここに出す） */
+.drawer-fx { position: fixed; top: var(--drawer-top, 0px); right: 0; bottom: 0; width: var(--drawer-width); z-index: 95; pointer-events: none; display: none; }
+body.drawer-open .drawer-fx { display: block; }
+.drawer-fx i, .reactor-fx i { position: absolute; display: block; opacity: 0; }
+/* ---- 新しい動きの共通：閉じている間は隠す。閉じる動きは種類ごと（閉じる間だけ、パネルに is-closing・body に drawer-closing を付ける） ---- */
+html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"], [data-fx-drawer="boot"]) .screen-drawer { transform: none; visibility: hidden; opacity: 0; transition: none; }
+html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"], [data-fx-drawer="boot"]) .screen-drawer.is-open,
+html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"], [data-fx-drawer="boot"]) .screen-drawer.is-closing { visibility: visible; opacity: 1; }
+body.drawer-closing .drawer-fx { display: block; }
+@keyframes fxContent { from { opacity: 0; } }
+
+/* ---- A. HUD展開 ---- */
+html[data-fx-drawer="hud"] .screen-drawer.is-open { animation: hudOpen 0.6s cubic-bezier(.2,.8,.2,1) both; }
+html[data-fx-drawer="hud"] .screen-drawer.is-open .screen-drawer-top { animation: fxContent 0.3s ease 0.4s both; }
+@keyframes hudOpen {
+  0% { clip-path: inset(50% 0 50% calc(100% - 3px)); }
+  30% { clip-path: inset(0 0 0 calc(100% - 3px)); }
+  100% { clip-path: inset(0 0 0 -34px); }
+}
+html[data-fx-drawer="hud"] body.drawer-open .drawer-fx .edge {
+  top: 0; bottom: 0; width: 3px; background: var(--im-cyan-bright);
+  box-shadow: 0 0 12px 3px var(--im-cyan), 0 0 36px 8px rgba(102,217,255,.35);
+  animation: hudEdge 0.6s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes hudEdge {
+  0% { left: calc(100% - 3px); top: 50%; bottom: 50%; opacity: 1; }
+  30% { left: calc(100% - 3px); top: 0; bottom: 0; opacity: 1; }
+  90% { left: 0; opacity: 1; }
+  100% { left: 0; opacity: 0; }
+}
+
+/* 閉じる：光の線が左の端に立ち、右へ縮めていき、右の端で線が上下から消える */
+html[data-fx-drawer="hud"] .screen-drawer.is-closing { animation: hudClose 0.45s linear both; }
+@keyframes hudClose {
+  0% { clip-path: inset(0); animation-timing-function: cubic-bezier(.6,0,.7,.6); }
+  70% { clip-path: inset(0 0 0 calc(100% - 3px)); }
+  100% { clip-path: inset(50% 0 50% calc(100% - 3px)); }
+}
+html[data-fx-drawer="hud"] body.drawer-closing .drawer-fx .edge {
+  top: 0; bottom: 0; width: 3px; background: var(--im-cyan-bright);
+  box-shadow: 0 0 12px 3px var(--im-cyan), 0 0 36px 8px rgba(102,217,255,.35);
+  animation: hudEdgeOut 0.45s linear both;
+}
+@keyframes hudEdgeOut {
+  0% { left: 0; top: 0; bottom: 0; opacity: 1; animation-timing-function: cubic-bezier(.6,0,.7,.6); }
+  70% { left: calc(100% - 3px); top: 0; bottom: 0; opacity: 1; }
+  100% { left: calc(100% - 3px); top: 50%; bottom: 50%; opacity: 1; }
+}
+
+/* ---- B. ホログラム投影 ---- */
+html[data-fx-drawer="holo"] .screen-drawer.is-open { transform-origin: 100% 50%; animation: holoOpen 0.75s ease-out both; }
+@keyframes holoOpen {
+  0% { transform: perspective(1400px) rotateY(-30deg) scaleX(.55); opacity: 0; filter: brightness(2.4) saturate(1.6); }
+  35% { opacity: .85; } 42% { opacity: .3; } 50% { opacity: .95; } 56% { opacity: .5; }
+  70% { transform: none; opacity: 1; filter: brightness(1.4); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+html[data-fx-drawer="holo"] body.drawer-open .drawer-fx .lines {
+  inset: 0; background: repeating-linear-gradient(0deg, rgba(102,217,255,.16) 0 1px, transparent 1px 4px);
+  animation: holoLines 0.9s linear both;
+}
+/* 閉じる：走査線が出てちらつき、右奥へ回り込んで消える */
+html[data-fx-drawer="holo"] .screen-drawer.is-closing { transform-origin: 100% 50%; animation: holoClose 0.5s linear both; }
+@keyframes holoClose {
+  0% { transform: perspective(1400px) rotateY(0deg) scaleX(1); opacity: 1; filter: none; }
+  18% { opacity: .5; } 28% { opacity: .95; } 38% { opacity: .35; }
+  46% { transform: perspective(1400px) rotateY(0deg) scaleX(1); opacity: .9; filter: brightness(1.4); animation-timing-function: ease-in; }
+  100% { transform: perspective(1400px) rotateY(-30deg) scaleX(.55); opacity: 0; filter: brightness(2.4) saturate(1.6); }
+}
+html[data-fx-drawer="holo"] body.drawer-closing .drawer-fx .lines {
+  inset: 0; background: repeating-linear-gradient(0deg, rgba(102,217,255,.16) 0 1px, transparent 1px 4px);
+  animation: holoLinesOut 0.5s linear both;
+}
+@keyframes holoLinesOut { 0% { opacity: 0; background-position: 0 60px; } 20%, 46% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
+@keyframes holoLines { 0% { opacity: 0; background-position: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; background-position: 0 60px; } }
+
+/* ---- C. スキャン ---- */
+html[data-fx-drawer="scan"] .screen-drawer.is-open { animation: scanOpen 0.75s linear both; }
+@keyframes scanOpen {
+  0% { transform: translateX(100%); clip-path: inset(0 0 calc(100% - 2px) 0); animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  30% { transform: none; clip-path: inset(0 0 calc(100% - 2px) 0); animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  100% { transform: none; clip-path: inset(0 0 0 -34px); }
+}
+html[data-fx-drawer="scan"] body.drawer-open .drawer-fx .line {
+  left: 0; right: 0; height: 2px; background: var(--im-cyan-bright);
+  box-shadow: 0 0 14px 4px var(--im-cyan), 0 0 40px 10px rgba(102,217,255,.3);
+  animation: scanLine 0.75s linear both;
+}
+@keyframes scanLine {
+  0% { top: 0; transform: translateX(100%); opacity: 1; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  30% { top: 0; transform: none; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  96% { top: calc(100% - 2px); opacity: 1; }
+  100% { top: calc(100% - 2px); opacity: 0; }
+}
+
+/* 閉じる：光の線が下から上へなぞって消し、上に残った線が右へ抜ける */
+html[data-fx-drawer="scan"] .screen-drawer.is-closing { animation: scanClose 0.5s linear both; }
+@keyframes scanClose {
+  0% { transform: none; clip-path: inset(0); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  72% { transform: none; clip-path: inset(0 0 calc(100% - 2px) 0); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  100% { transform: translateX(100%); clip-path: inset(0 0 calc(100% - 2px) 0); }
+}
+html[data-fx-drawer="scan"] body.drawer-closing .drawer-fx { overflow: hidden; }
+html[data-fx-drawer="scan"] body.drawer-closing .drawer-fx .line {
+  left: 0; right: 0; height: 2px; background: var(--im-cyan-bright);
+  box-shadow: 0 0 14px 4px var(--im-cyan), 0 0 40px 10px rgba(102,217,255,.3);
+  animation: scanLineOut 0.5s linear both;
+}
+@keyframes scanLineOut {
+  0% { top: calc(100% - 2px); transform: none; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  72% { top: 0; transform: none; opacity: 1; animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  100% { top: 0; transform: translateX(100%); opacity: 1; }
+}
+
+/* ---- D. 起動シーケンス ---- */
+html[data-fx-drawer="boot"] .screen-drawer.is-open { animation: bootPanel 0.8s linear both; }
+html[data-fx-drawer="boot"] .screen-drawer.is-open .screen-drawer-top { animation: bootTop 0.25s cubic-bezier(.2,.8,.2,1) 0.42s both; }
+html[data-fx-drawer="boot"] .screen-drawer.is-open .screen-drawer-code { animation: bootCode 0.4s ease-out 0.45s both; }
+/* 閉じる：四隅の枠が出て、上の帯 → 中身の順に消灯し、枠が縮んで消える */
+html[data-fx-drawer="boot"] .screen-drawer.is-closing { animation: bootPanelOut 0.6s linear both; }
+html[data-fx-drawer="boot"] .screen-drawer.is-closing .screen-drawer-top { animation: bootTopOut 0.2s cubic-bezier(.6,0,.8,.4) both; }
+@keyframes bootPanelOut { 0%, 34% { opacity: 1; } 42% { opacity: .15; } 50% { opacity: .7; } 60%, 100% { opacity: 0; } }
+@keyframes bootTopOut { to { transform: translateY(-100%); opacity: 0; } }
+html[data-fx-drawer="boot"] body.drawer-closing .drawer-fx .corners { inset: 6px; animation: bootCornersOut 0.6s linear both; }
+@keyframes bootCornersOut { 0% { opacity: 0; transform: scale(1); } 15%, 65% { opacity: 1; transform: scale(1); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 100% { opacity: 0; transform: scale(.82); } }
+@keyframes bootPanel { 0%, 28% { opacity: 0; } 32% { opacity: .7; } 36% { opacity: .15; } 42%, 100% { opacity: 1; } }
+@keyframes bootTop { from { transform: translateY(-100%); opacity: 0; } }
+@keyframes bootCode { from { letter-spacing: 1.2em; opacity: 0; filter: blur(3px); } }
+.fx-corners {
+  --c: var(--im-cyan-bright);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) left top / 2px 34px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) right top / 2px 34px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) left bottom / 2px 34px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) right bottom / 2px 34px no-repeat;
+  filter: drop-shadow(0 0 6px var(--im-cyan));
+}
+html[data-fx-drawer="boot"] body.drawer-open .drawer-fx .corners { inset: 6px; animation: bootCorners 0.95s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes bootCorners {
+  0% { opacity: 0; transform: scale(.82); } 12% { opacity: 1; } 30% { transform: scale(1); }
+  75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); }
+}
+
+
+/* ==========================================================
+   右パネルを開いたときのアークリアクター（data-fx-drawer-reactor。パソコン・タブレットの幅だけ）
+   閉じるとき、アークリアクター自体が左で消えて真ん中に戻る動きは、js/script.js（reactorBack）が作る。移動（move）も js/script.js
+   ========================================================== */
+
+@media (min-width: 769px) {
+  html[data-fx-drawer-reactor="off"] body.drawer-open .hud-reactor { animation: none; }
+}
+
+.reactor-fx {
+  position: fixed; display: none; pointer-events: none; z-index: 2; aspect-ratio: 1;
+  top: calc(var(--drawer-top, 0px) + (100vh - var(--drawer-top, 0px)) / 2);
+  left: calc((100vw - var(--drawer-width)) / 2);
+  width: min(calc((100vw - var(--drawer-width)) * 0.8), 380px, 60vh);
+  transform: translate(-50%, -50%);
+}
+@media (min-width: 769px) {
+  body.drawer-open .reactor-fx { display: block; }
+  /* 回転しながら */
+  html[data-fx-drawer-reactor="spin"] body.drawer-open .hud-reactor { animation: rSpin 0.7s cubic-bezier(.2,.8,.2,1) both; }
+  /* 移動：もとの場所（トップページの真ん中）から、左の空いた所へ動く（JavaScript で位置を合わせる） */
+  html[data-fx-drawer-reactor="move"] body.drawer-open .hud-reactor { animation: none; }
+  /* 点火：暗いところから、2回ちらついて明るく灯る */
+  html[data-fx-drawer-reactor="ignite"] body.drawer-open .hud-reactor { animation: rIgnite 1.1s linear both; }
+  /* 衝撃波：光って出た瞬間に、輪が外へ広がる */
+  html[data-fx-drawer-reactor="shock"] body.drawer-open .hud-reactor { animation: rShock 0.8s cubic-bezier(.2,.8,.2,1) both; }
+  html[data-fx-drawer-reactor="shock"] body.drawer-open .reactor-fx .ring { inset: 0; border-radius: 50%; border: 2px solid var(--im-red); box-shadow: 0 0 18px var(--im-red), inset 0 0 18px rgba(255,90,82,.5); animation: rRing 0.9s cubic-bezier(.1,.7,.3,1) both; }
+  html[data-fx-drawer-reactor="shock"] body.drawer-open .reactor-fx .ring2 { animation-delay: 0.15s; border-color: var(--im-gold); box-shadow: 0 0 18px var(--im-gold); }
+  /* 中心から展開：真ん中から円が広がって映る（縁に光の輪） */
+  html[data-fx-drawer-reactor="iris"] body.drawer-open .hud-reactor { animation: rIris 0.7s cubic-bezier(.3,.7,.2,1) both; }
+  html[data-fx-drawer-reactor="iris"] body.drawer-open .reactor-fx .ring { inset: 0; border-radius: 50%; border: 2px solid var(--im-cyan-bright); box-shadow: 0 0 16px var(--im-cyan), inset 0 0 16px var(--im-cyan); animation: rIrisRing 0.7s cubic-bezier(.3,.7,.2,1) both; }
+}
+/* リアクターが真ん中に戻るまで、パネルへの線を隠す（動いている途中の位置から引かれるため。戻ったら引き直す） */
+body.reactor-returning .hud-connectors { visibility: hidden; }
+/* パネルを閉じるときの輪（アークリアクター自体の動きは JavaScript の reactorBack） */
+@media (min-width: 769px) {
+  body.reactor-rings-out .reactor-fx { display: block; }
+  body.reactor-rings-out .reactor-fx .ring { inset: 0; border-radius: 50%; border: 2px solid var(--im-red); box-shadow: 0 0 18px var(--im-red), inset 0 0 18px rgba(255,90,82,.5); animation: rRingIn 0.32s cubic-bezier(.5,0,.8,.5) both; }
+  body.reactor-rings-out .reactor-fx .ring2 { animation-delay: 0.08s; border-color: var(--im-gold); box-shadow: 0 0 18px var(--im-gold); }
+  html[data-fx-drawer-reactor="iris"] body.reactor-rings-out .reactor-fx .ring { border-color: var(--im-cyan-bright); box-shadow: 0 0 16px var(--im-cyan), inset 0 0 16px var(--im-cyan); animation: rIrisRingIn 0.35s linear both; }
+  html[data-fx-drawer-reactor="iris"] body.reactor-rings-out .reactor-fx .ring2 { display: none; }
+}
+@keyframes rRingIn { 0% { opacity: 0; transform: scale(1.9); } 30% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.3); } }
+@keyframes rIrisRingIn { 0% { opacity: 1; transform: scale(1.44); } 95% { opacity: 1; } 100% { opacity: 0; transform: scale(0); } }
+@keyframes rSpin {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6) rotate(-40deg); filter: brightness(2.5); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); filter: none; }
+}
+@keyframes rIgnite {
+  0% { opacity: 0; filter: brightness(.08) grayscale(1); }
+  12% { opacity: 1; filter: brightness(.12) grayscale(1); }
+  22% { filter: brightness(1.6) grayscale(0); }
+  27% { filter: brightness(.15) grayscale(.9); }
+  38% { filter: brightness(1.2) grayscale(.2); }
+  43% { filter: brightness(.3) grayscale(.7); }
+  60% { filter: brightness(2.2) grayscale(0); }
+  100% { opacity: 1; filter: none; }
+}
+@keyframes rShock {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.82); filter: brightness(3); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); filter: brightness(2); }
+  45% { transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: none; }
+}
+@keyframes rRing { 0% { opacity: 0; transform: scale(.55); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes rIris {
+  0% { clip-path: circle(0% at 50% 50%); filter: brightness(2); }
+  80% { filter: brightness(1.3); }
+  100% { clip-path: circle(72% at 50% 50%); filter: none; }
+}
+@keyframes rIrisRing { 0% { opacity: 1; transform: scale(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.44); } }
+
+
+/* ==========================================================
+   ポップアップの開き方（data-fx-modal。全てのポップアップ）
+   ポップアップの形（四隅を斜めに削った形）を保ったまま、上下左右の端（--fl・--fr・--ft・--fb）を動かして出す
+   ========================================================== */
+
+@property --fl { syntax: '<length-percentage>'; inherits: true; initial-value: 0%; }
+@property --fr { syntax: '<length-percentage>'; inherits: true; initial-value: 0%; }
+@property --ft { syntax: '<length-percentage>'; inherits: true; initial-value: 0%; }
+@property --fb { syntax: '<length-percentage>'; inherits: true; initial-value: 0%; }
+html:is([data-fx-modal="hud"], [data-fx-modal="holo"], [data-fx-modal="scan"], [data-fx-modal="boot"]) .blog-switch-dialog {
+  --c: var(--modal-cut, 16px);
+  clip-path: polygon(
+    calc(var(--fl) + var(--c)) var(--ft), calc(100% - var(--fr) - var(--c)) var(--ft), calc(100% - var(--fr)) calc(var(--ft) + var(--c)),
+    calc(100% - var(--fr)) calc(100% - var(--fb) - var(--c)), calc(100% - var(--fr) - var(--c)) calc(100% - var(--fb)),
+    calc(var(--fl) + var(--c)) calc(100% - var(--fb)), var(--fl) calc(100% - var(--fb) - var(--c)), var(--fl) calc(var(--ft) + var(--c)));
+}
+/* 後ろの暗い面は、色だけを出し入れする（透明度を動かすと、その間だけポップアップの後ろのぼかしが消えるため） */
+html:is([data-fx-modal="hud"], [data-fx-modal="holo"], [data-fx-modal="scan"], [data-fx-modal="boot"]) .blog-switch-modal { animation: popDim 0.2s ease; }
+@keyframes popDim { from { background-color: transparent; } }
+@keyframes popDimOut { 100% { background-color: transparent; } }
+html:is([data-fx-modal="hud"], [data-fx-modal="holo"], [data-fx-modal="scan"], [data-fx-modal="boot"]) .blog-switch-modal .modal-flow { animation: fxContent 0.3s ease var(--fx-after, 0.6s) both; }
+html[data-fx-modal="hud"] .blog-switch-modal { --fx-after: 0.6s; }
+html[data-fx-modal="holo"] .blog-switch-modal { --fx-after: 0.6s; }
+html[data-fx-modal="scan"] .blog-switch-modal { --fx-after: 0.75s; }
+html[data-fx-modal="boot"] .blog-switch-modal { --fx-after: 0.7s; }
+.blog-switch-dialog::after { content: ""; position: absolute; display: block; opacity: 0; pointer-events: none; }
+
+/* A. HUD展開：右の端に光の線が立ち、左へ広がる */
+html[data-fx-modal="hud"] .blog-switch-dialog { animation: pHud 0.6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pHud {
+  0% { --fl: calc(100% - 3px); --ft: 50%; --fb: 50%; }
+  30% { --fl: calc(100% - 3px); --ft: 0%; --fb: 0%; }
+  100% { --fl: 0%; --ft: 0%; --fb: 0%; }
+}
+html[data-fx-modal="hud"] .blog-switch-dialog::after {
+  top: 0; bottom: 0; left: var(--fl); width: 3px; background: var(--im-cyan-bright); box-shadow: 0 0 12px 3px var(--im-cyan);
+  animation: pHudEdge 0.6s linear both;
+}
+@keyframes pHudEdge { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* B. ホログラム投影：奥から回り込んで映り、ちらついて落ち着く */
+html[data-fx-modal="holo"] .blog-switch-dialog { animation: pHolo 0.75s ease-out both; }
+@keyframes pHolo {
+  0% { transform: translate(-50%, -50%) perspective(1200px) rotateX(24deg) scale(.7); opacity: 0; filter: brightness(2.4); }
+  35% { opacity: .85; } 42% { opacity: .3; } 50% { opacity: .95; } 56% { opacity: .5; }
+  70% { transform: translate(-50%, -50%); opacity: 1; filter: brightness(1.4); }
+  100% { transform: translate(-50%, -50%); opacity: 1; filter: none; }
+}
+html[data-fx-modal="holo"] .blog-switch-dialog::after {
+  inset: 0; background: repeating-linear-gradient(0deg, rgba(102,217,255,.18) 0 1px, transparent 1px 4px);
+  animation: holoLines 0.9s linear both;
+}
+
+/* C. スキャン：真ん中から横の線が伸び、上から下へなぞって映す */
+html[data-fx-modal="scan"] .blog-switch-dialog { animation: pScan 0.75s both; }
+@keyframes pScan {
+  0% { --fl: 50%; --fr: 50%; --ft: 0%; --fb: calc(100% - 2px); animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  30% { --fl: 0%; --fr: 0%; --fb: calc(100% - 2px); animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  100% { --fl: 0%; --fr: 0%; --fb: 0%; }
+}
+html[data-fx-modal="scan"] .blog-switch-dialog::after {
+  left: 0; right: 0; height: 2px; top: calc(100% - var(--fb) - 2px); background: var(--im-cyan-bright); box-shadow: 0 0 14px 4px var(--im-cyan);
+  animation: pHudEdge 0.75s linear both;
+}
+
+/* D. 起動シーケンス：四隅の枠が先に決まり、点灯して、中身が出る */
+html[data-fx-modal="boot"] .blog-switch-dialog { animation: bootPanel 0.7s linear both; }
+html[data-fx-modal="boot"] .blog-switch-dialog > * { animation: fxContent 0.25s ease 0.4s both; }
+.modal-fx-corners { display: none; }
+html[data-fx-modal="boot"] .blog-switch-modal .modal-fx-corners { display: block; position: absolute; pointer-events: none; animation: bootCorners 0.85s cubic-bezier(.2,.8,.2,1) both; }
+
+/* 閉じる：種類ごとに、開く動きを逆にたどる */
+html:is([data-fx-modal="hud"], [data-fx-modal="holo"], [data-fx-modal="scan"], [data-fx-modal="boot"]) .blog-switch-modal.is-closing { animation: popDimOut var(--fx-out) linear both; }
+html:is([data-fx-modal="hud"], [data-fx-modal="holo"], [data-fx-modal="scan"], [data-fx-modal="boot"]) .blog-switch-modal.is-closing .modal-flow { opacity: 0; animation: none; }
+html[data-fx-modal="hud"] .blog-switch-modal { --fx-out: 0.45s; }
+html[data-fx-modal="holo"] .blog-switch-modal { --fx-out: 0.5s; }
+html[data-fx-modal="scan"] .blog-switch-modal { --fx-out: 0.5s; }
+html[data-fx-modal="boot"] .blog-switch-modal { --fx-out: 0.55s; }
+/* A：光の線が左の端から右へ縮めていき、右の端で線が上下から消える */
+html[data-fx-modal="hud"] .blog-switch-modal.is-closing .blog-switch-dialog { animation: pHudOut var(--fx-out) linear both; }
+@keyframes pHudOut {
+  0% { --fl: 0%; --ft: 0%; --fb: 0%; animation-timing-function: cubic-bezier(.6,0,.7,.6); }
+  70% { --fl: calc(100% - 3px); --ft: 0%; --fb: 0%; }
+  100% { --fl: calc(100% - 3px); --ft: 50%; --fb: 50%; }
+}
+html[data-fx-modal="hud"] .blog-switch-modal.is-closing .blog-switch-dialog::after,
+html[data-fx-modal="scan"] .blog-switch-modal.is-closing .blog-switch-dialog::after { animation: none; opacity: 1; }
+/* B：走査線が出てちらつき、奥へ倒れて消える */
+html[data-fx-modal="holo"] .blog-switch-modal.is-closing .blog-switch-dialog { animation: pHoloOut var(--fx-out) linear both; }
+@keyframes pHoloOut {
+  0% { transform: translate(-50%, -50%) perspective(1200px) rotateX(0deg) scale(1); opacity: 1; filter: brightness(1); }
+  18% { opacity: .5; } 28% { opacity: .95; } 38% { opacity: .35; }
+  46% { transform: translate(-50%, -50%) perspective(1200px) rotateX(0deg) scale(1); opacity: .9; filter: brightness(1.4); animation-timing-function: ease-in; }
+  100% { transform: translate(-50%, -50%) perspective(1200px) rotateX(24deg) scale(.7); opacity: 0; filter: brightness(2.4); }
+}
+html[data-fx-modal="holo"] .blog-switch-modal.is-closing .blog-switch-dialog::after { animation: holoLinesOut var(--fx-out) linear both; }
+/* C：光の線が下から上へなぞって消し、上に残った線が真ん中へ縮む */
+html[data-fx-modal="scan"] .blog-switch-modal.is-closing .blog-switch-dialog { animation: pScanOut var(--fx-out) linear both; }
+@keyframes pScanOut {
+  0% { --fl: 0%; --fr: 0%; --fb: 0%; animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  70% { --fl: 0%; --fr: 0%; --fb: calc(100% - 2px); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  100% { --fl: 50%; --fr: 50%; --fb: calc(100% - 2px); }
+}
+/* D：四隅の枠が出て、中身 → 面の順に消灯し、枠が縮んで消える */
+html[data-fx-modal="boot"] .blog-switch-modal.is-closing .blog-switch-dialog { animation: bootPanelOut var(--fx-out) linear both; }
+html[data-fx-modal="boot"] .blog-switch-modal.is-closing .blog-switch-dialog > * { animation: tFadeOut 0.15s ease both; }
+html[data-fx-modal="boot"] .blog-switch-modal.is-closing .modal-fx-corners { animation: bootCornersOut var(--fx-out) linear both; }
+
+
+/* ==========================================================
+   右パネルを開くときのロード中の表示
+   開く動きの間は輪を出さない。開き終わってもまだ読み込み中なら出す。中の画面は、読み込めたらふわっと出す
+   ========================================================== */
+
+.screen-drawer.is-opening .page-loading-inner { opacity: 0; visibility: hidden; transition: none; }
+.screen-drawer.is-open .screen-drawer-frame { opacity: 0; }
+.screen-drawer.is-open .screen-drawer-frame.is-loaded { opacity: 1; transition: opacity 0.3s ease; }
+
+
+/* ==========================================================
+   右パネルの中で画面を移るときの動き（data-fx-drawer-nav）
+   ・出る（data-nav="out"）：今の画面が消える（0.28秒）。終わってもまだ読み込み中なら待つ（"wait"）。0.2秒待っても読み込めなければ、回る輪を出す
+   ・入る（"in"）：次の画面が読み込めたら映る（0.45〜0.5秒）
+   ・向き：進む（リンク・フォーム）は右から左、戻る（パンくずリスト・ブラウザの戻る。data-tdir="back"）は左から右
+   ========================================================== */
+
+/* パネルの中の画面の側：fade のほかは、動きをパネルの側に任せる（ロード中の暗い膜・本文がふわっと出る動きを出さない）。無効（off）は、本文の動きだけ出さない */
+html.is-embedded:is([data-fx-drawer-nav="hud"], [data-fx-drawer-nav="holo"], [data-fx-drawer-nav="scan"], [data-fx-drawer-nav="boot"]) .page-loading { display: none; }
+html.is-embedded[data-fx-drawer-nav]:not([data-fx-drawer-nav="fade"]) .site-main { animation: none; }
+
+.nav-fx { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; display: none; overflow: hidden; }
+.screen-drawer[data-nav] .nav-fx { display: block; }
+.nav-fx i { position: absolute; display: block; opacity: 0; }
+.nav-fx .spin { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s ease; }
+.screen-drawer[data-nav="wait"] .nav-fx .spin { opacity: 1; transition-delay: 0.2s; } /* すぐ読み込めたときに、輪が一瞬だけ出てちらつかないように */
+.screen-drawer.is-open[data-nav="wait"] .screen-drawer-frame.screen-drawer-frame { clip-path: inset(50% 50%); }
+.screen-drawer[data-nav] .page-loading-inner { display: none; }
+@keyframes tFadeOut { to { opacity: 0; } }
+
+/* A'. ワイプ：光の線が横切って、今の画面を消し、次の画面を映す */
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="out"] .screen-drawer-frame { animation: tWipeOut 0.28s cubic-bezier(.5,0,.8,.4) both; }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="in"] .screen-drawer-frame { animation: tWipeIn 0.45s cubic-bezier(.2,.8,.2,1) both; }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="out"] .nav-fx .edge,
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="in"] .nav-fx .edge { top: 0; bottom: 0; width: 3px; opacity: 1; background: var(--im-cyan-bright); box-shadow: 0 0 12px 3px var(--im-cyan), 0 0 30px 6px rgba(102,217,255,.3); }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="out"] .nav-fx .edge { animation: tEdgeOut 0.28s cubic-bezier(.5,0,.8,.4) both; }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="in"] .nav-fx .edge { animation: tEdgeIn 0.45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes tWipeOut { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+@keyframes tWipeIn { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tEdgeOut { from { left: calc(100% - 3px); } to { left: 0; } }
+@keyframes tEdgeIn { 0% { left: calc(100% - 3px); opacity: 1; } 90% { opacity: 1; } 100% { left: 0; opacity: 0; } }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="out"][data-tdir="back"] .screen-drawer-frame { animation-name: tWipeOutB; }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="in"][data-tdir="back"] .screen-drawer-frame { animation-name: tWipeInB; }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="out"][data-tdir="back"] .nav-fx .edge { animation-name: tEdgeOutB; }
+html[data-fx-drawer-nav="hud"] .screen-drawer[data-nav="in"][data-tdir="back"] .nav-fx .edge { animation-name: tEdgeInB; }
+@keyframes tWipeOutB { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes tWipeInB { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tEdgeOutB { from { left: 0; } to { left: calc(100% - 3px); } }
+@keyframes tEdgeInB { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 3px); opacity: 0; } }
+
+/* B'. ホログラム：今の画面がちらついて消え、次の画面が走査線と一緒に映る */
+html[data-fx-drawer-nav="holo"] .screen-drawer[data-nav="out"] .screen-drawer-frame { animation: tHoloOut 0.28s linear both; }
+html[data-fx-drawer-nav="holo"] .screen-drawer[data-nav="in"] .screen-drawer-frame { animation: tHoloIn 0.5s ease-out both; }
+html[data-fx-drawer-nav="holo"] .screen-drawer[data-nav="in"] .nav-fx .lines { inset: 0; background: repeating-linear-gradient(0deg, rgba(102,217,255,.16) 0 1px, transparent 1px 4px); animation: holoLines 0.6s linear both; }
+@keyframes tHoloOut { 0% { opacity: 1; } 30% { opacity: .4; filter: brightness(1.8); } 45% { opacity: .9; } 100% { opacity: 0; transform: translateX(-12px) scale(.98); filter: brightness(2.2); } }
+@keyframes tHoloIn {
+  0% { opacity: 0; transform: translateX(16px) scale(.98); filter: brightness(2.2); }
+  40% { opacity: .9; } 50% { opacity: .35; } 60% { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+html[data-fx-drawer-nav="holo"] .screen-drawer[data-tdir="back"] .screen-drawer-frame { --tdx: -1; }
+html[data-fx-drawer-nav="holo"] .screen-drawer[data-nav="out"][data-tdir="back"] .screen-drawer-frame { animation-name: tHoloOutB; }
+html[data-fx-drawer-nav="holo"] .screen-drawer[data-nav="in"][data-tdir="back"] .screen-drawer-frame { animation-name: tHoloInB; }
+@keyframes tHoloOutB { 0% { opacity: 1; } 30% { opacity: .4; filter: brightness(1.8); } 45% { opacity: .9; } 100% { opacity: 0; transform: translateX(12px) scale(.98); filter: brightness(2.2); } }
+@keyframes tHoloInB {
+  0% { opacity: 0; transform: translateX(-16px) scale(.98); filter: brightness(2.2); }
+  40% { opacity: .9; } 50% { opacity: .35; } 60% { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* C'. スキャン：光の線が上から下へ走って今の画面を消し、また上から下へなぞって次の画面を映す（戻るは下から上） */
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="out"] .screen-drawer-frame { animation: tScanOut 0.28s cubic-bezier(.5,0,.8,.4) both; }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="in"] .screen-drawer-frame { animation: tScanIn 0.45s cubic-bezier(.3,.6,.3,1) both; }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="out"] .nav-fx .line,
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="in"] .nav-fx .line { left: 0; right: 0; height: 2px; opacity: 1; background: var(--im-cyan-bright); box-shadow: 0 0 14px 4px var(--im-cyan), 0 0 36px 8px rgba(102,217,255,.3); }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="out"] .nav-fx .line { animation: tLineDown 0.28s cubic-bezier(.5,0,.8,.4) both; }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="in"] .nav-fx .line { animation: tLineDownIn 0.45s cubic-bezier(.3,.6,.3,1) both; }
+@keyframes tScanOut { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
+@keyframes tScanIn { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tLineDown { from { top: 0; } to { top: calc(100% - 2px); } }
+@keyframes tLineDownIn { 0% { top: 0; opacity: 1; } 92% { opacity: 1; } 100% { top: calc(100% - 2px); opacity: 0; } }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="out"][data-tdir="back"] .screen-drawer-frame { animation-name: tScanOutB; }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="in"][data-tdir="back"] .screen-drawer-frame { animation-name: tScanInB; }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="out"][data-tdir="back"] .nav-fx .line { animation-name: tLineUp; }
+html[data-fx-drawer-nav="scan"] .screen-drawer[data-nav="in"][data-tdir="back"] .nav-fx .line { animation-name: tLineUpIn; }
+@keyframes tScanOutB { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+@keyframes tScanInB { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tLineUp { from { top: calc(100% - 2px); } to { top: 0; } }
+@keyframes tLineUpIn { 0% { top: calc(100% - 2px); opacity: 1; } 92% { opacity: 1; } 100% { top: 0; opacity: 0; } }
+
+/* D'. 起動：今の画面がちらついて消え、四隅の枠が出て待ち、次の画面が点灯する */
+html[data-fx-drawer-nav="boot"] .screen-drawer[data-nav="out"] .screen-drawer-frame { animation: tHoloOut 0.28s linear both; }
+html[data-fx-drawer-nav="boot"] .screen-drawer[data-nav="in"] .screen-drawer-frame { animation: bootPanel 0.45s linear both; }
+html[data-fx-drawer-nav="boot"] .screen-drawer[data-nav="out"] .nav-fx .corners,
+html[data-fx-drawer-nav="boot"] .screen-drawer[data-nav="wait"] .nav-fx .corners { inset: 8px; opacity: 1; animation: tCornersIn 0.28s cubic-bezier(.2,.8,.2,1) both; }
+html[data-fx-drawer-nav="boot"] .screen-drawer[data-nav="wait"] .nav-fx .corners { animation: tCornersPulse 1.2s ease-in-out infinite; }
+html[data-fx-drawer-nav="boot"] .screen-drawer[data-nav="in"] .nav-fx .corners { inset: 8px; animation: tCornersOut 0.45s ease both; }
+@keyframes tCornersIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes tCornersPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes tCornersOut { 0%, 50% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03); } }

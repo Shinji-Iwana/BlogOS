@@ -48,10 +48,9 @@ class ThemeTest extends TestCase
             ->assertSee('<svg class="reactor-layer reactor-hud reactor-hud-a"', false)
             ->assertSee('<svg class="reactor-layer reactor-coil-spark-a"', false)
             ->assertSee('<svg class="reactor-layer reactor-center"', false)
-            // アニメーションの設定（画面のテーマのポップアップ。このブラウザに保存。D-73-02）と、表示する前の読み込み
-            ->assertSee('id="animation-settings"', false)
-            ->assertSee('data-anim-key="connectors"', false)
-            ->assertSee("localStorage.getItem('blogos.animations')", false)
+            // アニメーションの設定は、画面「アニメーション」に移した（D-198）。画面のテーマのポップアップには出さない
+            ->assertDontSee('animation-settings', false)
+            ->assertSee(route('animations.index'), false)
             ->assertSee('ブログを登録する');
 
         // 上書きしていない画面は共通の画面のまま、CSS だけ ironman
@@ -126,8 +125,8 @@ class ThemeTest extends TestCase
         // 履歴・設定の中の順（D-63-26）
         $groups = collect(\App\Support\MenuItems::GROUPS)->keyBy('key');
         $this->assertSame(['アクティビティログ', 'ログイン履歴', 'ブログ情報の同期履歴', 'WordPressとの同期履歴', 'WordPress反映履歴', 'Googleとの同期履歴', 'PageSpeed Insightsとの同期履歴', 'OpenAI API料金表との同期履歴', 'AI実行履歴', 'AIまとめて実行履歴', '定期実行履歴'], array_column($groups['history']['links'], 'label'));
-        // 「即時実行」はなくし、「定期実行」は画面「定期実行」を開く（D-180-01・D-180-02）
-        $this->assertSame(['画面のテーマ', 'ブログ', 'Google', 'OpenAI', '定期実行'], array_column($groups['setting']['links'], 'label'));
+        // アニメーションは ironman のときだけ出す（D-198）。「即時実行」はなくし、「定期実行」は画面「定期実行」を開く（D-180-01・D-180-02）
+        $this->assertSame(['画面のテーマ', 'アニメーション', 'ブログ', 'Google', 'OpenAI', '定期実行'], array_column($groups['setting']['links'], 'label'));
 
         // 種類の並び：トップページの入口のパネルを、メニューバーの前に移した（D-167-01）
         // 「AI」はなくした（D-189-04。中の項目は、投稿一覧のボタン・設定 → OpenAI に移した。画面「AIの設定」はなくした）

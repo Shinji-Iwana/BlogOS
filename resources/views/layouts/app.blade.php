@@ -1,6 +1,7 @@
 @php($theme = app(\App\Services\ThemeService::class))
 <!DOCTYPE html>
-<html lang="ja">
+{{-- html-attributes：アニメーションを見比べる画面が、動きを決めた値にする（data-anim-fixed。D-198） --}}
+<html lang="ja" @yield('html-attributes')>
     <head>
 
         {{-- ==========================================================

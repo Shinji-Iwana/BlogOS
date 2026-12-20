@@ -103,6 +103,10 @@ Route::middleware(['auth', ShareCurrentBlog::class])->group(function () {
     // アークリアクター（ironman テーマ）の状態と、動きを見比べる画面（D-76）
     Route::get('/api/reactor-status', [\App\Http\Controllers\ReactorController::class, 'status'])->name('api.reactor.status');
     Route::get('/reactor', [\App\Http\Controllers\ReactorController::class, 'compare'])->name('reactor.compare');
+    // アニメーションの設定（ironman テーマ。メニューの「設定 → アニメーション」。設定はブラウザに保存する）と、動きを見比べる画面・その見本（D-198）
+    Route::get('/animations', [\App\Http\Controllers\AnimationController::class, 'index'])->name('animations.index');
+    Route::get('/animations/{screen}', [\App\Http\Controllers\AnimationController::class, 'show'])->whereIn('screen', array_keys(\App\Support\Animations::SCREENS))->name('animations.show');
+    Route::get('/animations/stage/{screen}/{kind}/{page?}', [\App\Http\Controllers\AnimationController::class, 'stage'])->whereIn('page', ['list', 'detail'])->name('animations.stage');
     // アクティビティログ（D-77。BlogOS 全体の作業の記録のため、選択中のブログの照合はしない）
     Route::get('/activities', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activities.index');
     // PageSpeed Insightsとの同期履歴（D-78。選択中のブログの測定の記録）

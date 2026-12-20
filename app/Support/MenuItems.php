@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\ThemeService;
+
 /**
  * ヘッダーの下のメニューバー（D-56）。
  *
@@ -13,10 +15,10 @@ class MenuItems
 {
     /**
      * route（と params・fragment）は開く画面。modal は、押したときに画面を移らずに開くポップアップの id（layouts/header）。
-     * modal だけの項目は、画面を移らない。children は、押すと横に開く、下の階層の項目（同じ形）。
+     * modal だけの項目は、画面を移らない。theme は、出すテーマ（なければ、どのテーマでも出す）。children は、押すと横に開く、下の階層の項目（同じ形）。
      * （以前の、押すと確認してから処理を送る項目（post。メニューの「即時実行」。D-63-09）は、なくした。D-180-02）
      *
-     * @var list<array{key: string, code: string, label: string, links: list<array{label: string, route?: string, params?: array, fragment?: string, modal?: string, children?: list<array>}>}>
+     * @var list<array{key: string, code: string, label: string, links: list<array{label: string, route?: string, params?: array, fragment?: string, modal?: string, theme?: string, children?: list<array>}>}>
      */
     public const GROUPS = [
         // 履歴（D-69。項目の名前は画面の名前と同じ。D-63-15。順は D-63-26）。押すと画面を開く（トップページでは、横の画面のパネルに開く）
@@ -45,6 +47,8 @@ class MenuItems
         ['key' => 'setting', 'code' => 'SETTING', 'label' => '設定', 'links' => [
             // 押すとテーマ切替ポップアップを開く（画面は移らない。D-57）
             ['label' => '画面のテーマ', 'modal' => 'theme-switch-modal'],
+            // アニメーション（ironman テーマの設定。ほかのテーマでは動かすものがないため、ironman のときだけ出す。以前は「画面のテーマ」のポップアップの中。D-198）
+            ['label' => 'アニメーション', 'route' => 'animations.index', 'theme' => Animations::THEME],
             // ブログ（下の階層。押すとポップアップを開く。D-63-22）
             ['label' => 'ブログ', 'children' => [
                 // ブログの登録（以前は画面「ブログ登録」。D-63-21）
@@ -101,8 +105,9 @@ class MenuItems
         }
 
         foreach (self::GROUPS as $group) {
-            // blog が true の項目（選択中のブログの画面）は、ブログを選んでいるときだけ出す（D-170-01）
-            $links = array_values(array_filter($group['links'], fn (array $link) => ! ($link['blog'] ?? false) || $hasSelectedBlog));
+            // blog が true の項目（選択中のブログの画面）は、ブログを選んでいるときだけ、theme のある項目は、そのテーマのときだけ出す（D-170-01・D-198）
+            $links = array_values(array_filter($group['links'], fn (array $link) => (! ($link['blog'] ?? false) || $hasSelectedBlog)
+                && (! isset($link['theme']) || $link['theme'] === app(ThemeService::class)->current())));
             $groups[] = [
                 'key'   => $group['key'],
                 'code'  => $group['code'],

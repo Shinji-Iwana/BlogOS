@@ -8,7 +8,7 @@
  * script.js 自身の URL を基準にするため、テーマ名を書かない。
  *
  * 今は読み込むものはない（アークリアクターの動きは CSS で作り、止める・動かすだけをこのファイルで行う。D-49-06・D-73-02）。
- * 全画面で動かすもの（アニメーションの設定・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御）は、このファイルの中で動かす。
+ * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御）は、このファイルの中で動かす。
  * loadScript() で読み込むファイルには更新日時が付かず、ブラウザが古い版を使い続けることがある（D-49-08）。
  * 画面ごとの JavaScript は、テーマの View から ThemeService::assetUrl で読み込む（例：js/dashboard/connectors.js）。
  * ==========================================================
@@ -44,13 +44,19 @@
     void loadScript;
 
     /**
-     * アニメーションの設定（D-73-02）
+     * アニメーションの設定（D-73-02・D-198）
      *
-     * このブラウザの localStorage（blogos.animations）に保存し、html の data-anim-{名前} に写す（表示する前の写しは layouts/head）。
-     * 値は on／off（アークリアクターは always／when／off）。保存していない名前は、初めの値（ANIMATION_DEFAULTS）。
+     * このブラウザの localStorage（blogos.animations）に保存し、html の data-anim-{名前} に写す（このファイルは head で読むため、表示する前に写る）。
+     * 値は on／off（アークリアクターは always／when／off）、種類は {名前}-type。保存していない名前は、初めの値（ANIMATION_DEFAULTS）。
+     * 項目・種類・初めの値は、PHP の App\Support\Animations と同じにする（tests/Feature/AnimationTest が確かめる）。設定する画面は「アニメーション」（animations/index）。
+     *
      * 止める見た目は css/accessibility.css、JavaScript で動かすもの（背景の格子の光・時計・アークリアクター・線）は、
      * 変わったときの知らせ（blogos:animations）で切り替える。ほかのタブ・横の画面のパネルの中（iframe）は、storage の知らせで写す。
-     * 設定の欄は、設定 → 画面のテーマのポップアップの ironman の欄（themes/ironman/components/animation-settings。「切替」で保存する）
+     *
+     * 種類のある動き（EFFECTS）は、有効・無効と種類を1つにして、html の data-fx-{名前}（種類。無効なら off）に写す（css/animation/transitions.css・css/components/crew.css）。
+     * パソコンの「動きを減らす」設定のときは、全て off。
+     *
+     * 動きを見比べる画面（animations/*）は、html の data-anim-fixed に決めた値を書き、保存した設定を使わない。
      */
     const ANIMATION_STORAGE = 'blogos.animations';
     const ANIMATION_DEFAULTS = {
@@ -58,21 +64,41 @@
         'reactor-panel': 'on',
         'reactor-voice': 'on',
         'reactor-sync': 'on',
-        connectors: 'on',
+        modal: 'off',
+        'modal-type': 'hud',
         grid: 'on',
-        'panel-flow': 'on',
         'button-flow': 'on',
         'modal-flow': 'on',
         blink: 'on',
         clock: 'on',
         page: 'on',
+        crew: 'on',
+        'crew-type': 'bob',
+        connectors: 'on',
+        'panel-flow': 'on',
+        drawer: 'on',
+        'drawer-type': 'slide',
+        'drawer-reactor': 'on',
+        'drawer-reactor-type': 'fade',
+        'drawer-nav': 'on',
+        'drawer-nav-type': 'fade',
     };
-    const ANIMATION_VALUES = { reactor: ['always', 'when', 'off'] };
+    const ANIMATION_VALUES = {
+        reactor: ['always', 'when', 'off'],
+        'modal-type': ['hud', 'holo', 'scan', 'boot'],
+        'crew-type': ['bob', 'float', 'pulse', 'holo', 'scan', 'work', 'glitch'],
+        'drawer-type': ['slide', 'hud', 'holo', 'scan', 'boot'],
+        'drawer-reactor-type': ['fade', 'spin', 'move', 'ignite', 'shock', 'iris'],
+        'drawer-nav-type': ['fade', 'sync', 'hud', 'holo', 'scan', 'boot'],
+    };
+    const EFFECTS = ['modal', 'crew', 'drawer', 'drawer-reactor', 'drawer-nav'];
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function readAnimations() {
+        const fixed = document.documentElement.dataset.animFixed;
         let saved = {};
         try {
-            saved = JSON.parse(window.localStorage.getItem(ANIMATION_STORAGE) || '{}') || {};
+            saved = JSON.parse(fixed || window.localStorage.getItem(ANIMATION_STORAGE) || '{}') || {};
         } catch (e) {
             saved = {};
         }
@@ -91,8 +117,32 @@
         return document.documentElement.getAttribute(`data-anim-${key}`) || ANIMATION_DEFAULTS[key];
     }
 
+    function effectValue(key) {
+        return document.documentElement.getAttribute(`data-fx-${key}`) || 'off';
+    }
+
+    // 種類のある動きの、実際の動き（無効なら off）
+    function effectOf(settings, key) {
+        if (settings[key] === 'off' || REDUCED_MOTION.matches) {
+            return 'off';
+        }
+        const type = settings[`${key}-type`];
+        if (type !== 'sync') {
+            return type;
+        }
+        // 右パネルに合わせる：「右パネルの開き方」と同じ系統（スライドは、同じ系統がないためフェード）
+        const drawer = effectOf(settings, 'drawer');
+
+        return drawer === 'slide' ? 'fade' : drawer;
+    }
+
     function applyAnimations(settings) {
-        Object.keys(ANIMATION_DEFAULTS).forEach((key) => document.documentElement.setAttribute(`data-anim-${key}`, settings[key]));
+        const root = document.documentElement;
+        // 右パネルを開いている間は、開き方を変えない（開いたままのパネルで、開く動きが始まらないように）。閉じたら写す
+        const open = document.body !== null && document.body.classList.contains('drawer-open');
+        Object.keys(ANIMATION_DEFAULTS).forEach((key) => root.setAttribute(`data-anim-${key}`, settings[key]));
+        EFFECTS.filter((key) => !open || !['drawer', 'drawer-reactor'].includes(key))
+            .forEach((key) => root.setAttribute(`data-fx-${key}`, effectOf(settings, key)));
         document.dispatchEvent(new CustomEvent('blogos:animations'));
     }
 
@@ -102,16 +152,301 @@
         on: (key) => animationValue(key) !== 'off',
     };
 
-    function startAnimationSettings() {
-        applyAnimations(readAnimations());
+    // 表示する前に写す
+    applyAnimations(readAnimations());
 
-        // ほかのタブ・横の画面のパネルの中（同じ保存先）で変えたとき（「切替」で保存して、開いている画面は読み込み直す）
+    function startAnimationSettings() {
+        const reload = () => applyAnimations(readAnimations());
+
+        // ほかのタブ・横の画面のパネルの中（同じ保存先）で変えたとき。画面「アニメーション」で保存したときは、この画面にも同じ知らせが来る
         window.addEventListener('storage', (event) => {
             if (event.key === ANIMATION_STORAGE) {
-                applyAnimations(readAnimations());
+                reload();
             }
         });
-        // 設定の欄（読み込み・保存）は、どのテーマでも開けるよう、欄の部品（themes/ironman/components/animation-settings）の JavaScript で行う
+        // 開いている間に変えた、右パネルの開き方を写す（閉じる動きは、開いたときの種類のまま。長くて0.85秒）
+        document.addEventListener('blogos:screen-closed', () => window.setTimeout(() => {
+            if (!document.body.classList.contains('drawer-open')) {
+                reload();
+            }
+        }, 900));
+        REDUCED_MOTION.addEventListener('change', reload);
+    }
+
+    /**
+     * 右パネル（画面のパネル）・ポップアップの動き（D-198）
+     *
+     * 動きの見た目は css/animation/transitions.css（html の data-fx-*）。ここでは、光の線・枠の部品を置き、開いている間・閉じている間の class を付け、
+     * CSS だけでは作れない動き（アークリアクターの「移動」と、閉じたときに真ん中へ戻る動き）を作る。
+     * 開く・閉じる・中の画面を移るきっかけは、public/js/blogos.js の知らせ（blogos:screen-*・blogos:modal-*）で受ける。
+     * 秒数は、CSS の animation の長さと同じにする。ここにない種類（スライド・フェード・無効）は、足すものがない
+     */
+    const DRAWER_OPEN_SECONDS = { slide: 0.25, hud: 0.6, holo: 0.75, scan: 0.75, boot: 0.85 };
+    const DRAWER_CLOSE_SECONDS = { hud: 0.45, holo: 0.5, scan: 0.5, boot: 0.6 };
+    const REACTOR_MOVE_SECONDS = 0.75;
+    const REACTOR_BACK_SECONDS = { spin: 0.7, move: 0.6, ignite: 0.85, shock: 0.75, iris: 0.7 };
+    const NAV_EFFECTS = ['hud', 'holo', 'scan', 'boot'];
+    const NAV_OUT_SECONDS = 0.28;
+    const NAV_IN_SECONDS = 0.5;
+    // 次の画面が開かないまま、この時間がたったら、今の画面を出し直す（public/js/blogos.js のロード中の表示と同じ）
+    const NAV_TIMEOUT_SECONDS = 120;
+    const MODAL_CLOSE_SECONDS = { hud: 0.45, holo: 0.5, scan: 0.5, boot: 0.55 };
+
+    // 動きの部品（光の線・四隅の枠）をまとめた、押せない重ね
+    function effectLayer(name, parts) {
+        const layer = document.createElement('div');
+        layer.className = name;
+        layer.setAttribute('aria-hidden', 'true');
+        parts.forEach((part) => {
+            const item = document.createElement('i');
+            item.className = part;
+            layer.appendChild(item);
+        });
+
+        return layer;
+    }
+
+    function startDrawerEffects() {
+        const drawer = document.getElementById('screen-drawer');
+        const frame = document.getElementById('screen-drawer-frame');
+        if (!drawer || !frame) {
+            return;
+        }
+        const body = document.body;
+        const reactor = document.querySelector('.hud-reactor');
+        // アークリアクターだけを左に出すのは、パソコン・タブレットの幅（css/components/drawer.css）
+        const wide = window.matchMedia('(min-width: 769px)');
+
+        drawer.after(effectLayer('drawer-fx', ['edge', 'lines', 'line', 'corners fx-corners']));
+        if (reactor) {
+            body.appendChild(effectLayer('reactor-fx', ['ring', 'ring ring2']));
+        }
+
+        // ---- 開く・閉じる ----
+        let openTimer = null;
+        let closeTimer = null;
+        const endOpening = () => {
+            clearTimeout(openTimer);
+            drawer.classList.remove('is-opening');
+        };
+        const endClosing = () => {
+            clearTimeout(closeTimer);
+            drawer.classList.remove('is-closing');
+            body.classList.remove('drawer-closing');
+        };
+
+        // ---- アークリアクター：閉じると、左の場所で消えて（移動は、そのまま動いて）真ん中に戻る ----
+        // 要素は、閉じた時点で真ん中に戻っているので、左の場所にあるように見せてから動かす
+        let back = null;
+        let backTimer = null;
+        const stopBack = () => {
+            clearTimeout(backTimer);
+            body.classList.remove('reactor-rings-out', 'reactor-returning');
+            if (back) {
+                back.cancel();
+                back = null;
+            }
+        };
+        const reactorBack = (from) => {
+            const kind = effectValue('drawer-reactor');
+            const to = reactor.getBoundingClientRect();
+            if (!REACTOR_BACK_SECONDS[kind] || !to.width) {
+                return;
+            }
+            const left = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`;
+            const at = (offset, extra, more) => ({ offset, transform: `${left} ${extra}`, ...more });
+            // 後半：真ん中に、ふわっと出る
+            const home = [{ offset: 0.5, transform: 'none', opacity: 0, filter: 'none' }, { offset: 1, transform: 'none', opacity: 1, filter: 'none' }];
+            const still = 'rotate(0deg) scale(1)';
+            const frames = {
+                spin: [
+                    at(0, still, { opacity: 1, filter: 'brightness(1)', easing: 'cubic-bezier(.6,0,.8,.4)' }),
+                    at(0.5, 'rotate(-40deg) scale(.6)', { opacity: 0, filter: 'brightness(2.5)' }), ...home,
+                ],
+                move: [at(0, '', {}), { offset: 1, transform: 'translate(0px, 0px) scale(1)' }],
+                ignite: [
+                    at(0, still, { opacity: 1, filter: 'brightness(1) grayscale(0)' }), at(0.08, still, { filter: 'brightness(2) grayscale(0)' }),
+                    at(0.16, still, { filter: 'brightness(.25) grayscale(.8)' }), at(0.24, still, { filter: 'brightness(1.3) grayscale(.2)' }),
+                    at(0.34, still, { opacity: 1, filter: 'brightness(.12) grayscale(1)' }), at(0.5, still, { opacity: 0, filter: 'brightness(.05) grayscale(1)' }), ...home,
+                ],
+                shock: [
+                    at(0, still, { opacity: 1, filter: 'brightness(1)' }), at(0.3, 'rotate(0deg) scale(1.04)', { opacity: 1, filter: 'brightness(2)' }),
+                    at(0.5, 'rotate(0deg) scale(.6)', { opacity: 0, filter: 'brightness(3)' }), ...home,
+                ],
+                iris: [
+                    at(0, still, { clipPath: 'circle(72% at 50% 50%)', opacity: 1 }), at(0.5, still, { clipPath: 'circle(0% at 50% 50%)', opacity: 1 }),
+                    { ...home[0], clipPath: 'circle(100% at 50% 50%)' }, { ...home[1], clipPath: 'circle(100% at 50% 50%)' },
+                ],
+            }[kind];
+            const duration = REACTOR_BACK_SECONDS[kind] * 1000;
+            back = reactor.animate(frames, { duration, easing: kind === 'move' ? 'cubic-bezier(.5,0,.2,1)' : 'linear' });
+            body.classList.add('reactor-returning');
+            body.classList.toggle('reactor-rings-out', kind === 'shock' || kind === 'iris');
+            // 戻ったら、パネルへの線を引き直してもらう（js/dashboard/connectors.js・crew.js。動いている途中の位置から引かれるため、戻るまでは隠す）
+            backTimer = setTimeout(() => {
+                stopBack();
+                document.dispatchEvent(new CustomEvent('blogos:reactor-placed'));
+            }, duration);
+        };
+
+        let reactorFrom = null;
+        document.addEventListener('blogos:screen-opening', () => {
+            endClosing();
+            endOpening();
+            stopBack();
+            reactorFrom = reactor && wide.matches ? reactor.getBoundingClientRect() : null;
+            frame.classList.remove('is-loaded');
+            const seconds = DRAWER_OPEN_SECONDS[effectValue('drawer')];
+            if (seconds) {
+                drawer.classList.add('is-opening');
+                openTimer = setTimeout(endOpening, seconds * 1000);
+            }
+        });
+        document.addEventListener('blogos:screen-opened', () => {
+            if (!reactorFrom || effectValue('drawer-reactor') !== 'move') {
+                return;
+            }
+            // 移動：もとの場所（トップページの真ん中）から、左の空いた所へ動かす
+            const to = reactor.getBoundingClientRect();
+            const x = reactorFrom.left + reactorFrom.width / 2 - to.left - to.width / 2;
+            const y = reactorFrom.top + reactorFrom.height / 2 - to.top - to.height / 2;
+            reactor.animate([
+                { transform: `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${reactorFrom.width / to.width})` },
+                { transform: 'translate(-50%, -50%)' },
+            ], { duration: REACTOR_MOVE_SECONDS * 1000, easing: 'cubic-bezier(.5,0,.2,1)' });
+        });
+        document.addEventListener('blogos:screen-closing', () => {
+            endOpening();
+            endNav();
+            endClosing();
+            const seconds = DRAWER_CLOSE_SECONDS[effectValue('drawer')];
+            if (seconds) {
+                drawer.classList.add('is-closing');
+                body.classList.add('drawer-closing');
+                closeTimer = setTimeout(endClosing, seconds * 1000);
+            }
+            reactorFrom = reactor && wide.matches ? reactor.getBoundingClientRect() : null;
+            if (reactorFrom) {
+                stopBack();
+                // 開く途中で閉じたとき：「移動」の動きをやめる
+                reactor.getAnimations().filter((animation) => !animation.animationName).forEach((animation) => animation.cancel());
+            }
+        });
+        document.addEventListener('blogos:screen-closed', () => {
+            if (reactorFrom) {
+                reactorBack(reactorFrom);
+            }
+        });
+
+        // ---- パネルの中で画面を移る（data-nav：out → 読み込み中なら wait → in） ----
+        const navLayer = effectLayer('nav-fx', ['edge', 'lines', 'line', 'corners fx-corners']);
+        const spinner = document.createElement('div');
+        spinner.className = 'spin';
+        navLayer.appendChild(spinner);
+        drawer.appendChild(navLayer);
+        let navTimer = null;
+        let navLoaded = false;
+        function endNav() {
+            clearTimeout(navTimer);
+            delete drawer.dataset.nav;
+            delete drawer.dataset.tdir;
+        }
+        const enterNav = () => {
+            clearTimeout(navTimer);
+            drawer.dataset.nav = 'in';
+            navTimer = setTimeout(endNav, NAV_IN_SECONDS * 1000);
+        };
+        const leaveNav = (direction) => {
+            if (!NAV_EFFECTS.includes(effectValue('drawer-nav')) || !drawer.classList.contains('is-open') || drawer.classList.contains('is-opening')
+                || drawer.dataset.nav === 'out' || drawer.dataset.nav === 'wait') {
+                return;
+            }
+            if (spinner.childElementCount === 0) {
+                spinner.innerHTML = window.BlogOS.loadingSpinner;
+            }
+            clearTimeout(navTimer);
+            navLayer.style.top = `${frame.offsetTop}px`;
+            navLoaded = false;
+            drawer.dataset.tdir = direction;
+            drawer.dataset.nav = 'out';
+            navTimer = setTimeout(() => {
+                if (navLoaded) {
+                    enterNav();
+                } else {
+                    drawer.dataset.nav = 'wait';
+                    navTimer = setTimeout(enterNav, NAV_TIMEOUT_SECONDS * 1000);
+                }
+            }, NAV_OUT_SECONDS * 1000);
+        };
+        document.addEventListener('blogos:screen-leaving', (event) => leaveNav(event.detail.direction));
+        frame.addEventListener('load', () => {
+            if (!drawer.classList.contains('is-open')) {
+                return;
+            }
+            frame.classList.add('is-loaded');
+            if (drawer.dataset.nav === 'out') {
+                navLoaded = true;
+            } else if (drawer.dataset.nav === 'wait') {
+                enterNav();
+            }
+            // ブラウザの「戻る」「進む」は、リンク・フォームの処理では分からないため、Navigation API で知る（ないブラウザでは、戻るときの動きが出ないだけ）
+            try {
+                const inner = frame.contentWindow;
+                if (inner.navigation) {
+                    inner.navigation.addEventListener('navigate', (event) => {
+                        if (event.navigationType === 'traverse' && !event.hashChange && !event.destination.sameDocument) {
+                            leaveNav(event.destination.index < inner.navigation.currentEntry.index ? 'back' : 'fwd');
+                        }
+                    });
+                }
+            } catch (e) {
+                // 別のサイトの画面は見られない
+            }
+        });
+    }
+
+    function startModalEffects() {
+        const closing = new Map();
+
+        document.addEventListener('blogos:modal-open', (event) => {
+            const modal = event.detail.modal;
+            const dialog = modal.querySelector('.blog-switch-dialog');
+            clearTimeout(closing.get(modal));
+            closing.delete(modal);
+            modal.classList.remove('is-closing');
+            if (!dialog || effectValue('modal') !== 'boot') {
+                return;
+            }
+            // 起動シーケンス：四隅の枠を、ポップアップの少し外側に合わせる（動きの途中でも変わらない、もとの大きさで決める）
+            let corners = modal.querySelector(':scope > .modal-fx-corners');
+            if (!corners) {
+                corners = document.createElement('div');
+                corners.className = 'modal-fx-corners fx-corners';
+                corners.setAttribute('aria-hidden', 'true');
+                modal.appendChild(corners);
+            }
+            const width = dialog.offsetWidth + 12;
+            const height = dialog.offsetHeight + 12;
+            Object.assign(corners.style, { left: `calc(50% - ${width / 2}px)`, top: `calc(50% - ${height / 2}px)`, width: `${width}px`, height: `${height}px` });
+        });
+
+        document.addEventListener('blogos:modal-closing', (event) => {
+            const seconds = MODAL_CLOSE_SECONDS[effectValue('modal')];
+            const modal = event.detail.modal;
+            if (!seconds || !modal.querySelector('.blog-switch-dialog')) {
+                return;
+            }
+            event.preventDefault();
+            if (closing.has(modal)) {
+                return;
+            }
+            modal.classList.add('is-closing');
+            closing.set(modal, setTimeout(() => {
+                closing.delete(modal);
+                modal.style.display = 'none';
+                modal.classList.remove('is-closing');
+            }, seconds * 1000));
+        });
     }
 
     /**
@@ -272,17 +607,29 @@
                 `L${width - c} ${height - i}`, `L${c} ${height - i}`, `L${i} ${height - c}`, `L${i} ${c}`, 'Z'].join(' ');
         };
 
+        // 開く動き（css/animation/transitions.css）の途中は、形が変わっているため、もとの大きさ（真ん中に置く）で合わせる。終わったら、正確な大きさで合わせ直す
+        const boxOf = (dialog) => {
+            const parent = dialog.parentElement.getBoundingClientRect();
+            if (dialog.getAnimations().some((animation) => animation.playState === 'running')) {
+                const [width, height] = [dialog.offsetWidth, dialog.offsetHeight];
+
+                return { left: (parent.width - width) / 2, top: (parent.height - height) / 2, width, height };
+            }
+            const rect = dialog.getBoundingClientRect();
+
+            return { left: rect.left - parent.left, top: rect.top - parent.top, width: rect.width, height: rect.height };
+        };
+
         const place = (dialog) => {
             const svg = dialog.modalFlow;
-            const rect = dialog.getBoundingClientRect();
+            const rect = boxOf(dialog);
             if (rect.width === 0) {
                 return;
             }
-            const parent = dialog.parentElement.getBoundingClientRect();
             const cut = parseFloat(getComputedStyle(dialog).getPropertyValue('--modal-cut')) || 16;
 
-            svg.style.left = `${rect.left - parent.left}px`;
-            svg.style.top = `${rect.top - parent.top}px`;
+            svg.style.left = `${rect.left}px`;
+            svg.style.top = `${rect.top}px`;
             svg.style.width = `${rect.width}px`;
             svg.style.height = `${rect.height}px`;
             svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
@@ -303,6 +650,7 @@
             });
             dialog.after(svg);
             dialog.modalFlow = svg;
+            dialog.addEventListener('animationend', (event) => { if (event.target === dialog) { place(dialog); } });
 
             if (observer) {
                 observer.observe(dialog);
@@ -688,7 +1036,7 @@
     }
 
     // 設定は最初に読む（ほかの動きが、設定を見て始めるため）。アークリアクターの状態は、止める・動かすの前に写す
-    const starts = [startAnimationSettings, startPanelFlow, startMenuFlow, startGridFlow, startModalFlow, startClock, startHoverFlow, startReactorState, startReactorControl];
+    const starts = [startAnimationSettings, startDrawerEffects, startModalEffects, startPanelFlow, startMenuFlow, startGridFlow, startModalFlow, startClock, startHoverFlow, startReactorState, startReactorControl];
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => starts.forEach((start) => start()));
     } else {

@@ -239,7 +239,7 @@
                 view.value = checked.map((c) => c.closest('tr').cells[1].textContent).join(SEPARATOR);
                 view.title = view.value;
             }
-            modal.style.display = 'none';
+            window.BlogOS.closeModal(modal);
         });
         modal._open = (pickField) => {
             field = pickField;
@@ -249,7 +249,7 @@
             filter.value = '';
             rows.innerHTML = options.map(([value, text]) => '<tr><td class="list-pick-check"><input type="checkbox" value="' + esc(value) + '"' + (now.includes(value) ? ' checked' : '') + ' aria-label="' + esc(text) + '"></td><td>' + esc(text) + '</td></tr>').join('');
             update();
-            modal.style.display = 'block';
+            window.BlogOS.openModal(modal);
         };
     };
 

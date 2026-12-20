@@ -10,12 +10,9 @@
 {{-- ブラウザから送る処理（音声の操作など）の CSRF 対策 --}}
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
-{{-- 画面のパネル（トップページの横）の中に表示しているとき、ヘッダーとメニューを出さない（表示する前に決める。D-59） --}}
-<script>if (window.self !== window.top) { document.documentElement.classList.add('is-embedded'); }</script>
-
-{{-- アニメーションの設定（このブラウザに保存。設定 → 画面のテーマ。D-73-02）を、表示する前に html の data-anim-* に写す。
-     読めないとき（保存できないブラウザなど）は、何もしない（全て初めの値） --}}
-<script>(function () { try { var s = JSON.parse(window.localStorage.getItem('blogos.animations') || '{}'); Object.keys(s).forEach(function (k) { if (/^[a-z-]+$/.test(k) && /^[a-z]+$/.test(String(s[k]))) { document.documentElement.setAttribute('data-anim-' + k, String(s[k])); } }); } catch (e) {} })();</script>
+{{-- 画面のパネル（トップページの横）の中に表示しているとき、ヘッダーとメニューを出さない（表示する前に決める。D-59）。
+     アニメーションを見比べる画面の、縮めたトップページ（html の data-stage。D-198）は、ふつうの画面として出す --}}
+<script>if (window.self !== window.top && !document.documentElement.hasAttribute('data-stage')) { document.documentElement.classList.add('is-embedded'); }</script>
 
 {{-- 共通の画面の見た目（public/css/blogos.css）。テーマのCSSより先に読み込み、テーマで上書きする。 --}}
 <link
@@ -34,7 +31,8 @@
 {{-- 音声の操作（public/js/voice.js。マイクのボタンがある画面だけで動く。D-58）。 --}}
 <script src="{{ asset('js/voice.js') }}?v={{ @filemtime(public_path('js/voice.js')) }}" defer></script>
 
-{{-- 選んだテーマのJavaScriptを読み込む（public/themes/{テーマ名}/js/script.js）。 --}}
+{{-- 選んだテーマのJavaScriptを読み込む（public/themes/{テーマ名}/js/script.js）。
+     ironman のアニメーションの設定を、表示する前に html に写すため、defer を付けない（D-73-02・D-198） --}}
 <script
     src="{{ $theme->js() }}"
 ></script>

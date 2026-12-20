@@ -348,8 +348,14 @@
     // ・パネルを開いている間・声の会話中（body.voice-session）は、画面の読み込み直し（同期の終わりなど）を、終わるまで待つ。
     // ==========================================================
 
-    const embedded = window.self !== window.top;
+    // ・開く・閉じる・中の画面を移るときに、知らせを出す（テーマの JavaScript が、動きを付けるため。D-198）：
+    //   blogos:screen-opening（開く前）・blogos:screen-opened（開いた後）・blogos:screen-closing（閉じる前）・blogos:screen-closed（閉じた後）・
+    //   blogos:screen-leaving（中の画面を移り始めたとき。detail.direction＝fwd：進む・読み込み直す／back：戻る）
+
+    // 画面のパネルの中か。アニメーションを見比べる画面の、縮めたトップページ（html の data-stage。D-198）は、ふつうの画面として扱う
+    const embedded = window.self !== window.top && !document.documentElement.hasAttribute('data-stage');
     const BlogOS = window.BlogOS = window.BlogOS || {};
+    const notify = (name, detail = {}) => document.dispatchEvent(new CustomEvent(name, { detail }));
     let drawer = null;
     let frame = null;
     let reloadPending = false;
@@ -391,6 +397,12 @@
             window.location.href = url;
             return;
         }
+        const first = !isDrawerOpen();
+        if (first) {
+            notify('blogos:screen-opening');
+        } else {
+            BlogOS.screenLeaving('fwd');
+        }
         placeDrawer();
         crumbs = [];
         renderCrumbs();
@@ -400,20 +412,36 @@
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
         document.body.classList.add('drawer-open');
+        if (first) {
+            notify('blogos:screen-opened');
+        }
+    };
+
+    /**
+     * パネルの中の画面を、別の画面へ移し始めたとき（パネルの中の画面の側からも呼ぶ。下の showPageLoading）
+     *
+     * @param {'fwd'|'back'} direction fwd：進む・読み込み直す／back：戻る
+     */
+    BlogOS.screenLeaving = function (direction) {
+        if (isDrawerOpen()) {
+            notify('blogos:screen-leaving', { direction });
+        }
     };
 
     BlogOS.closeScreen = function () {
         if (!isDrawerOpen()) {
             return;
         }
+        notify('blogos:screen-closing');
         drawer.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('drawer-open');
         crumbs = [];
         renderCrumbs();
         hidePageLoading();
-        // 閉じ終わってから中身を消す（次に開いたとき、前の画面が一瞬見えないように）
-        window.setTimeout(() => { if (!isDrawerOpen()) { frame.src = 'about:blank'; } }, 300);
+        notify('blogos:screen-closed');
+        // 閉じ終わってから（テーマの閉じる動きは、長くて0.6秒）中身を消す（次に開いたとき、前の画面が一瞬見えないように）
+        window.setTimeout(() => { if (!isDrawerOpen()) { frame.src = 'about:blank'; } }, 700);
         BlogOS.idle();
     };
 
@@ -503,6 +531,7 @@
                     // その画面に戻る（最後に見ていた状態。例：2ページ目）。後ろの記録は消す
                     crumbs = crumbs.slice(0, index + 1);
                     renderCrumbs();
+                    BlogOS.screenLeaving('back');
                     // 戻る先の画面が開くまで、パネルの中の画面の部分にロード中の表示を出す（D-163-02・D-163-03）
                     showDrawerLoading();
                     frame.src = crumb.url;
@@ -555,6 +584,7 @@
                 if (!isDrawerOpen()) {
                     return;
                 }
+                BlogOS.screenLeaving('fwd');
                 // 読み込み直した画面が開くまで、パネルの中の画面の部分にロード中の表示を出す（D-163-03）
                 showDrawerLoading();
                 try {
@@ -635,6 +665,27 @@
             initDrawer();
         }
     }
+
+    // ==========================================================
+    // ポップアップ（.site-modal）を出す・消す（D-198）
+    // ----------------------------------------------------------
+    // 開く・閉じる場所（layouts/header の共通の処理・ブログの切り替え・一覧の選ぶポップアップ・お知らせ）は、全てこの2つを使う。
+    // 開いたら blogos:modal-open、閉じる前に blogos:modal-closing を知らせる（detail.modal）。
+    // テーマの JavaScript が、閉じる動きを付けるときは、blogos:modal-closing を止めて（preventDefault）、動きが終わってから自分で消す
+    // ==========================================================
+    BlogOS.openModal = function (modal) {
+        modal.style.display = 'block';
+        notify('blogos:modal-open', { modal });
+    };
+
+    BlogOS.closeModal = function (modal) {
+        if (modal.style.display !== 'block') {
+            return;
+        }
+        if (document.dispatchEvent(new CustomEvent('blogos:modal-closing', { detail: { modal }, cancelable: true }))) {
+            modal.style.display = 'none';
+        }
+    };
 
     // ==========================================================
     // 説明のツールチップ（D-61-02。resources/views/partials/tip）
@@ -722,6 +773,13 @@
     // 出す先（document.body：画面全体。画面のパネル：パネルの中の画面の部分）=> 表示の要素
     const pageLoadings = new Map();
     let pageLoadingTimer = null;
+    // 回る輪（テーマの JavaScript からも使う。D-198）
+    BlogOS.loadingSpinner = '<svg class="page-loading-spinner" viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+        + '<circle cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-opacity=".18" stroke-width="3"/>'
+        + '<circle class="ring-outer" cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="58 118"/>'
+        + '<circle class="ring-inner" cx="32" cy="32" r="19" stroke="#66d9ff" stroke-width="3.5" stroke-dasharray="4 3"/>'
+        + '<circle class="core" cx="32" cy="32" r="6" fill="#dcf8ff"/>'
+        + '</svg>';
 
     function pageLoadingElement(container) {
         if (!pageLoadings.has(container)) {
@@ -729,12 +787,7 @@
             element.className = container === document.body ? 'page-loading' : 'page-loading page-loading-inner';
             element.setAttribute('role', 'status');
             element.setAttribute('aria-label', '読み込み中');
-            element.innerHTML = '<svg class="page-loading-spinner" viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-                + '<circle cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-opacity=".18" stroke-width="3"/>'
-                + '<circle class="ring-outer" cx="32" cy="32" r="28" stroke="#4fd3ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="58 118"/>'
-                + '<circle class="ring-inner" cx="32" cy="32" r="19" stroke="#66d9ff" stroke-width="3.5" stroke-dasharray="4 3"/>'
-                + '<circle class="core" cx="32" cy="32" r="6" fill="#dcf8ff"/>'
-                + '</svg>';
+            element.innerHTML = BlogOS.loadingSpinner;
             container.appendChild(element);
             pageLoadings.set(container, element);
         }
@@ -746,6 +799,14 @@
         pageLoadingElement(container).classList.add('is-active');
         clearTimeout(pageLoadingTimer);
         pageLoadingTimer = setTimeout(hidePageLoading, PAGE_LOADING_TIMEOUT);
+        // パネルの中の画面を移るときは、パネルの側にも知らせる（画面を移る動きを付けるため。D-198）
+        if (embedded && container === document.body) {
+            try {
+                window.parent.BlogOS.screenLeaving('fwd');
+            } catch (e) {
+                // ほかのサイトの中に入れられた場合は、何もしない
+            }
+        }
     }
 
     /**
