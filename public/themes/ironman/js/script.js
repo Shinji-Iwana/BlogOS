@@ -8,7 +8,7 @@
  * script.js 自身の URL を基準にするため、テーマ名を書かない。
  *
  * 今は読み込むものはない（アークリアクターの動きは CSS で作り、止める・動かすだけをこのファイルで行う。D-49-06・D-73-02）。
- * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御）は、このファイルの中で動かす。
+ * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御・日付のカレンダー）は、このファイルの中で動かす。
  * loadScript() で読み込むファイルには更新日時が付かず、ブラウザが古い版を使い続けることがある（D-49-08）。
  * 画面ごとの JavaScript は、テーマの View から ThemeService::assetUrl で読み込む（例：js/dashboard/connectors.js）。
  * ==========================================================
@@ -1083,8 +1083,442 @@
         }).observe(reactor, { attributes: true, attributeFilter: REACTOR_STATES }));
     }
 
+    /**
+     * 日付・日時・時刻の欄（input type="date"・"datetime-local"・"time"）の、HUD のカレンダー（D-200）。
+     * ブラウザ標準のカレンダーは見た目を変えられないため、標準のボタンを CSS で隠し、欄の右端に自前のボタンを置く。押すとカレンダーを開く。
+     * ・欄の種類はそのまま（送る値も今までどおり。キーボードで欄に直接打つこともできる）
+     * ・date：日を押すと欄に入れて閉じる
+     * ・datetime-local：カレンダーの右（狭い幅では下）に時と分の列。日・時・分を押すたびに欄に入れ、「決定」で閉じる
+     * ・time：時と分の列だけ。押すたびに欄に入れ、「決定」で閉じる
+     * ・「〜」で並んだ2つの日付の欄（一覧の条件パネルの list-range）は、選んでいる期間を両方のカレンダーで色付けする
+     * ・Esc で閉じる（ポップアップや右パネルは閉じない）。カレンダーの外を押しても閉じる
+     * 見た目：css/components/date-picker.css
+     */
+    function startDatePicker() {
+        const inputs = document.querySelectorAll('input[type="date"], input[type="datetime-local"], input[type="time"]');
+        if (inputs.length === 0) {
+            return;
+        }
+
+        const WEEK_JA = ['日', '月', '火', '水', '木', '金', '土'];
+        const WEEK_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        const MONTH_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        const pad = (n) => String(n).padStart(2, '0');
+        const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const parseDate = (v) => (/^\d{4}-\d{2}-\d{2}/.test(v || '') ? new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)) : null);
+        const parseTime = (v) => {
+            const m = /(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(v || '');
+
+            return m ? [+m[1], +m[2]] : null;
+        };
+        const today = () => {
+            const t = new Date();
+
+            return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+        };
+        const nowTime = () => {
+            const t = new Date();
+
+            return [t.getHours(), t.getMinutes()];
+        };
+        const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+        const ICON_DATE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="1"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg>';
+        const ICON_TIME = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+
+        let pop = null;
+        // { input, type, view（月の1日）, mode（days・months）, focus, date, time（[時, 分]）, recenter }
+        let state = null;
+
+        const partner = (input) => {
+            const range = input.closest('.list-range');
+            const both = range ? range.querySelectorAll('input[type="date"]') : [];
+
+            return both.length === 2 ? { from: both[0], to: both[1] } : null;
+        };
+
+        const readValue = () => {
+            const value = state.input.value;
+            state.date = state.type === 'time' ? null : parseDate(value);
+            state.time = state.type === 'date' ? null : parseTime(value);
+        };
+
+        const place = () => {
+            const rect = state.input.closest('.hud-date-field').getBoundingClientRect();
+            const width = pop.offsetWidth;
+            const height = pop.offsetHeight;
+            let top = rect.bottom + 6;
+            if (top + height > window.innerHeight - 8 && rect.top - height - 6 > 8) {
+                top = rect.top - height - 6;
+            }
+            pop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px';
+            pop.style.top = Math.max(8, top) + 'px';
+        };
+
+        const close = (refocus) => {
+            if (!pop) {
+                return;
+            }
+            const input = state.input;
+            input.closest('.hud-date-field').classList.remove('is-open');
+            pop.remove();
+            pop = null;
+            state = null;
+            if (refocus) {
+                input.focus();
+            }
+        };
+
+        // 曜日と日にち（または月の表）
+        const calendarHtml = () => {
+            const { view, mode } = state;
+            const y = view.getFullYear();
+            const m = view.getMonth();
+            const now = today();
+            let html = '';
+            if (mode === 'days') {
+                html += `<div class="hud-date-head">
+                    <button type="button" class="hud-date-nav" data-act="prev" aria-label="前の月">&#8249;</button>
+                    <button type="button" class="hud-date-title" data-act="months" aria-label="月を選ぶ"><span class="hud-date-cap">DATE</span><span class="hud-date-num">${y}<i>/</i>${pad(m + 1)}</span></button>
+                    <button type="button" class="hud-date-nav" data-act="next" aria-label="次の月">&#8250;</button>
+                </div>`;
+                html += '<div class="hud-date-week">' + WEEK_JA.map((w, i) => `<span class="${i === 0 ? 'is-sun' : (i === 6 ? 'is-sat' : '')}"><small>${WEEK_EN[i]}</small>${w}</span>`).join('') + '</div>';
+                const pair = partner(state.input);
+                const from = pair ? parseDate(pair.from.value) : null;
+                const to = pair ? parseDate(pair.to.value) : null;
+                const selected = state.date ? iso(state.date) : '';
+                const start = addDays(view, -view.getDay());
+                html += '<div class="hud-date-days" role="grid">';
+                for (let i = 0; i < 42; i++) {
+                    const d = addDays(start, i);
+                    const value = iso(d);
+                    const classes = ['hud-date-day'];
+                    if (d.getMonth() !== m) { classes.push('is-out'); }
+                    if (d.getDay() === 0) { classes.push('is-sun'); }
+                    if (d.getDay() === 6) { classes.push('is-sat'); }
+                    if (value === iso(now)) { classes.push('is-today'); }
+                    if (value === selected) { classes.push('is-selected'); }
+                    if (from && to && d >= from && d <= to) {
+                        classes.push('is-range');
+                    } else if ((from && +d === +from) || (to && +d === +to)) {
+                        classes.push('is-edge');
+                    }
+                    const focused = +d === +state.focus;
+                    if (focused) { classes.push('is-focus'); }
+                    html += `<button type="button" class="${classes.join(' ')}" data-date="${value}" tabindex="${focused ? 0 : -1}" aria-label="${d.getMonth() + 1}月${d.getDate()}日（${WEEK_JA[d.getDay()]}）"${value === selected ? ' aria-selected="true"' : ''}><span>${d.getDate()}</span></button>`;
+                }
+                html += '</div>';
+            } else {
+                html += `<div class="hud-date-head">
+                    <button type="button" class="hud-date-nav" data-act="prev-year" aria-label="前の年">&#8249;</button>
+                    <button type="button" class="hud-date-title" data-act="days" aria-label="日にちに戻る"><span class="hud-date-cap">DATE</span><span class="hud-date-num">${y}</span></button>
+                    <button type="button" class="hud-date-nav" data-act="next-year" aria-label="次の年">&#8250;</button>
+                </div><div class="hud-date-months">`;
+                for (let i = 0; i < 12; i++) {
+                    const classes = ['hud-date-month'];
+                    if (state.date && state.date.getFullYear() === y && state.date.getMonth() === i) { classes.push('is-selected'); }
+                    if (now.getFullYear() === y && now.getMonth() === i) { classes.push('is-today'); }
+                    if (i === m) { classes.push('is-focus'); }
+                    html += `<button type="button" class="${classes.join(' ')}" data-month="${i}" tabindex="${i === m ? 0 : -1}"><span class="hud-date-cap">${MONTH_EN[i]}</span><span>${i + 1}月</span></button>`;
+                }
+                html += '</div>';
+            }
+
+            return `<div class="hud-date-cal">${html}</div>`;
+        };
+
+        // 時と分の列（上下に動かして選ぶ）
+        const timeHtml = () => {
+            const [h, mi] = state.time || [-1, -1];
+            const [nowH, nowM] = nowTime();
+            const column = (kind, count, selected, now) => {
+                let html = `<div class="hud-date-col" role="listbox" aria-label="${kind === 'h' ? '時' : '分'}"><span class="hud-date-cap">${kind === 'h' ? 'HOUR' : 'MIN'}</span><b>${kind === 'h' ? '時' : '分'}</b><div class="hud-date-list">`;
+                for (let i = 0; i < count; i++) {
+                    const classes = ['hud-date-item'];
+                    if (i === selected) { classes.push('is-selected'); }
+                    if (i === now) { classes.push('is-now'); }
+                    html += `<button type="button" class="${classes.join(' ')}" data-${kind}="${i}" role="option" tabindex="${i === selected || (selected < 0 && i === 0) ? 0 : -1}"${i === selected ? ' aria-selected="true"' : ''}><span>${pad(i)}</span></button>`;
+                }
+
+                return html + '</div></div>';
+            };
+            const shown = state.time ? `${pad(h)}<i>:</i>${pad(mi)}` : '--<i>:</i>--';
+
+            return `<div class="hud-date-time">
+                <div class="hud-date-readout"><span class="hud-date-cap">TIME</span><span class="hud-date-num">${shown}</span></div>
+                <div class="hud-date-cols">${column('h', 24, h, nowH)}<span class="hud-date-sep">:</span>${column('m', 60, mi, nowM)}</div>
+            </div>`;
+        };
+
+        const render = () => {
+            const body = pop.querySelector('.hud-date-body');
+            const scrolls = state.recenter ? [] : Array.from(pop.querySelectorAll('.hud-date-list'), (list) => list.scrollTop);
+            state.recenter = false;
+            let html = '';
+            if (state.type !== 'time') {
+                html += calendarHtml();
+            }
+            if (state.type === 'time' || (state.type === 'datetime-local' && state.mode === 'days')) {
+                html += timeHtml();
+            }
+            html += `<div class="hud-date-foot">
+                <button type="button" class="hud-date-link" data-act="clear">削除</button>
+                <span class="hud-date-foot-right">
+                    <button type="button" class="hud-date-link" data-act="now">${state.type === 'date' ? '今日' : '現在'}</button>
+                    ${state.type === 'date' ? '' : '<button type="button" class="hud-date-link is-ok" data-act="ok">決定</button>'}
+                </span>
+            </div>`;
+            body.innerHTML = html;
+            // 時と分の列は、動かした位置のまま（初めは、選んでいるもの・今の時刻を真ん中に）
+            pop.querySelectorAll('.hud-date-list').forEach((list, index) => {
+                if (scrolls[index] !== undefined) {
+                    list.scrollTop = scrolls[index];
+                    return;
+                }
+                const item = list.querySelector('.is-selected') || list.querySelector('.is-now');
+                if (item) {
+                    list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+                }
+            });
+        };
+
+        // 選んだ値を欄に入れる（日時は、日と時刻のどちらかがまだなら、今日・今の時刻で補う）
+        const write = (closeAfter) => {
+            const input = state.input;
+            let value = '';
+            if (state.type === 'date') {
+                value = state.date ? iso(state.date) : '';
+            } else if (state.type === 'time') {
+                value = state.time ? `${pad(state.time[0])}:${pad(state.time[1])}` : '';
+            } else if (state.date || state.time) {
+                state.date = state.date || today();
+                state.time = state.time || nowTime();
+                value = `${iso(state.date)}T${pad(state.time[0])}:${pad(state.time[1])}`;
+            }
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            if (closeAfter) {
+                close(true);
+            }
+        };
+
+        const focusDay = () => {
+            const day = pop.querySelector('.hud-date-day.is-focus');
+            if (day) {
+                day.focus();
+            }
+        };
+
+        const shiftMonth = (n) => {
+            const view = state.view;
+            state.view = new Date(view.getFullYear(), view.getMonth() + n, 1);
+            const last = new Date(state.view.getFullYear(), state.view.getMonth() + 1, 0).getDate();
+            state.focus = new Date(state.view.getFullYear(), state.view.getMonth(), Math.min(state.focus.getDate(), last));
+        };
+
+        const onClick = (event) => {
+            const button = event.target.closest('button');
+            if (!button) {
+                return;
+            }
+            const act = button.dataset.act;
+            if (button.dataset.date) {
+                state.date = parseDate(button.dataset.date);
+                state.focus = state.date;
+                if (state.type === 'date') {
+                    write(true);
+                    return;
+                }
+                write(false);
+                render();
+                focusDay();
+                return;
+            }
+            if (button.dataset.h !== undefined || button.dataset.m !== undefined) {
+                const isHour = button.dataset.h !== undefined;
+                const time = state.time || [isHour ? 0 : nowTime()[0], 0];
+                time[isHour ? 0 : 1] = Number(isHour ? button.dataset.h : button.dataset.m);
+                state.time = time;
+                write(false);
+                render();
+                const again = pop.querySelector(`.hud-date-item[data-${isHour ? 'h' : 'm'}="${isHour ? button.dataset.h : button.dataset.m}"]`);
+                if (again) {
+                    again.focus({ preventScroll: true });
+                }
+                return;
+            }
+            if (button.dataset.month) {
+                state.view = new Date(state.view.getFullYear(), Number(button.dataset.month), 1);
+                shiftMonth(0);
+                state.mode = 'days';
+                render();
+                place();
+                focusDay();
+                return;
+            }
+            if (act === 'prev' || act === 'next' || act === 'prev-year' || act === 'next-year') {
+                shiftMonth({ prev: -1, next: 1, 'prev-year': -12, 'next-year': 12 }[act]);
+                render();
+                pop.querySelector(`[data-act="${act}"]`).focus();
+            } else if (act === 'months' || act === 'days') {
+                state.mode = act;
+                render();
+                place();
+                const focused = pop.querySelector('.is-focus');
+                if (focused) {
+                    focused.focus();
+                }
+            } else if (act === 'now') {
+                if (state.type !== 'time') {
+                    state.date = today();
+                    state.view = new Date(state.date.getFullYear(), state.date.getMonth(), 1);
+                    state.focus = state.date;
+                }
+                if (state.type !== 'date') {
+                    state.time = nowTime();
+                }
+                if (state.type === 'date') {
+                    write(true);
+                    return;
+                }
+                write(false);
+                state.recenter = true;
+                render();
+            } else if (act === 'clear') {
+                state.date = null;
+                state.time = null;
+                write(true);
+            } else if (act === 'ok') {
+                close(true);
+            }
+        };
+
+        const onKey = (event) => {
+            if (event.key === 'Escape') {
+                // ポップアップ（layouts/header）・右パネル（public/js/blogos.js）の Esc には渡さない
+                event.preventDefault();
+                event.stopPropagation();
+                close(true);
+                return;
+            }
+            if (event.key === 'Tab' && state.type === 'date') {
+                close(false);
+                return;
+            }
+            const target = event.target;
+            if (target.classList.contains('hud-date-item') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+                event.preventDefault();
+                const next = event.key === 'ArrowUp' ? target.previousElementSibling : target.nextElementSibling;
+                if (next) {
+                    next.focus();
+                    next.scrollIntoView({ block: 'nearest' });
+                }
+                return;
+            }
+            if (state.mode !== 'days' || !target.classList.contains('hud-date-day')) {
+                return;
+            }
+            const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+            if (steps[event.key]) {
+                event.preventDefault();
+                state.focus = addDays(state.focus, steps[event.key]);
+                if (state.focus.getMonth() !== state.view.getMonth() || state.focus.getFullYear() !== state.view.getFullYear()) {
+                    state.view = new Date(state.focus.getFullYear(), state.focus.getMonth(), 1);
+                }
+                render();
+                focusDay();
+            } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+                event.preventDefault();
+                shiftMonth(event.key === 'PageUp' ? -1 : 1);
+                render();
+                focusDay();
+            }
+        };
+
+        const open = (input) => {
+            close(false);
+            if (input.disabled || input.readOnly) {
+                return;
+            }
+            state = { input, type: input.type, mode: 'days', recenter: false };
+            readValue();
+            const base = state.date || today();
+            state.view = new Date(base.getFullYear(), base.getMonth(), 1);
+            state.focus = base;
+            pop = document.createElement('div');
+            pop.id = 'hud-date-pop';
+            pop.className = state.type === 'time' ? 'is-time' : (state.type === 'datetime-local' ? 'is-datetime' : 'is-date');
+            pop.setAttribute('role', 'dialog');
+            pop.setAttribute('aria-label', state.type === 'time' ? '時刻' : 'カレンダー');
+            pop.innerHTML = '<div class="hud-date-body"></div>';
+            document.body.appendChild(pop);
+            input.closest('.hud-date-field').classList.add('is-open');
+            render();
+            place();
+            const first = pop.querySelector('.hud-date-day.is-focus, .hud-date-item.is-selected') || pop.querySelector('.hud-date-item');
+            if (first) {
+                first.focus({ preventScroll: true });
+            }
+            pop.addEventListener('keydown', onKey);
+            pop.addEventListener('click', onClick);
+        };
+
+        inputs.forEach((input) => {
+            const field = document.createElement('span');
+            field.className = 'hud-date-field';
+            input.parentNode.insertBefore(field, input);
+            field.appendChild(input);
+
+            const isTime = input.type === 'time';
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'hud-date-toggle';
+            toggle.title = isTime ? '時刻' : 'カレンダー';
+            toggle.setAttribute('aria-label', isTime ? '時刻を選ぶ' : 'カレンダーを開く');
+            toggle.innerHTML = isTime ? ICON_TIME : ICON_DATE;
+            toggle.disabled = input.disabled;
+            field.appendChild(toggle);
+
+            toggle.addEventListener('click', (event) => {
+                event.preventDefault();
+                if (state && state.input === input) {
+                    close(true);
+                } else {
+                    open(input);
+                }
+            });
+            input.addEventListener('keydown', (event) => {
+                if (event.altKey && event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    open(input);
+                }
+            });
+            input.addEventListener('input', () => {
+                if (state && state.input === input) {
+                    readValue();
+                    render();
+                }
+            });
+            // 欄を使えなくしたとき（例：定期実行の「使う」を外したとき）は、ボタンも使えなくする
+            new MutationObserver(() => {
+                toggle.disabled = input.disabled;
+                if (input.disabled && state && state.input === input) {
+                    close(false);
+                }
+            }).observe(input, { attributes: true, attributeFilter: ['disabled'] });
+        });
+
+        document.addEventListener('mousedown', (event) => {
+            if (pop && !pop.contains(event.target) && !(event.target.closest && event.target.closest('.hud-date-field.is-open'))) {
+                close(false);
+            }
+        });
+        window.addEventListener('resize', () => { if (pop) { place(); } });
+        window.addEventListener('scroll', (event) => { if (pop && !pop.contains(event.target)) { place(); } }, true);
+    }
+
     // 設定は最初に読む（ほかの動きが、設定を見て始めるため）。アークリアクターの状態は、止める・動かすの前に写す
-    const starts = [startAnimationSettings, startDrawerEffects, startModalEffects, startPanelFlow, startMenuFlow, startGridFlow, startModalFlow, startClock, startHoverFlow, startReactorState, startReactorControl];
+    const starts = [startAnimationSettings, startDrawerEffects, startModalEffects, startPanelFlow, startMenuFlow, startGridFlow, startModalFlow, startClock, startHoverFlow, startReactorState, startReactorControl, startDatePicker];
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => starts.forEach((start) => start()));
     } else {

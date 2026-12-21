@@ -204,6 +204,23 @@ class ThemeTest extends TestCase
         $this->assertNotContains('wp-api.home', $routes);
     }
 
+    /**
+     * 日付・日時・時刻の欄の HUD のカレンダーは、ironman だけ（D-200）。欄そのもの（種類・名前）は変えない
+     */
+    public function test_date_picker_is_loaded_only_in_ironman(): void
+    {
+        $this->get(route('activities.index'))->assertOk()
+            ->assertSee('type="date" name="from"', false)
+            ->assertDontSee('components/date-picker.css', false);
+
+        app(ThemeService::class)->select('ironman', null);
+
+        $this->get(route('activities.index'))->assertOk()
+            ->assertSee('type="date" name="from"', false)
+            ->assertSee('/themes/ironman/css/components/date-picker.css?v=', false);
+        $this->assertStringContainsString('function startDatePicker()', file_get_contents(public_path('themes/ironman/js/script.js')));
+    }
+
     public function test_unknown_theme_is_rejected_and_falls_back_to_default(): void
     {
         $this->put(route('settings.theme.update'), ['theme' => 'unknown'])->assertSessionHasErrors('theme');

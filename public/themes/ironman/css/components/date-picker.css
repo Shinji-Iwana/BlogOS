@@ -1,0 +1,483 @@
+/* ==========================================================
+   components/date-picker.css
+   ----------------------------------------------------------
+   日付・日時・時刻の欄（input type="date"・"datetime-local"・"time"）のカレンダー（D-200）。
+   ブラウザ標準のカレンダーは見た目を変えられないため、標準のボタンを隠し、
+   欄の右端に自前のボタン（.hud-date-toggle）を置いて、HUD のカレンダー（#hud-date-pop）を出す。
+   形は「照準」：細い線の格子で、選んだ日（時・分）は照準の角の印で囲み、今日（今の時刻）は点線で囲む。
+   英字（上）と日本語・値（下）を上下に並べる（例：SUN／日、DATE／2026/12、HOUR／時）。
+   動き：js/script.js（startDatePicker）。blank テーマは、ブラウザ標準のまま。
+
+   ■ テーマのボタンの見た目を打ち消す
+   ・components/form.css は、全ての button を赤と金の八角形にする（:not() を3つ重ねた強さ）。
+     カレンダーの中は #hud-date-pop（id）を頭に付けて上書きし、欄の右端のボタンは class を重ねて強くする。
+   ========================================================== */
+
+
+/* ==========================================================
+   入力欄
+   ========================================================== */
+
+.hud-date-field {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+/* 一覧の条件パネルの範囲（list-range）では、今までの入力欄と同じく、残りの幅を分け合う */
+.list-range > .hud-date-field {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.hud-date-field > input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 34px;
+    font-family: var(--im-font-hud);
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.list-range > .hud-date-field > input {
+    width: 100%;
+}
+
+/* ブラウザ標準のカレンダー（時計）のボタンを隠す（欄に直接打つことはできる） */
+.hud-date-field > input::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+.hud-date-field > input:not(:valid)::-webkit-datetime-edit {
+    color: var(--im-text-faint);
+}
+
+.hud-date-field.is-open > input {
+    border-color: var(--im-cyan);
+    box-shadow: var(--im-glow);
+}
+
+/* 欄の右端のボタン */
+.hud-date-field button.hud-date-toggle.hud-date-toggle.hud-date-toggle {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 24px;
+    color: var(--im-cyan);
+    border: 1px solid transparent;
+    border-radius: 2px;
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition: color var(--im-ease), border-color var(--im-ease), box-shadow var(--im-ease);
+}
+
+.hud-date-field button.hud-date-toggle.hud-date-toggle.hud-date-toggle:hover,
+.hud-date-field button.hud-date-toggle.hud-date-toggle.hud-date-toggle:focus-visible,
+.hud-date-field.is-open button.hud-date-toggle.hud-date-toggle.hud-date-toggle {
+    color: var(--im-cyan-bright);
+    border-color: var(--im-line-strong);
+    box-shadow: var(--im-glow);
+}
+
+.hud-date-field button.hud-date-toggle.hud-date-toggle.hud-date-toggle:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.hud-date-field button.hud-date-toggle.hud-date-toggle.hud-date-toggle::before,
+.hud-date-field button.hud-date-toggle.hud-date-toggle.hud-date-toggle::after {
+    content: none;
+}
+
+
+/* ==========================================================
+   カレンダー（ポップアップ（z-index 9999）の上、ツールチップと同じ高さ）
+   ========================================================== */
+
+#hud-date-pop {
+    position: fixed;
+    z-index: 10000;
+    width: 300px;
+    font-family: var(--im-font-body);
+    color: var(--im-text);
+    border: 1px solid var(--im-line);
+    border-left: 2px solid var(--im-cyan);
+    background:
+        repeating-linear-gradient(0deg, rgba(102, 217, 255, 0.025) 0 1px, transparent 1px 3px),
+        var(--im-bg-panel-solid);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+    animation: hudDateReveal 180ms ease-out;
+}
+
+#hud-date-pop .hud-date-body {
+    padding: 10px 12px 8px;
+}
+
+/* テーマのボタンの見た目を打ち消す。日・月などの指定（#hud-date-pop .hud-date-day など）の方が強い */
+#hud-date-pop button {
+    all: unset;
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+#hud-date-pop button::before,
+#hud-date-pop button::after {
+    content: none;
+    clip-path: none;
+    background: none;
+    inset: auto;
+    z-index: 0;
+}
+
+#hud-date-pop button:focus-visible {
+    outline: 1px solid var(--im-cyan);
+    outline-offset: 1px;
+}
+
+/* 英字（上）と日本語・値（下）を上下に並べる。英字は小さな HUD の文字 */
+#hud-date-pop .hud-date-cap {
+    display: block;
+    font-family: var(--im-font-hud);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.2;
+    color: var(--im-text-muted);
+}
+
+/* ---------- 上の行（前の月・年月・次の月） ---------- */
+
+#hud-date-pop .hud-date-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+#hud-date-pop .hud-date-nav {
+    width: 28px;
+    height: 28px;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--im-cyan);
+    border: 1px solid var(--im-line);
+    border-radius: 2px;
+    transition: border-color var(--im-ease), box-shadow var(--im-ease), color var(--im-ease);
+}
+
+#hud-date-pop .hud-date-nav:hover {
+    color: var(--im-cyan-bright);
+    border-color: var(--im-cyan);
+    box-shadow: var(--im-glow);
+}
+
+#hud-date-pop .hud-date-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    padding: 2px 10px;
+    border-radius: 2px;
+}
+
+#hud-date-pop .hud-date-title:hover .hud-date-num {
+    color: var(--im-cyan-bright);
+    text-shadow: var(--im-glow-text);
+}
+
+#hud-date-pop .hud-date-num {
+    font-family: var(--im-font-hud);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--im-cyan);
+}
+
+#hud-date-pop .hud-date-num i {
+    font-style: normal;
+    color: var(--im-text-dim);
+    margin: 0 1px;
+}
+
+/* ---------- 曜日と日にち ---------- */
+
+#hud-date-pop .hud-date-week,
+#hud-date-pop .hud-date-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+
+#hud-date-pop .hud-date-week span {
+    line-height: 1.15;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--im-text-muted);
+    padding: 2px 0 4px;
+}
+
+#hud-date-pop .hud-date-week small {
+    display: block;
+    font-family: var(--im-font-hud);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    opacity: 0.75;
+}
+
+#hud-date-pop .hud-date-week .is-sun { color: var(--im-red); }
+#hud-date-pop .hud-date-week .is-sat { color: var(--im-cyan); }
+
+#hud-date-pop .hud-date-days {
+    border-top: 1px solid var(--im-line);
+    border-left: 1px solid var(--im-line-faint);
+}
+
+/* 照準の角の印（--c の色の、四隅の短い線）。日にちと、時・分の列で使う */
+#hud-date-pop :is(.hud-date-day, .hud-date-item) {
+    --c: transparent;
+    --l: 7px;
+    background:
+        linear-gradient(var(--c), var(--c)) 2px 2px / var(--l) 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) 2px 2px / 1px var(--l) no-repeat,
+        linear-gradient(var(--c), var(--c)) calc(100% - 2px) 2px / var(--l) 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) calc(100% - 2px) 2px / 1px var(--l) no-repeat,
+        linear-gradient(var(--c), var(--c)) 2px calc(100% - 2px) / var(--l) 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) 2px calc(100% - 2px) / 1px var(--l) no-repeat,
+        linear-gradient(var(--c), var(--c)) calc(100% - 2px) calc(100% - 2px) / var(--l) 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) calc(100% - 2px) calc(100% - 2px) / 1px var(--l) no-repeat;
+}
+
+#hud-date-pop .hud-date-day {
+    height: 34px;
+    font-family: var(--im-font-hud);
+    font-size: 0.98rem;
+    font-weight: 600;
+    border-right: 1px solid var(--im-line-faint);
+    border-bottom: 1px solid var(--im-line-faint);
+}
+
+#hud-date-pop .hud-date-day > span {
+    position: relative;
+    z-index: 1;
+}
+
+#hud-date-pop .hud-date-day.is-sun { color: #ff8a84; }
+#hud-date-pop .hud-date-day.is-sat { color: var(--im-cyan-bright); }
+#hud-date-pop .hud-date-day.is-out { opacity: 0.32; }
+#hud-date-pop .hud-date-day:hover { --c: var(--im-line-strong); }
+#hud-date-pop .hud-date-day.is-range { background-color: rgba(102, 217, 255, 0.10); }
+#hud-date-pop .hud-date-day.is-edge { --c: var(--im-line-strong); }
+
+#hud-date-pop .hud-date-day.is-selected,
+#hud-date-pop .hud-date-item.is-selected {
+    --c: var(--im-cyan-bright);
+    color: var(--im-cyan-bright);
+    background-color: rgba(102, 217, 255, 0.16);
+    text-shadow: var(--im-glow-text);
+}
+
+/* 今日・今の時刻：点線で囲む */
+#hud-date-pop .hud-date-day.is-today::after,
+#hud-date-pop .hud-date-item.is-now::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px dashed var(--im-cyan);
+    pointer-events: none;
+}
+
+#hud-date-pop .hud-date-item.is-now::after {
+    inset: 3px 6px;
+}
+
+/* ---------- 月の表（年月を押したとき） ---------- */
+
+#hud-date-pop .hud-date-months {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 4px 0;
+}
+
+#hud-date-pop .hud-date-month {
+    flex-direction: column;
+    gap: 1px;
+    height: 46px;
+    font-size: 0.85rem;
+    border: 1px solid var(--im-line-faint);
+    border-radius: 2px;
+}
+
+#hud-date-pop .hud-date-month:hover { border-color: var(--im-cyan); }
+#hud-date-pop .hud-date-month.is-today { color: var(--im-cyan-bright); border-color: var(--im-line-strong); }
+
+#hud-date-pop .hud-date-month.is-selected {
+    color: #001018;
+    background: var(--im-cyan);
+    box-shadow: var(--im-glow);
+}
+
+/* 選んだ月（青白い下地）の英字は、文字と同じ暗い色 */
+#hud-date-pop .hud-date-month.is-selected .hud-date-cap {
+    color: inherit;
+    opacity: 0.75;
+}
+
+/* ---------- 下の行（削除・今日（現在）・決定） ---------- */
+
+#hud-date-pop .hud-date-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--im-line-faint);
+}
+
+#hud-date-pop .hud-date-foot-right {
+    display: flex;
+    gap: 4px;
+}
+
+#hud-date-pop .hud-date-link {
+    padding: 3px 10px;
+    font-family: var(--im-font-hud);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--im-cyan);
+    border: 1px solid transparent;
+    border-radius: 2px;
+}
+
+#hud-date-pop .hud-date-link:hover {
+    border-color: var(--im-line-strong);
+    box-shadow: var(--im-glow);
+}
+
+#hud-date-pop .hud-date-link.is-ok {
+    color: #001018;
+    background: var(--im-cyan);
+    border-color: var(--im-cyan-bright);
+}
+
+
+/* ==========================================================
+   時刻（日時の欄はカレンダーの右、時刻の欄は時刻だけ）
+   ========================================================== */
+
+#hud-date-pop.is-time { width: 196px; }
+#hud-date-pop.is-datetime { width: 466px; }
+
+#hud-date-pop.is-datetime .hud-date-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    column-gap: 14px;
+}
+
+#hud-date-pop.is-datetime .hud-date-time {
+    padding-left: 14px;
+    border-left: 1px solid var(--im-line-faint);
+}
+
+#hud-date-pop.is-datetime .hud-date-foot { grid-column: 1 / -1; }
+
+#hud-date-pop .hud-date-time {
+    --list-h: 180px;
+    display: flex;
+    flex-direction: column;
+}
+
+#hud-date-pop.is-datetime .hud-date-time { --list-h: 204px; }
+
+#hud-date-pop .hud-date-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 6px;
+    line-height: 1.1;
+}
+
+#hud-date-pop .hud-date-cols {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+}
+
+#hud-date-pop .hud-date-col {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+}
+
+#hud-date-pop .hud-date-col b {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--im-text-muted);
+}
+
+#hud-date-pop .hud-date-sep {
+    align-self: center;
+    margin-top: 16px;
+    font-family: var(--im-font-hud);
+    font-weight: 700;
+    color: var(--im-text-dim);
+}
+
+#hud-date-pop .hud-date-list {
+    position: relative;
+    height: var(--list-h);
+    margin-top: 3px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--im-line-strong) transparent;
+    border: 1px solid var(--im-line);
+    /* 上下の端をぼかして、続きがあることを見せる */
+    mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+#hud-date-pop .hud-date-item {
+    --l: 6px;
+    display: flex;
+    width: 100%;
+    height: 30px;
+    font-family: var(--im-font-hud);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--im-text);
+    border-bottom: 1px solid var(--im-line-faint);
+}
+
+#hud-date-pop .hud-date-item:hover { --c: var(--im-line-strong); }
+
+/* スマホなど狭い幅：日時は、時刻をカレンダーの下に置く */
+@media (max-width: 480px) {
+    #hud-date-pop.is-datetime { width: min(300px, calc(100vw - 16px)); }
+    #hud-date-pop.is-datetime .hud-date-body { grid-template-columns: 1fr; }
+    #hud-date-pop.is-datetime .hud-date-time {
+        --list-h: 120px;
+        margin-top: 8px;
+        padding: 8px 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--im-line-faint);
+    }
+}
+
+/* 開くときの動き（上から下へ見えていく。OS の「動きを減らす」では止まる：accessibility.css） */
+@keyframes hudDateReveal {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
