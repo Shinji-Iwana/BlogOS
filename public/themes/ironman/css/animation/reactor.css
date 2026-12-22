@@ -10,6 +10,7 @@
    ・周りの HUD の円は、ゆっくり回る（--reactor-spin-a・b。逆向きに2つ）
    ・形 2 のコアの背面のコイルは、金属は回さず、中の電気を外側のコイルと逆向きに流す
    ・速さは reactor/reactor.css の変数で、状態ごとに変える
+   ・8つの固定フレームの頭の小さなランプは、ゆっくり明滅する（D-203）
    ========================================================== */
 
 @keyframes reactorPulse {
@@ -145,6 +146,24 @@
         filter: brightness(1.15) saturate(1.8) drop-shadow(0 0 3px var(--reactor-glow));
     }
 
+}
+
+/* 固定フレームの頭の小さなランプ（D-203） */
+@keyframes reactorFrameLed {
+
+    0%,
+    100% {
+        opacity: 0.35;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+}
+
+.reactor-frame-led {
+    animation: reactorFrameLed 2.4s ease-in-out infinite;
 }
 
 .reactor-coil-base,

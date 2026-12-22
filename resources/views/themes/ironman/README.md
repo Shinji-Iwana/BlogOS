@@ -17,8 +17,8 @@
 | `components/status-panel.blade.php` | 状態のパネル（`DashboardStatusService` の1つ） |
 | `components/ai-crew.blade.php` | AI の稼働状況のパネル（役ごとの画像・状態・実行中と待ちの数。`AiCrewService`。D-164-03） |
 | `auth/login.blade.php` | ログイン画面。中央にアークリアクター・BlogOS の名前・入力欄のパネル（`css/components/login.css`） |
-| `components/reactor.blade.php` | アークリアクター（SVG。鋼の外枠・10個のコイル・三角のコア・HUD の円）。`$reactorState`（normal／warning／critical）と `$reactorBusy` で色と動きが変わる。形は `config/themes.php` の `reactor_variant`（1・2） |
-| `components/reactor-coils.blade.php` | アークリアクターの10個のコイル（外側と、形 2 のコアの背面で使う） |
+| `components/reactor.blade.php` | アークリアクター（SVG。鋼の外枠・8個のコイル・8つの固定フレーム・三角のコア・HUD の円。D-203）。`$reactorState`（normal／warning／critical）と `$reactorBusy` で色と動きが変わる。形は `config/themes.php` の `reactor_variant`（1・2） |
+| `components/reactor-coils.blade.php` | アークリアクターの8個のコイル（外側と、形 2 のコアの背面で使う） |
 | `public/themes/ironman/css/style.css` | 入口。読み込む CSS と順番だけを書く |
 | `css/tokens.css` | 色・書体・光の変数 |
 | `css/base.css`・`background.css`・`layout.css` | 文字・リンク・見出し、画面の背景（HUD の格子）、本文の余白とアークリアクターの領域 |

@@ -159,7 +159,7 @@
         <span class="score-gauge-x score-gauge-x-aim score-gauge-corners"><i></i><i></i><i></i><i></i></span>
     @endif
     <figcaption>
-        <span class="score-gauge-number" @if ($ironman && $score !== null) data-value="{{ (float) $score }}" data-decimals="{{ (int) $decimals }}" @endif>{{ $shown }}</span>
+        <span class="score-gauge-number"@if ($ironman && $score !== null) data-value="{{ (float) $score }}" data-decimals="{{ (int) $decimals }}"@endif>{{ $shown }}</span>
         <span class="score-gauge-max">/100</span>
         @if ($ironman)
             <span class="score-gauge-english">{{ $gaugeEnglish }}</span>
