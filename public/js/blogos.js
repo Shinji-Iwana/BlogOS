@@ -768,6 +768,8 @@
     // ・画面のパネル（トップページのリンクで開く・パンくずリストで戻る・読み込み直す）は、パネルの処理（BlogOS.openScreen・
     //   パンくずリストのリンク・読み込み直すアイコン）が、パネルの中の画面の部分（iframe の上）だけに出す（パネルの中の画面で
     //   リンクを押したときと同じ範囲。showDrawerLoading）。パネルの中の画面が開いたら（frame の load）・パネルを閉じたら消す（D-163-02・D-163-03）。
+    // ・中身：出すたびに入れる。テーマが BlogOS.loadingMarkup() を用意していれば、その中身（ironman は、選んだ種類の表示。D-201）。なければ回る輪。
+    // ・BlogOS.showPageLoading()・hidePageLoading()：ロード中の表示を見比べる画面（public/js/animation-compare.js）から出す・消す。
     // ==========================================================
     const PAGE_LOADING_TIMEOUT = 120000;
     // 出す先（document.body：画面全体。画面のパネル：パネルの中の画面の部分）=> 表示の要素
@@ -787,7 +789,6 @@
             element.className = container === document.body ? 'page-loading' : 'page-loading page-loading-inner';
             element.setAttribute('role', 'status');
             element.setAttribute('aria-label', '読み込み中');
-            element.innerHTML = BlogOS.loadingSpinner;
             container.appendChild(element);
             pageLoadings.set(container, element);
         }
@@ -796,7 +797,11 @@
     }
 
     function showPageLoading(container = document.body) {
-        pageLoadingElement(container).classList.add('is-active');
+        const element = pageLoadingElement(container);
+        if (!element.classList.contains('is-active')) {
+            element.innerHTML = typeof BlogOS.loadingMarkup === 'function' ? BlogOS.loadingMarkup() : BlogOS.loadingSpinner;
+        }
+        element.classList.add('is-active');
         clearTimeout(pageLoadingTimer);
         pageLoadingTimer = setTimeout(hidePageLoading, PAGE_LOADING_TIMEOUT);
         // パネルの中の画面を移るときは、パネルの側にも知らせる（画面を移る動きを付けるため。D-198）
@@ -822,6 +827,9 @@
         clearTimeout(pageLoadingTimer);
         pageLoadings.forEach((element) => element.classList.remove('is-active'));
     }
+
+    BlogOS.showPageLoading = () => showPageLoading();
+    BlogOS.hidePageLoading = hidePageLoading;
 
     function initPageLoading() {
         window.addEventListener('click', (event) => {

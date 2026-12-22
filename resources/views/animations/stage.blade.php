@@ -75,7 +75,8 @@
                             @include('themes.ironman.components.status-panel', ['panel' => $panel])
                         @endforeach
                     </div>
-                    <div class="hud-reactor">
+                    {{-- ロード中の表示を見比べるときは、真ん中のアークリアクターを隠す（表示が見やすいように。D-201） --}}
+                    <div class="hud-reactor" @if ($screen === 'loading') style="visibility: hidden" @endif>
                         <div class="reactor" data-state="normal" data-preview="1"><img alt="" src="{{ $theme->assetUrl('images/reactor-still.webp') }}"></div>
                     </div>
                     <div class="hud-panels hud-panels-right">

@@ -67,6 +67,20 @@ class Animations
         'blink' => ['scope' => 'common', 'label' => '点滅（要対応の状態の点・音声の操作中のマイク）', 'load' => 'ごく小', 'tip' => '', 'init' => [true]],
         'clock' => ['scope' => 'common', 'label' => 'ヘッダーの時計の秒', 'load' => 'ごく小', 'tip' => '止めると、時刻を分まで出し、1分ごとに進めます。', 'init' => [true]],
         'page' => ['scope' => 'common', 'label' => '画面を開いたときの動き', 'load' => 'ごく小', 'tip' => '画面がふわっと出る動きです（1回だけ）。', 'init' => [true]],
+        'loading' => [
+            'scope' => 'common', 'label' => 'ロード中の表示', 'load' => 'ごく小',
+            'tip' => '画面を移るとき・右パネルの中の画面を開くときに、画面を暗くして真ん中に出す動きです（読み込んでいる間だけ）。止めると、二重の輪を止めたまま出します。',
+            'init' => [true, 'ring'],
+            'types' => [
+                'ring'    => ['二重の輪', '逆向きに回る2つの輪と、脈打つ中心の点。'],
+                'reactor' => ['アークリアクター', '逆三角の芯が光り、周りの10個の区切りが順に点って回る。'],
+                'aim'     => ['照準', '四隅のかぎが寄って離れ、目盛りの輪が回る。'],
+                'radar'   => ['レーダー', '扇形の光が回り、通ったところに点が浮かぶ。'],
+                'boot'    => ['起動の文字', '帯が横に流れ、点検の文字が1行ずつ出る。'],
+                'eyes'    => ['ヘルメットの目', 'マスクの両目が点り、光が横に走る。'],
+            ],
+            'compare' => 'loading',
+        ],
         'crew' => [
             'scope' => 'top', 'label' => 'AI稼働状況の画像', 'load' => '中',
             'tip' => 'トップページの AI稼働状況の、動いている役の画像の動きです（休憩中・順番待ちの役は動きません）。',
@@ -195,6 +209,22 @@ class Animations
                 'boot' => ['0.28秒', '0.45秒', '消えるときのずれる向きだけ逆'],
             ],
         ],
+        'loading' => [
+            'title'  => 'ロード中の表示',
+            'link'   => 'ロード中の表示を見る',
+            'about'  => "ironman のテーマで、画面を移るときに出す、ロード中の表示を、種類ごとに並べます（画面の真ん中のあたりを映します）。\n右パネルの中の画面を読み込む間も、同じ表示を出します。",
+            'view'   => [420, 262, 600, 376],
+            'cycle'  => 'loading',
+            'labels' => ['1回の長さ', '文字'],
+            'kinds'  => [
+                'ring'    => ['1.1秒（内側の輪は2.2秒）', 'なし'],
+                'reactor' => ['1.2秒（外の点の輪は6秒）', 'LOADING／読み込み中'],
+                'aim'     => ['1.4秒（目盛りの輪は3秒）', 'LOADING／読み込み中'],
+                'radar'   => ['1.6秒', 'SCANNING／読み込み中'],
+                'boot'    => ['1.1秒（点検の文字は2.4秒）', 'LOADING／読み込み中'],
+                'eyes'    => ['1.4秒', 'LOADING／読み込み中'],
+            ],
+        ],
         'modal' => [
             'title'  => 'ポップアップの開き方',
             'link'   => 'ポップアップの開き方を見る',
@@ -287,6 +317,12 @@ class Animations
     {
         $panel = ['page' => 'on', 'drawer' => 'on', 'drawer-type' => 'slide', 'drawer-reactor' => 'on', 'drawer-reactor-type' => 'fade'];
 
-        return self::still(array_merge($screen === 'modal' ? ['modal-flow' => 'on'] : $panel, [$screen => 'on', "{$screen}-type" => $kind]));
+        $around = match ($screen) {
+            'modal'   => ['modal-flow' => 'on'],
+            'loading' => [],
+            default   => $panel,
+        };
+
+        return self::still(array_merge($around, [$screen => 'on', "{$screen}-type" => $kind]));
     }
 }

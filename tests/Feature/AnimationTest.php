@@ -40,13 +40,13 @@ class AnimationTest extends TestCase
         app(ThemeService::class)->select('ironman', null);
 
         $response = $this->get(route('animations.index'))->assertOk()
-            ->assertSee('全14件')
+            ->assertSee('全15件')
             // ロード中の表示は、必ず開き終わってから出すため、設定に出さない
             ->assertDontSee('右パネルを開くときのロード中の表示')
             ->assertSee('全て動かす')->assertSee('全て止める')
             ->assertSee(route('reactor.compare'), false);
 
-        $this->assertCount(14, Animations::ITEMS);
+        $this->assertCount(15, Animations::ITEMS);
         foreach (Animations::ITEMS as $key => $item) {
             $response->assertSee('data-animation-form="' . $key . '"', false);
             $this->assertContains($item['load'], Animations::LOADS);
@@ -139,5 +139,13 @@ class AnimationTest extends TestCase
         $this->assertSame('off', $stage['crew']);
         $this->assertSame('off', $stage['modal']);
         $this->assertNotContains('on', Animations::still());
+
+        // ロード中の表示（D-201）：見比べる表示のほかは、何も動かさない（右パネルも開かない）
+        $loading = Animations::stage('loading', 'reactor');
+        $this->assertSame('on', $loading['loading']);
+        $this->assertSame('reactor', $loading['loading-type']);
+        $this->assertSame('off', $loading['drawer']);
+        $this->assertSame('off', $loading['page']);
+        $this->assertSame('ring', Animations::defaults()['loading-type']);
     }
 }

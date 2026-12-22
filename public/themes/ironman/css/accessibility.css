@@ -57,3 +57,8 @@ html[data-anim-blink="off"] .screen-drawer-signal {
 html[data-anim-page="off"] .site-main {
     animation: none !important;
 }
+
+/* ロード中の表示（D-201）。止めたときは、共通の回る輪を止めたまま出す（中身は js/script.js の BlogOS.loadingMarkup()） */
+html[data-fx-loading="off"] .page-loading-spinner :is(.ring-outer, .ring-inner, .core) {
+    animation: none !important;
+}

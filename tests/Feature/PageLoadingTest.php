@@ -42,6 +42,29 @@ class PageLoadingTest extends TestCase
     }
 
     /**
+     * 中身は、出すたびに入れる。テーマが BlogOS.loadingMarkup() を用意していれば、その中身（ironman は選んだ種類。D-201）
+     */
+    public function test_theme_can_give_the_loading_markup(): void
+    {
+        $js = file_get_contents(public_path('js/blogos.js'));
+        $this->assertMatchesRegularExpression("/function showPageLoading\(container = document\.body\) \{.*?if \(!element\.classList\.contains\('is-active'\)\) \{\s*element\.innerHTML = typeof BlogOS\.loadingMarkup === 'function' \? BlogOS\.loadingMarkup\(\) : BlogOS\.loadingSpinner;/s", $js);
+        $this->assertStringContainsString('BlogOS.showPageLoading = () => showPageLoading();', $js);
+        $this->assertStringContainsString('BlogOS.hidePageLoading = hidePageLoading;', $js);
+
+        $theme = file_get_contents(public_path('themes/ironman/js/script.js'));
+        $this->assertStringContainsString('window.BlogOS.loadingMarkup = () => {', $theme);
+        // 右パネルの中で画面を移るときの、待つ間の表示も同じ中身
+        $this->assertStringContainsString('spinner.innerHTML = window.BlogOS.loadingMarkup();', $theme);
+        foreach (['reactor', 'aim', 'radar', 'boot', 'eyes'] as $kind) {
+            $this->assertMatchesRegularExpression("/\n        {$kind}: '/", $theme, $kind);
+        }
+
+        $style = file_get_contents(public_path('themes/ironman/css/style.css'));
+        $this->assertStringContainsString('@import url("animation/loading.css");', $style);
+        $this->assertStringContainsString('html[data-fx-loading="off"] .page-loading-spinner', file_get_contents(public_path('themes/ironman/css/accessibility.css')));
+    }
+
+    /**
      * ダウンロードのリンクは、画面を移らないため download を付ける（ロード中の表示を出さない）
      */
     public function test_download_link_has_download_attribute(): void

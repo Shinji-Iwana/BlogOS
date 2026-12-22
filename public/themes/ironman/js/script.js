@@ -8,7 +8,7 @@
  * script.js 自身の URL を基準にするため、テーマ名を書かない。
  *
  * 今は読み込むものはない（アークリアクターの動きは CSS で作り、止める・動かすだけをこのファイルで行う。D-49-06・D-73-02）。
- * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御・日付のカレンダー）は、このファイルの中で動かす。
+ * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御・日付のカレンダー・ロード中の表示の中身）は、このファイルの中で動かす。
  * loadScript() で読み込むファイルには更新日時が付かず、ブラウザが古い版を使い続けることがある（D-49-08）。
  * 画面ごとの JavaScript は、テーマの View から ThemeService::assetUrl で読み込む（例：js/dashboard/connectors.js）。
  * ==========================================================
@@ -72,6 +72,8 @@
         blink: 'on',
         clock: 'on',
         page: 'on',
+        loading: 'on',
+        'loading-type': 'ring',
         crew: 'on',
         'crew-type': 'bob',
         connectors: 'on',
@@ -90,8 +92,9 @@
         'drawer-type': ['slide', 'hud', 'holo', 'scan', 'boot'],
         'drawer-reactor-type': ['fade', 'spin', 'move', 'ignite', 'shock', 'iris'],
         'drawer-nav-type': ['fade', 'sync', 'hud', 'holo', 'scan', 'boot'],
+        'loading-type': ['ring', 'reactor', 'aim', 'radar', 'boot', 'eyes'],
     };
-    const EFFECTS = ['modal', 'crew', 'drawer', 'drawer-reactor', 'drawer-nav'];
+    const EFFECTS = ['modal', 'loading', 'crew', 'drawer', 'drawer-reactor', 'drawer-nav'];
     const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function readAnimations() {
@@ -154,6 +157,62 @@
 
     // 表示する前に写す
     applyAnimations(readAnimations());
+
+    /**
+     * ロード中の表示の中身（D-201）
+     *
+     * 共通の処理（public/js/blogos.js）が、ロード中の表示を出すたびに BlogOS.loadingMarkup() で中身を入れる（右パネルの中で画面を移るときの輪も同じ）。
+     * 種類は html の data-fx-loading。二重の輪（ring）と、止めているとき（off）は、共通の回る輪（BlogOS.loadingSpinner）。止めているときは css/animation/loading.css が輪を止める。
+     * 見た目は css/animation/loading.css。
+     */
+    const LOADING_LABEL = (en) => `<span class="im-loading-label"><b>${en}</b><span>読み込み中</span></span>`;
+    // アークリアクターの周りの10個の区切り（半径 28〜36 の輪を10等分し、少し隙間をあける）
+    const LOADING_SEGMENTS = Array.from({ length: 10 }, (_, i) => {
+        const point = (r, deg) => {
+            const a = (deg - 90) * Math.PI / 180;
+            return `${(50 + r * Math.cos(a)).toFixed(2)},${(50 + r * Math.sin(a)).toFixed(2)}`;
+        };
+        const from = i * 36 + 3;
+        const to = i * 36 + 33;
+        return `<path class="seg" style="animation-delay:${(i * 0.12).toFixed(2)}s" d="M${point(36, from)} A36,36 0 0 1 ${point(36, to)} L${point(28, to)} A28,28 0 0 0 ${point(28, from)} Z"/>`;
+    }).join('');
+    const LOADING_MARKUP = {
+        reactor: '<svg class="im-loading-art" viewBox="0 0 100 100" fill="none" aria-hidden="true">'
+            + '<circle class="outer" cx="50" cy="50" r="47" stroke="#66d9ff" stroke-width="1.5" stroke-dasharray="2 6"/>'
+            + '<circle cx="50" cy="50" r="41" stroke="rgba(102,217,255,.5)" stroke-width="1"/>'
+            + LOADING_SEGMENTS
+            + '<circle cx="50" cy="50" r="22" stroke="rgba(102,217,255,.6)" stroke-width="1.2"/>'
+            + '<polygon class="tri" points="34,41 66,41 50,68" fill="rgba(196,242,255,.25)" stroke="#c4f2ff" stroke-width="2.5" stroke-linejoin="round"/>'
+            + '<circle cx="50" cy="50" r="4" fill="#dcf8ff"/>'
+            + '</svg>' + LOADING_LABEL('LOADING'),
+        aim: '<span class="im-loading-art"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>'
+            + '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+            + '<circle class="ticks" cx="32" cy="32" r="26" stroke="#66d9ff" stroke-width="5" stroke-dasharray="1.5 5.3"/>'
+            + '<circle cx="32" cy="32" r="17" stroke="rgba(102,217,255,.55)" stroke-width="1"/>'
+            + '<path d="M32 10v10M32 44v10M10 32h10M44 32h10" stroke="#c4f2ff" stroke-width="1.5"/>'
+            + '<circle class="dot" cx="32" cy="32" r="4" fill="#dcf8ff"/>'
+            + '</svg></span>' + LOADING_LABEL('LOADING'),
+        radar: '<span class="im-loading-art"><i class="sweep"></i><i class="blip p1"></i><i class="blip p2"></i><i class="blip p3"></i></span>' + LOADING_LABEL('SCANNING'),
+        boot: '<span class="im-loading-art"><span class="head">' + LOADING_LABEL('LOADING') + '<span class="pct">&#9632;&#9632;&#9633;</span></span>'
+            + '<span class="bar"></span>'
+            + '<span class="log"><span>SYSTEM CHECK<em>OK</em></span><span>LINK SERVER<em>OK</em></span><span>RENDER PAGE<em>...</em></span></span></span>',
+        eyes: '<svg class="im-loading-art" viewBox="0 16 140 34" aria-hidden="true">'
+            + '<polygon class="eye" points="8,24 58,30 54,44 16,40"/><polygon class="eye" points="132,24 82,30 86,44 124,40"/>'
+            + '<defs><clipPath id="im-eyes-ID"><polygon points="8,24 58,30 54,44 16,40"/><polygon points="132,24 82,30 86,44 124,40"/></clipPath>'
+            + '<linearGradient id="im-shine-ID" x1="0" x2="1"><stop offset="0" stop-color="#c4f2ff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#c4f2ff" stop-opacity="0"/></linearGradient></defs>'
+            + '<g clip-path="url(#im-eyes-ID)"><rect class="lit" x="0" y="0" width="140" height="70"/><rect class="shine" x="0" y="0" width="40" height="70" fill="url(#im-shine-ID)"/></g>'
+            + '</svg>' + LOADING_LABEL('LOADING'),
+    };
+    window.BlogOS = window.BlogOS || {};
+    // ヘルメットの目の id（同じ画面に何個出しても重ならないよう、出すたびに番号を付ける）
+    let loadingCount = 0;
+    window.BlogOS.loadingMarkup = () => {
+        const kind = effectValue('loading');
+        const markup = LOADING_MARKUP[kind];
+        loadingCount += 1;
+
+        return markup ? `<span class="im-loading" data-kind="${kind}">${markup.replace(/-ID/g, `-${loadingCount}`)}</span>` : window.BlogOS.loadingSpinner;
+    };
 
     function startAnimationSettings() {
         const reload = () => applyAnimations(readAnimations());
@@ -409,9 +468,8 @@
                 || drawer.dataset.nav === 'out' || drawer.dataset.nav === 'wait') {
                 return;
             }
-            if (spinner.childElementCount === 0) {
-                spinner.innerHTML = window.BlogOS.loadingSpinner;
-            }
+            // ロード中の表示は、そのときの種類で入れ直す（D-201）
+            spinner.innerHTML = window.BlogOS.loadingMarkup();
             clearTimeout(navTimer);
             navLayer.style.top = `${frame.offsetTop}px`;
             navLoaded = false;
