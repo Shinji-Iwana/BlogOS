@@ -10,6 +10,7 @@
     行ごとに、パフォーマンス・ユーザー補助・おすすめの方法・SEO の4つを並べる（品質評価の点数と同じ円グラフ。partials/score-gauge）。
     円グラフはパネルの幅いっぱいに広げる（D-78-10）。
     色と状態は、結果の表と同じ Lighthouse の区切り（90以上：良好・50以上：改善が必要・50未満：不良。PageSpeedReportService::grade）
+    区分の名前の上の英字（score-gauge-caption-en）は、ironman でスコアの円グラフの種類が標準のほかのときだけ出す（D-202）
 --}}
 @php
     $report = \App\Services\PageSpeed\PageSpeedReportService::class;
@@ -30,8 +31,8 @@
             </div>
             @foreach ($report::CATEGORIES as $column => $categoryLabel)
                 <div class="score-gauge-item">
-                    @include('partials.score-gauge', ['score' => $row['scores'][$column] ?? null, 'grades' => $grades, 'decimals' => $decimals, 'size' => 'fluid', 'noneLabel' => $row['none']])
-                    <div class="score-gauge-caption">{{ $categoryLabel }}</div>
+                    @include('partials.score-gauge', ['score' => $row['scores'][$column] ?? null, 'grades' => $grades, 'decimals' => $decimals, 'size' => 'fluid', 'noneLabel' => $row['none'], 'english' => $report::CATEGORY_ENGLISH[$column]])
+                    <div class="score-gauge-caption"><span class="score-gauge-caption-en">{{ $report::CATEGORY_ENGLISH[$column] }}</span>{{ $categoryLabel }}</div>
                 </div>
             @endforeach
         </div>

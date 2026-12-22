@@ -3,7 +3,7 @@
  *
  * カードの中の、縮めたトップページ（iframe。animations/stage）を、全部そろえて動かす。動かし方は、本番と同じ処理
  * （BlogOS.openScreen・closeScreen・openModal・closeModal・showPageLoading・hidePageLoading と、リンク・パンくずリストを押す）。速さも実際と同じ。
- * data-cycle：open（右パネルを開く・閉じる）／nav（開いたまま、一覧 → 詳細 → 戻る）／modal（ポップアップを開く・閉じる）／loading（ロード中の表示を出す・消す。D-201）
+ * data-cycle：open（右パネルを開く・閉じる）／nav（開いたまま、一覧 → 詳細 → 戻る）／modal（ポップアップを開く・閉じる）／loading（ロード中の表示を出す・消す。D-201）／none（何もしない。カードの中の動きだけを見る。D-202）
  */
 (() => {
     'use strict';
@@ -62,6 +62,8 @@
                 await wait(2300);
             }
         },
+        // カードの中の動き（CSS）だけを見る（スコアの円グラフ。D-202）
+        async none() {},
         async loading(stages) {
             for (;;) {
                 stages.forEach((view) => view.BlogOS.showPageLoading());

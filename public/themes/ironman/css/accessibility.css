@@ -62,3 +62,8 @@ html[data-anim-page="off"] .site-main {
 html[data-fx-loading="off"] .page-loading-spinner :is(.ring-outer, .ring-inner, .core) {
     animation: none !important;
 }
+
+/* スコアの円グラフの動きを止めたとき：選んだ種類の形のまま止める（LED のランプは点いたまま。D-202） */
+html[data-anim-score="off"] .score-gauge,
+html[data-anim-score="off"] .score-gauge *,
+html[data-anim-score="off"] .score-gauge *::after { animation: none !important; }

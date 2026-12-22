@@ -1,0 +1,167 @@
+/* ==========================================================
+   スコアの円グラフの種類（D-202）
+   ----------------------------------------------------------
+   部品は resources/views/partials/score-gauge（ironman のときだけ、種類ごとの部品 .score-gauge-x-{種類} も置く）。
+   種類は html の data-anim-score-type（画面「アニメーション」の「スコアの円グラフ」）。
+   ・basic（標準）：今までの形（動きなし）。英字は出さない
+   ・circuit（回路）・holo（ホログラム）・aim（照準）・led（LED）・data（データの輪）
+   新しい種類では、数字を HUD の字体で光らせ、状態を上に英字（GOOD など）・下に日本語で出す。区分の名前も上に英字を出す（pagespeed/gauges）。
+   動きを止めたとき（data-anim-score="off"）は、選んだ種類の形のまま止める（止めるのは accessibility.css）。
+   ========================================================== */
+
+/* 種類ごとの部品は、選んだ種類のときだけ出す */
+.score-gauge-x { display: none; }
+html[data-anim-score-type="circuit"] .score-gauge-x-circuit,
+html[data-anim-score-type="holo"] .score-gauge-x-holo,
+html[data-anim-score-type="aim"] .score-gauge-x-aim,
+html[data-anim-score-type="led"] .score-gauge-x-led,
+html[data-anim-score-type="data"] .score-gauge-x-data { display: inline; }
+html[data-anim-score-type="holo"] span.score-gauge-x-holo,
+html[data-anim-score-type="aim"] span.score-gauge-x-aim,
+html[data-anim-score-type="led"] span.score-gauge-x-led { display: block; }
+
+/* 色：光の明るい色（線の上を走る粒・回路の流れ） */
+.score-gauge-good { --gauge-bright: #d8f6ff; }
+.score-gauge-mid { --gauge-bright: #fff1c9; }
+.score-gauge-bad { --gauge-bright: #ffd9d3; }
+.score-gauge-none { --gauge-bright: #ffffff; }
+.score-gauge-none .score-gauge-label { color: var(--im-text-muted); }
+
+/* ---- 文字（新しい種類） ---- */
+.score-gauge-english { display: none; }
+.score-gauge-caption-en { display: none; }
+/* 標準のほか（新しい種類）の文字 */
+html:not([data-anim-score-type="basic"]) .score-gauge figcaption { line-height: 1.05; }
+html:not([data-anim-score-type="basic"]) .score-gauge-number {
+    font-family: var(--im-font-hud);
+    font-size: calc(var(--gauge-size, 150px) * 0.24);
+    letter-spacing: 0.02em;
+    color: #fff;
+    text-shadow: 0 0 4px var(--gauge-text), 0 0 12px var(--gauge-text);
+}
+html:not([data-anim-score-type="basic"]) .score-gauge-fluid .score-gauge-number { font-size: 24cqi; }
+html:not([data-anim-score-type="basic"]) .score-gauge-english {
+    display: block;
+    margin-top: 3px;
+    padding-left: 0.22em; /* 字の間を広げた分、真ん中からずれないように */
+    font-family: var(--im-font-hud);
+    font-size: max(8px, calc(var(--gauge-size, 150px) * 0.052));
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    color: var(--gauge-text);
+    opacity: 0.85;
+}
+html:not([data-anim-score-type="basic"]) .score-gauge-fluid .score-gauge-english { font-size: max(8px, 5.2cqi); }
+html:not([data-anim-score-type="basic"]) .score-gauge-label { margin-top: 0; }
+/* 区分の名前（pagespeed/gauges）：上に英字 */
+html:not([data-anim-score-type="basic"]) .score-gauge-caption-en {
+    display: block;
+    padding-left: 0.24em;
+    font-family: var(--im-font-hud);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: var(--im-cyan);
+}
+.score-gauge-good { --gauge-text: var(--im-cyan); }
+.score-gauge-mid { --gauge-text: var(--im-gold); }
+.score-gauge-bad { --gauge-text: var(--im-red); }
+.score-gauge-none { --gauge-text: var(--im-text-muted); }
+
+/* 動き（animation）は、選んだ種類のときだけ付ける（隠した部品の中でも、ブラウザが動きを数え続けるため） */
+/* 回すものは、円の真ん中を軸にする（transform の属性を持つ線には付けない。位置がずれるため） */
+:is(.score-gauge-outer, .score-gauge-orbit, .score-gauge-orbit-back, .score-gauge-textring, .score-gauge-arc1, .score-gauge-arc2) { transform-origin: 60px 60px; }
+@keyframes score-gauge-spin { to { transform: rotate(360deg); } }
+@keyframes score-gauge-spin-back { to { transform: rotate(-360deg); } }
+@keyframes score-gauge-blink { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+/* ---- 回路：外の輪から回路の線が伸び、先の点が明滅する。点数の線の上を、光の粒が走る ---- */
+.score-gauge-pulse { stroke: var(--gauge-bright); }
+html[data-anim-score-type="circuit"] .score-gauge-pulse { animation: score-gauge-pulse 2.4s linear infinite; }
+@keyframes score-gauge-pulse { from { stroke-dashoffset: 289.03; } to { stroke-dashoffset: 0; } }
+.score-gauge-flow { stroke: var(--gauge-bright); stroke-dasharray: 3 30; }
+html[data-anim-score-type="circuit"] .score-gauge-flow { animation: score-gauge-flow 1.8s linear infinite; }
+@keyframes score-gauge-flow { from { stroke-dashoffset: 33; } to { stroke-dashoffset: 0; } }
+html[data-anim-score-type="circuit"] .score-gauge-node { animation: score-gauge-blink 1.8s ease-in-out infinite; }
+html[data-anim-score-type="circuit"] .score-gauge-tip { animation: score-gauge-blink 1.2s ease-in-out infinite; }
+
+/* ---- ホログラム：走査線と、上から下へ流れる光の帯。外の輪が回り、ときどきちらつく。数字は色ずれのある光の字 ---- */
+.score-gauge-scan {
+    position: absolute;
+    inset: 6%;
+    overflow: hidden;
+    border-radius: 50%;
+    pointer-events: none;
+    color: var(--gauge-text);
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px);
+}
+.score-gauge-scan::after {
+    content: "";
+    position: absolute;
+    top: -30%;
+    left: 0;
+    right: 0;
+    height: 30%;
+    background: linear-gradient(transparent, color-mix(in srgb, currentColor 22%, transparent), transparent);
+}
+html[data-anim-score-type="holo"] .score-gauge-scan::after { animation: score-gauge-scan 2.6s linear infinite; }
+@keyframes score-gauge-scan { to { top: 100%; } }
+html[data-anim-score-type="holo"] .score-gauge svg { animation: score-gauge-flicker 5s steps(1) infinite; }
+@keyframes score-gauge-flicker { 0%, 91%, 94%, 100% { opacity: 1; } 92% { opacity: 0.55; } 93% { opacity: 0.9; } 95% { opacity: 0.7; } }
+html[data-anim-score-type="holo"] .score-gauge-orbit { animation: score-gauge-spin 14s linear infinite; }
+html[data-anim-score-type="holo"] .score-gauge-orbit-back { animation: score-gauge-spin-back 9s linear infinite; }
+html[data-anim-score-type="holo"] .score-gauge-number { text-shadow: -1.5px 0 rgba(255, 60, 60, 0.55), 1.5px 0 rgba(80, 220, 255, 0.6), 0 0 10px var(--gauge-text); }
+
+/* ---- 照準：四隅のかぎで囲み、点数の線の上をレーダーのような光が回る。外の目盛りはゆっくり回る ---- */
+html[data-anim-score-type="aim"] .score-gauge-outer { animation: score-gauge-spin 20s linear infinite; }
+html[data-anim-score-type="aim"] .score-gauge-tip { animation: score-gauge-blink 1s ease-in-out infinite; }
+.score-gauge-sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    color: var(--gauge-text);
+    background: conic-gradient(from 0deg, transparent 0 300deg, color-mix(in srgb, currentColor 45%, transparent) 359deg, transparent 360deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 66%, #000 67% 87%, transparent 88%);
+    mask: radial-gradient(circle closest-side, transparent 66%, #000 67% 87%, transparent 88%);
+}
+html[data-anim-score-type="aim"] .score-gauge-sweep { animation: score-gauge-spin 3s linear infinite; }
+.score-gauge-corners { position: absolute; inset: 0; pointer-events: none; }
+.score-gauge-corners i { position: absolute; width: 14%; height: 14%; border: 2px solid var(--gauge-text); opacity: 0.9; }
+.score-gauge-corners i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.score-gauge-corners i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.score-gauge-corners i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.score-gauge-corners i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+
+/* ---- LED：点数の線を40個のランプにし、開いたときに順に点く（数字も 0 から数え上がる。js/script.js）。最後のランプは点滅 ---- */
+html[data-anim-score-type="led"] .score-gauge-arc,
+html[data-anim-score-type="led"] .score-gauge-minor { display: none; }
+.score-gauge-cell { fill: currentColor; opacity: 0.12; }
+.score-gauge-cell.is-on { opacity: 1; }
+html[data-anim-score-type="led"] .score-gauge-cell.is-on { animation: score-gauge-cell 0.3s ease-out backwards; }
+html[data-anim-score-type="led"] .score-gauge-cell.is-last { animation: score-gauge-cell 0.3s ease-out backwards, score-gauge-blink 1s ease-in-out 0.3s infinite; }
+@keyframes score-gauge-cell { from { opacity: 0.12; } }
+html[data-anim-score-type="led"] .score-gauge-number { font-family: var(--im-font-mono); font-size: calc(var(--gauge-size, 150px) * 0.21); letter-spacing: 0.04em; }
+html[data-anim-score-type="led"] .score-gauge-fluid .score-gauge-number { font-size: 21cqi; }
+.score-gauge-hex {
+    margin-top: 2px;
+    font-family: var(--im-font-mono);
+    font-size: max(8px, calc(var(--gauge-size, 150px) * 0.05));
+    letter-spacing: 0.1em;
+    color: var(--gauge-text);
+    opacity: 0.7;
+}
+.score-gauge-fluid .score-gauge-hex { font-size: max(8px, 5cqi); }
+
+/* ---- データの輪：内側で、区分の名前と点数の英字が輪になって回る。外に、逆向きに回る弧を2つ ---- */
+html[data-anim-score-type="data"] .score-gauge-textring { animation: score-gauge-spin-back 24s linear infinite; }
+.score-gauge-textring text { font-family: var(--im-font-hud); font-size: 4.3px; font-weight: 600; letter-spacing: 1.1px; fill: currentColor; opacity: 0.75; }
+html[data-anim-score-type="data"] .score-gauge-arc1 { animation: score-gauge-spin 7s linear infinite; }
+html[data-anim-score-type="data"] .score-gauge-arc2 { animation: score-gauge-spin-back 11s linear infinite; }
+
+/* 狭い列（携帯の PageSpeed Insights情報など、円グラフが小さいとき）：区分の英字は詰め、円の中の状態の英字・16進の数字は出さない（はみ出すため） */
+@container (max-width: 110px) {
+    html:not([data-anim-score-type="basic"]) .score-gauge-caption-en { font-size: 8px; letter-spacing: 0.06em; padding-left: 0.06em; overflow-wrap: anywhere; }
+    html:not([data-anim-score-type="basic"]) .score-gauge-fluid .score-gauge-english,
+    html[data-anim-score-type="led"] .score-gauge-fluid .score-gauge-hex { display: none; }
+}

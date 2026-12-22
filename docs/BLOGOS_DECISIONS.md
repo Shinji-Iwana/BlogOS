@@ -3511,6 +3511,29 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：public/themes/ironman/css/animation/loading.css（新規）・css/style.css・css/accessibility.css（止めたとき）、js/script.js（BlogOS.loadingMarkup・設定の項目）、public/js/blogos.js（出すたびに、テーマの中身を入れる。BlogOS.showPageLoading・hidePageLoading）、public/js/animation-compare.js（loading の繰り返し）、app/Support/Animations.php、resources/views/animations/compare・stage。BLOGOS_UI 1-1。
 * テスト：AnimationTest（項目の数・見比べる画面・テーマの JavaScript の初めの値と種類）、PageLoadingTest（テーマの中身を入れる処理）。見た目は Chrome で確かめた（6種類、幅 1440・390px）。
 
+### 項目202：ironman のスコアの円グラフを、画面「アニメーション」で6種類から選べるようにする（2026-12-22）
+
+利用者の指示：点数の円グラフ（D-79-06〜10）について、BlogOS の世界観に合うよう電子感を出した案を確認画面で見比べたうえで、出した案を全て選べるようにする。ロード中の表示（D-201）と同じく、画面「アニメーション」に組み込む。
+
+**D-202-01 画面「アニメーション」に「スコアの円グラフ」を足す**
+* 適用範囲は「共通」、負荷は「小」。項目の順は「ロード中の表示」の次。
+* 種類：標準（今の形。初めの値）・回路・ホログラム・照準・LED・データの輪。初めの値は今の形のままにする（設定を変えない限り、見た目は変わらない）。
+* D-79-07 の「動きは付けない」は、ironman で標準のほかの種類を選んだときに限り、この決定で置き換える。標準は今までどおり動きを付けない。ironman 以外のテーマは今のまま。
+* 止めたとき（無効）は、選んだ種類の形のまま、動きだけを止める（開発支援AIの判断。LED のランプは点いたまま、数字は初めから点数を出す）。OS の「動きを減らす」設定のときも動きを止める。
+* 見比べる画面（/animations/score）を足す。カードの中は、4つの区分の円グラフの見本（点数は見本の値 100・92・72・38。DB のデータは使わない）。
+
+**D-202-02 見た目**
+* 回路：外の輪から回路の線が伸び、先の点が明滅する。点数の線の上を光の粒が走る。
+* ホログラム：走査線と、上から下へ流れる光の帯。外の輪が回り、ときどきちらつく。数字は色ずれのある光の字。
+* 照準：四隅のかぎで囲み、点数の線の上をレーダーのような光が回る。外の目盛りがゆっくり回る。
+* LED：点数の線を40個のランプにし、開いたときに順に点く（数字も 0 から数え上がる）。最後のランプは点滅する。下に点数の16進の数字を出す。
+* データの輪：内側で、区分の名前と点数の英字が輪になって回る。外に、逆向きに回る弧を2つ置く。
+* 標準のほかの種類では、数字を HUD の字体で光らせ、状態を上に英字（GOOD・FAIR・POOR・NO DATA）・下に日本語で出す。PageSpeed Insights の区分の名前も、上に英字（PERFORMANCE・ACCESSIBILITY・BEST PRACTICES・SEO）・下に日本語で出す。円グラフが小さいとき（携帯の幅など）は、円の中の英字・16進の数字は出さない。
+* 色と状態の区切り（D-79-06・D-78-09）、大きさ（D-78-10）は変えない。
+
+* 実装：resources/views/partials/score-gauge（ironman のときだけ、種類ごとの部品を置く）・pagespeed/gauges（区分の英字）・animations/stage-score（新規）、public/themes/ironman/css/components/score-gauge.css（新規）・css/style.css・css/accessibility.css（止めたとき）、js/script.js（設定の項目・LED の数え上げ）、public/css/blogos.css（英字を隠す）、public/js/animation-compare.js（none）、app/Support/Animations.php、app/Http/Controllers/AnimationController.php、app/Services/PageSpeed/PageSpeedReportService.php（CATEGORY_ENGLISH）。BLOGOS_UI 1-1。
+* テスト：AnimationTest（項目の数・見比べる画面・見本の設定）、ScoreGaugeTest（新規。種類ごとの部品・ほかのテーマ・点数がないとき）。見た目と動きは Chrome で確かめた（6種類、幅 1440・390px。止めたとき動きが止まる・LED の数え上げ）。
+
 
 
 | 事項 | 決める時期 |

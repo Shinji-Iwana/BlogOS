@@ -25,6 +25,14 @@ class PageSpeedReportService
         'seo_score'            => 'SEO',
     ];
 
+    /** 区分の英字（ironman のスコアの円グラフで、区分の名前の上・データの輪に出す。D-202） */
+    public const CATEGORY_ENGLISH = [
+        'performance_score'    => 'PERFORMANCE',
+        'accessibility_score'  => 'ACCESSIBILITY',
+        'best_practices_score' => 'BEST PRACTICES',
+        'seo_score'            => 'SEO',
+    ];
+
     /** 応答の区分のキー → 名前（合格しなかった項目の区分） */
     public const AUDIT_CATEGORIES = [
         'performance'    => 'パフォーマンス',

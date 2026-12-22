@@ -40,13 +40,20 @@ class AnimationController extends Controller
 
     /**
      * 見比べる画面のカードの中：縮めたトップページ（見本。DB のデータは使わない）。
-     * $page（list・detail）があれば、その右パネルの中に開く画面
+     * $page（list・detail）があれば、その右パネルの中に開く画面。スコアの円グラフは、円グラフの見本だけ（D-202）
      */
     public function stage(string $screen, string $kind, ?string $page = null): Response
     {
         abort_unless($this->available() && isset(Animations::SCREENS[$screen]['view'], Animations::SCREENS[$screen]['kinds'][$kind]), 404);
 
-        $response = response()->view($page === null ? 'animations.stage' : 'animations.stage-page', [
+        abort_if($screen === 'score' && $page !== null, 404);
+
+        $view = match (true) {
+            $screen === 'score' => 'animations.stage-score',
+            $page === null      => 'animations.stage',
+            default             => 'animations.stage-page',
+        };
+        $response = response()->view($view, [
             'fixed'  => Animations::stage($screen, $kind),
             'screen' => $screen,
             'kind'   => $kind,

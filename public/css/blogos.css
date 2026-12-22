@@ -205,6 +205,8 @@ table.data.data-compact > * > tr > td {
 .score-gauge-good .score-gauge-label { color: #4a90e2; }
 .score-gauge-mid .score-gauge-label { color: #e8a33d; }
 .score-gauge-bad .score-gauge-label { color: #d9534f; }
+/* 状態・区分の英字は、ironman のスコアの円グラフの種類（標準のほか）だけで出す（themes/ironman/css/components/score-gauge.css。D-202） */
+.score-gauge-english, .score-gauge-caption-en { display: none; }
 
 
 /* ==========================================================

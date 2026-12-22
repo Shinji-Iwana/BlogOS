@@ -40,13 +40,13 @@ class AnimationTest extends TestCase
         app(ThemeService::class)->select('ironman', null);
 
         $response = $this->get(route('animations.index'))->assertOk()
-            ->assertSee('全15件')
+            ->assertSee('全16件')
             // ロード中の表示は、必ず開き終わってから出すため、設定に出さない
             ->assertDontSee('右パネルを開くときのロード中の表示')
             ->assertSee('全て動かす')->assertSee('全て止める')
             ->assertSee(route('reactor.compare'), false);
 
-        $this->assertCount(15, Animations::ITEMS);
+        $this->assertCount(16, Animations::ITEMS);
         foreach (Animations::ITEMS as $key => $item) {
             $response->assertSee('data-animation-form="' . $key . '"', false);
             $this->assertContains($item['load'], Animations::LOADS);
@@ -89,6 +89,15 @@ class AnimationTest extends TestCase
                     continue;
                 }
                 $response->assertSee(route('animations.stage', [$screen, $kind]), false);
+                if ($screen === 'score') {
+                    // スコアの円グラフ（D-202）：4つの区分の円グラフの見本だけ（右パネルはない）
+                    $this->get(route('animations.stage', [$screen, $kind]))->assertOk()
+                        ->assertSee('data-stage ', false)
+                        ->assertSee('score-gauge-x-' . ($kind === 'basic' ? 'led' : $kind), false)
+                        ->assertSee('BEST PRACTICES')
+                        ->assertDontSee('id="screen-drawer"', false);
+                    continue;
+                }
                 $stage = $this->get(route('animations.stage', [$screen, $kind]))->assertOk()
                     ->assertSee('data-stage ', false)
                     ->assertSee('id="screen-drawer"', false)
@@ -105,6 +114,7 @@ class AnimationTest extends TestCase
 
         $this->get(route('animations.stage', ['drawer', 'unknown']))->assertNotFound();
         $this->get(route('animations.stage', ['crew', 'bob']))->assertNotFound();
+        $this->get(route('animations.stage', ['score', 'led', 'list']))->assertNotFound();
         $this->get('/animations/unknown')->assertNotFound();
     }
 
@@ -147,5 +157,12 @@ class AnimationTest extends TestCase
         $this->assertSame('off', $loading['drawer']);
         $this->assertSame('off', $loading['page']);
         $this->assertSame('ring', Animations::defaults()['loading-type']);
+
+        // スコアの円グラフ（D-202）：見比べる種類のほかは、何も動かさない。初めは標準（今までの形）
+        $score = Animations::stage('score', 'holo');
+        $this->assertSame('on', $score['score']);
+        $this->assertSame('holo', $score['score-type']);
+        $this->assertSame('off', $score['drawer']);
+        $this->assertSame('basic', Animations::defaults()['score-type']);
     }
 }

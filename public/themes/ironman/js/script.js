@@ -8,7 +8,7 @@
  * script.js 自身の URL を基準にするため、テーマ名を書かない。
  *
  * 今は読み込むものはない（アークリアクターの動きは CSS で作り、止める・動かすだけをこのファイルで行う。D-49-06・D-73-02）。
- * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御・日付のカレンダー・ロード中の表示の中身）は、このファイルの中で動かす。
+ * 全画面で動かすもの（アニメーションの設定・右パネルとポップアップの動き・背景の格子を流れる電気・枠を流れる電気・時計・アークリアクターの制御・日付のカレンダー・ロード中の表示の中身・スコアの円グラフの数え上げ）は、このファイルの中で動かす。
  * loadScript() で読み込むファイルには更新日時が付かず、ブラウザが古い版を使い続けることがある（D-49-08）。
  * 画面ごとの JavaScript は、テーマの View から ThemeService::assetUrl で読み込む（例：js/dashboard/connectors.js）。
  * ==========================================================
@@ -74,6 +74,8 @@
         page: 'on',
         loading: 'on',
         'loading-type': 'ring',
+        score: 'on',
+        'score-type': 'basic',
         crew: 'on',
         'crew-type': 'bob',
         connectors: 'on',
@@ -93,6 +95,7 @@
         'drawer-reactor-type': ['fade', 'spin', 'move', 'ignite', 'shock', 'iris'],
         'drawer-nav-type': ['fade', 'sync', 'hud', 'holo', 'scan', 'boot'],
         'loading-type': ['ring', 'reactor', 'aim', 'radar', 'boot', 'eyes'],
+        'score-type': ['basic', 'circuit', 'holo', 'aim', 'led', 'data'],
     };
     const EFFECTS = ['modal', 'loading', 'crew', 'drawer', 'drawer-reactor', 'drawer-nav'];
     const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1575,8 +1578,37 @@
         window.addEventListener('scroll', (event) => { if (pop && !pop.contains(event.target)) { place(); } }, true);
     }
 
+    /**
+     * スコアの円グラフ（D-202）：種類が LED のとき、開いた画面の円グラフの数字を、ランプが点くのに合わせて 0 から数え上げる
+     *
+     * 円グラフは resources/views/partials/score-gauge（数字に data-value・data-decimals）。見た目は css/components/score-gauge.css。
+     * 動きを止めているとき・パソコンの「動きを減らす」設定のときは、数え上げない（初めから点数を出す）。
+     */
+    function startScoreGauges() {
+        if (animationValue('score-type') !== 'led' || animationValue('score') === 'off' || REDUCED_MOTION.matches) {
+            return;
+        }
+        document.querySelectorAll('.score-gauge-number[data-value]').forEach((number) => {
+            const value = Number(number.dataset.value);
+            const decimals = Number(number.dataset.decimals) || 0;
+            const shown = number.textContent;
+            // ランプは1つ 0.025秒ずつ点く（40個で1秒）。点き終わるのに合わせる
+            const duration = Math.max(300, Math.min(100, value) / 100 * 1000 + 300);
+            const begin = performance.now();
+            const step = (now) => {
+                const progress = Math.min(1, (now - begin) / duration);
+                number.textContent = progress < 1 ? (value * progress).toFixed(decimals) : shown;
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                }
+            };
+            number.textContent = (0).toFixed(decimals);
+            requestAnimationFrame(step);
+        });
+    }
+
     // 設定は最初に読む（ほかの動きが、設定を見て始めるため）。アークリアクターの状態は、止める・動かすの前に写す
-    const starts = [startAnimationSettings, startDrawerEffects, startModalEffects, startPanelFlow, startMenuFlow, startGridFlow, startModalFlow, startClock, startHoverFlow, startReactorState, startReactorControl, startDatePicker];
+    const starts = [startAnimationSettings, startDrawerEffects, startModalEffects, startPanelFlow, startMenuFlow, startGridFlow, startModalFlow, startClock, startHoverFlow, startReactorState, startReactorControl, startDatePicker, startScoreGauges];
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => starts.forEach((start) => start()));
     } else {
