@@ -3551,6 +3551,17 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：resources/views/themes/ironman/components/reactor（形）・reactor-coils（8個）、public/themes/ironman/css/animation/reactor.css（ランプの明滅）、themes/ironman/README.md。BLOGOS_UI 主な変更。
 * テスト：今のテスト（ThemeTest のリアクターの層）のまま通ることを確かめた。見た目は Chrome で確かめた（トップページ・ログイン画面・アークリアクターの動き。幅 1440・390px）。
 
+### 項目204：AI の稼働状況のパネルの題名を、上に英字・下に日本語の2行にする（2026-12-23）
+
+利用者の指示：トップページのパネル・メニュー・「WELCOME TO」の英字と日本語を上下（上が英字・下が日本語）にした案を確認画面（blogos-ui-review/label-stack）で見比べたうえで、まず AI の稼働状況のパネルの分だけ、中央揃えの案（案B）を BlogOS に入れる。
+
+**D-204-01 AI の稼働状況のパネルの題名**
+* 役ごとのパネル（PLAN 立案・WRITE 執筆 など）の題名を、上に英字・下に日本語の2行にし、パネルの中央に揃える（D-164-03 の横並びを置き換える）。文字の大きさ・色は変えない。
+* ほかの「英字＋日本語」の題名（状態のパネル・メニュー・右のパネル・「WELCOME TO」）は、今の横並びのまま（BLOGOS_UI 2-4）。
+
+* 実装：public/themes/ironman/css/components/crew.css。BLOGOS_UI 2-4。
+* テスト：CSS だけの変更のため、今のテストのまま通ることを確かめた。見た目は Chrome で確かめた（幅 1440・390px）。
+
 
 | 事項 | 決める時期 |
 | --- | --- |
