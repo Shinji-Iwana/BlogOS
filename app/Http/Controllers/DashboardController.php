@@ -49,9 +49,32 @@ class DashboardController extends Controller
             'systemBusy'   => $this->statusService->busy($data),
             // AI の稼働状況（ironman のトップページ。D-164-03）
             'aiCrew'       => app(\App\Services\Dashboard\AiCrewService::class)->status(),
+            // 数字のパネル（記事ステータス・アクセス解析・収益サマリー・SEOスコア・DB の使用率。ironman のトップページだけ。D-206）
+            'overview'     => $this->overview($data['selectedBlog']),
             'noticePopup'  => $this->noticePopup($request, $notices),
             'backupCreated' => $this->backupCreated(),
         ]);
+    }
+
+    /**
+     * ironman のトップページの数字のパネルのデータ（D-206）。blank のテーマと、ブログを選んでいないときは null（DB を読まない）
+     *
+     * @return array<string, array>|null
+     */
+    protected function overview(?\App\Models\Blog $blog): ?array
+    {
+        if ($blog === null || app(\App\Services\ThemeService::class)->current() !== \App\Support\Animations::THEME) {
+            return null;
+        }
+        $service = app(\App\Services\Dashboard\DashboardOverviewService::class);
+
+        return [
+            'articles' => $service->articles($blog),
+            'access'   => $service->access($blog),
+            'revenue'  => $service->revenue($blog),
+            'seo'      => $service->seo($blog),
+            'database' => $service->database($blog),
+        ];
     }
 
     /**

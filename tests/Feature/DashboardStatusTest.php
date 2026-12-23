@@ -6,6 +6,7 @@ use App\Models\Blog;
 use App\Models\ScheduledTaskRun;
 use App\Models\User;
 use App\Models\WordPressComponent;
+use App\Services\Dashboard\DashboardOverviewService;
 use App\Services\Dashboard\DashboardStatusService;
 use App\Services\ThemeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * トップページの状態のパネルと、アークリアクターの色（D-49-07）。
+ * トップページの状態のパネルと、アークリアクターの色（D-49-07）。数字のパネルの判定（D-206）
  */
 class DashboardStatusTest extends TestCase
 {
@@ -135,9 +136,17 @@ class DashboardStatusTest extends TestCase
         app(ThemeService::class)->select('ironman', null);
 
         $this->get(route('home'))->assertOk()
-            ->assertSee('SYSTEM STATUS')
+            // SYSTEM STATUS の帯と、AI の稼働状況の見出しの帯は出さない（全体の状態はアークリアクターの色。D-206-01）
+            ->assertDontSee('SYSTEM STATUS')
+            ->assertDontSee('hud-crew-bar', false)
             ->assertSee('data-state="critical"', false)
-            ->assertSee('公開停止のプラグイン 1件')
+            // 同期・定期実行・WordPress は、定期実行のパネルの行にまとめた（D-206-01）
+            ->assertSeeInOrder(['定期実行', 'WordPress との同期', 'WordPress の更新の確認', '公開停止のプラグイン 1件', '定期実行履歴'])
+            // 左の列：記事ステータス・SEOスコア・教材・提携、右の列：アクセス解析・収益サマリー・AI の残高・DB の使用率（D-206-01）
+            ->assertSeeInOrder(['記事ステータス', '内部リンク切れ', '投稿一覧', 'SEOスコア', 'PageSpeed Insights情報', '教材・提携'])
+            ->assertSeeInOrder(['アクセス解析（直近30日）', '収益サマリー', 'Google AdSense', 'A8.net', 'AI の残高', 'DB の使用率'])
+            ->assertSee('images/revenue/adsense.svg', false)
+            ->assertDontSee('内部リンクを確認する')
             // 入口（ARTICLES など）は、ヘッダーのメニューバーに出す（D-167-01）
             ->assertSee('<span class="site-menu-code">ARTICLES</span>', false)
             ->assertDontSee('hud-link-panel', false)
@@ -168,5 +177,48 @@ class DashboardStatusTest extends TestCase
             // ログアウトは、ヘッダーのアイコンだけ（D-54）
             ->assertSee('class="logout-button"', false)
             ->assertDontSee('>ログアウト</button>', false);
+    }
+
+    public function test_overview_states_and_changes(): void
+    {
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $service = app(DashboardOverviewService::class);
+
+        // 点数の区切り：90 以上 ok・50 以上 warn・それ未満 error・値なし none（D-206-03）
+        $this->assertSame(['ok', 'warn', 'warn', 'error', 'none'], array_map(fn ($score) => $service->scoreState($score), [90.0, 89.9, 50.0, 49.9, null]));
+
+        // データがなければ、判定しない
+        $this->assertSame('none', $service->access($blog)['state']);
+        $this->assertSame('none', $service->revenue($blog)['state']);
+
+        // アクセス解析：直近30日（最後の日まで）と、その前の30日。20% 以上減ったら注意
+        $last = now()->startOfDay();
+        foreach (range(0, 59) as $i) {
+            DB::table('google_analytics_site_daily')->insert(['blog_id' => $blog->id, 'date' => $last->copy()->subDays($i)->toDateString(), 'screen_page_views' => $i < 30 ? 7 : 10, 'active_users' => 1]);
+        }
+        $access = $service->access($blog);
+        $this->assertSame(210, $access['pv']);
+        $this->assertSame(-30.0, $access['change']);
+        $this->assertSame('warn', $access['state']);
+        $this->assertCount(30, $access['days']);
+
+        // 収益サマリー：月初から最後の日まで、先月の同じ日までと比べる
+        $day = now()->startOfMonth()->addDays(1);
+        DB::table('google_adsense_site_daily')->insert([
+            ['blog_id' => $blog->id, 'date' => $day->toDateString(), 'estimated_earnings' => 120],
+            ['blog_id' => $blog->id, 'date' => $day->copy()->subMonthNoOverflow()->toDateString(), 'estimated_earnings' => 100],
+        ]);
+        $revenue = $service->revenue($blog);
+        $this->assertSame(120.0, $revenue['adsense']);
+        $this->assertSame(20.0, $revenue['change']);
+        $this->assertSame('ok', $revenue['state']);
+
+        // DB の使用率：BlogOS の DB は、データと索引の合計 ÷ 上限（設定）。WordPress の DB が見つからなければ値なし
+        config(['blogos.server.db_capacity_mb' => 5000]);
+        $database = $service->database($blog);
+        $this->assertSame(['blogos', 'wordpress'], array_column($database['items'], 'key'));
+        $this->assertNotNull($database['items'][0]['percent']);
+        $this->assertNull($database['items'][1]['percent']);
+        $this->assertSame('ok', $database['state']);
     }
 }

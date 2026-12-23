@@ -183,6 +183,14 @@
             <path id="{{ $rid }}-seam" d="M{{ $pt(176.5, 0) }} L{{ $pt(181.5, 0) }}"/>
             <path id="{{ $rid }}-seam-light" d="M{{ $pt(176.5, 0.7) }} L{{ $pt(181.5, 0.7) }}"/>
             <circle id="{{ $rid }}-bolt" cx="200" cy="{{ 200 - 160.5 }}" r="2.4"/>
+            {{-- コイルの窓のガラスの筒（D-206-02）：窓の形で切る・筒の映り込み（外と内の縁が明るく、真ん中は透ける）・光のにじみ --}}
+            <clipPath id="{{ $rid }}-glass-window"><use href="#{{ $rid }}-coil-window"/></clipPath>
+            <linearGradient id="{{ $rid }}-glass-tube" gradientUnits="userSpaceOnUse" x1="200" y1="61" x2="200" y2="88">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/><stop offset="0.1" stop-color="#ffffff" stop-opacity="0.12"/>
+                <stop offset="0.32" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.62" stop-color="#000000" stop-opacity="0.16"/>
+                <stop offset="0.88" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.32"/>
+            </linearGradient>
+            <filter id="{{ $rid }}-glass-soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
         </defs>
     </svg>
 
@@ -276,6 +284,10 @@
     </svg>
     <svg class="reactor-layer reactor-coil-spark-b" viewBox="0 0 400 400" aria-hidden="true">
         @include('themes.ironman.components.reactor-coils', ['coilPart' => 'spark-b'])
+    </svg>
+    {{-- コイルの窓のガラスの筒の中を流れる光（ぼかした光の帯と光の粒）と、筒の映り込み（D-206-02） --}}
+    <svg class="reactor-layer" viewBox="0 0 400 400" aria-hidden="true">
+        @include('themes.ironman.components.reactor-coils', ['coilPart' => 'glass'])
     </svg>
 
     {{-- コイルの窓のガラス・棒・留め金・ねじ・支えと、コアを囲む金属（半径 84〜104。動かない） --}}

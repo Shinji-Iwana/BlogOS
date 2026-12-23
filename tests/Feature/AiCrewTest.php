@@ -96,7 +96,9 @@ class AiCrewTest extends TestCase
         // トップページ：役ごとのパネル（左から 立案 → 執筆 → 検閲 → 採点 → 調査 → 作図 → 同期 → 会話）
         app(ThemeService::class)->select('ironman', null);
         $this->get(route('home'))->assertOk()
-            ->assertSee('AI CREW')
+            // 見出しの帯（AI CREW 稼働状況・同時に動く数）は、トップページでは出さない（D-206-01）
+            ->assertSee('aria-label="AI の稼働状況"', false)
+            ->assertDontSee('AI CREW')
             ->assertSee('<svg class="hud-connectors hud-crew-connectors"', false)
             ->assertSeeInOrder(['data-crew="plan"', 'data-crew="write"', 'data-crew="review"', 'data-crew="score"', 'data-crew="research"', 'data-crew="design"', 'data-crew="sync"', 'data-crew="talk"'], false)
             ->assertSee('data-crew="write" data-crew-state="running"', false)

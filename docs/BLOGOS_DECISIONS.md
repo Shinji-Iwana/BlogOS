@@ -3583,6 +3583,32 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：resources/views/partials/menu-icon（新規）・layouts/header・animations/stage（見比べる画面の見本のヘッダー）、public/themes/ironman/css/components/menu.css・dashboard.css・header.css、public/css/blogos.css（アイコンを出さない）。BLOGOS_UI 2-4。
 * テスト：MenuIconTest（新規。種類ごとのアイコン・blank では出さない）。今のテスト（メニューの英字の札など）のまま通ることも確かめた。見た目は Chrome で確かめた（トップページ・メニューを開いたところ。幅 1440・390px）。
 
+### 項目206：トップページのパネルの並び（案E）・DBの使用率・リアクターのコイルのガラス（2026-12-24）
+
+利用者の指示：確認画面（blogos-ui-review/top-panels）の案Eを BlogOS に入れる。SEOスコアと DBの使用率の円グラフは、画面「アニメーション」の「スコアの円グラフ」の設定で動きを変える。
+
+**D-206-01 パネルの並び**
+* ironman のトップページを、左に記事ステータス・SEOスコア・アフィリエイト、真ん中にアークリアクター、右にアクセス解析・収益サマリー・AIの費用と残高・DBの使用率にする。幅 1280px 以上では、AI の稼働状況の8つのパネルをアークリアクターの周りに輪のように置き（16角形の輪で切った形）、その下に定期実行のパネルを置く。左右の列の上と下の端を揃える。狭い画面では、今までどおり上から順に並べる。
+* 同期・WordPress・定期実行の3つの状態のパネルは、定期実行のパネル1つにまとめる（同期の状態・WordPress・止めた・失敗の行。全○件）。内部リンクの状態は記事ステータスのパネルに入れる。
+* 下の SYSTEM STATUS の帯と、AI の稼働状況の「AI CREW」の帯はなくす。
+* パネルとアークリアクターをつなぐ線は、薄く常に出し、動いている AI のパネルや選んだパネルの線だけ明るくして流す。
+* パネルの下のリンクは中央揃え。記事ステータスのリンクは「投稿一覧」だけ（「内部リンクを確認する」はなくす）。
+* 収益サマリーの行の左に、AdSense・A8.net・Amazon・もしもアフィリエイトのアイコンを出す。アイコンは BlogOS で用意した形で、各社の公式のロゴではない（public/themes/ironman/images/revenue）。
+* SEOスコアのパネルは、点数の円グラフ（4つの項目の平均）と、内部リンク・品質評価・PSI の SEO・PSI のパフォーマンスの横棒の4つ。横棒の色は状態に合わせて青・黄・赤。
+* DBの使用率のパネルは、BlogOS の DB と、選んでいるブログ（WordPress）の DB の使用率の円グラフの2つ。使用率は information_schema のテーブルの大きさの合計を、config blogos.server.db_capacity_mb（XServer の DB の容量）で割る。WordPress の DB が見つからないときは「不明」。リンクは置かない。
+
+**D-206-02 アークリアクターのコイルのガラス**
+* アークリアクターの8つのコイルに、ガラスの管の中を光と泡が流れる形を重ねる。動きは画面「アニメーション」の「アークリアクター」の設定に従い、動きを減らす設定では止める。
+
+**D-206-03 状態の札の決め方**
+* SEOスコア：90点以上 NORMAL、50点以上 CAUTION、50点未満 ALERT、値がないとき STANDBY。
+* アクセス解析（30日の PV）・収益サマリー（今月の AdSense）：前の期間（前の30日・前の月の同じ日まで）より20%以上減ったとき CAUTION、それ以外は NORMAL、値がないとき STANDBY。
+* DBの使用率：2つのうち高い方で決める。80%以上 ALERT、50%以上 CAUTION、それ未満 NORMAL、どちらも分からないとき STANDBY。
+* アークリアクターの全体の色は、今までどおり以前の6つの状態のパネルから決める。
+
+* 実装：app/Services/Dashboard/DashboardOverviewService（新規）・ServerStatusService（usage・wordPressSchemaFor）・DashboardController、resources/views/themes/ironman/components/dashboard/*（新規）・dashboard/index・ai-crew・reactor・reactor-coils、partials/score-gauge（unit percent）、public/themes/ironman/css/components/dashboard-panels.css（新規）・dashboard.css・drawer.css・animation/reactor.css、js/script.js・dashboard/crew.js・dashboard/connectors.js。BLOGOS_UI 2-4。
+* テスト：DashboardStatusTest（パネルの並び・状態の札の決め方）・AiCrewTest。見た目は Chrome で確かめた（幅 1440・1180・390px）。
+
 
 | 事項 | 決める時期 |
 | --- | --- |

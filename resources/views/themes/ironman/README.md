@@ -16,13 +16,14 @@
 | `dashboard/index.blade.php` | トップページ。SYSTEM STATUS の帯、アークリアクターと左右の状態のパネル、AI の稼働状況のパネル（D-164-03）、お知らせ（共通の `dashboard.notices`）。種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01） |
 | `components/status-panel.blade.php` | 状態のパネル（`DashboardStatusService` の1つ） |
 | `components/ai-crew.blade.php` | AI の稼働状況のパネル（役ごとの画像・状態・実行中と待ちの数。`AiCrewService`。D-164-03） |
+| `components/dashboard/*.blade.php` | トップページのパネル（案E。D-206）：`panel-head`（題名と状態の札）・`articles-panel`（記事ステータス）・`access-panel`（アクセス解析）・`revenue-panel`（収益サマリー）・`seo-panel`（SEOスコア）・`schedule-panel`（定期実行。同期・WordPress をまとめた）・`database-panel`（DBの使用率）。値は `DashboardOverviewService` |
 | `auth/login.blade.php` | ログイン画面。中央にアークリアクター・BlogOS の名前・入力欄のパネル（`css/components/login.css`） |
 | `components/reactor.blade.php` | アークリアクター（SVG。鋼の外枠・8個のコイル・8つの固定フレーム・三角のコア・HUD の円。D-203）。`$reactorState`（normal／warning／critical）と `$reactorBusy` で色と動きが変わる。形は `config/themes.php` の `reactor_variant`（1・2） |
-| `components/reactor-coils.blade.php` | アークリアクターの8個のコイル（外側と、形 2 のコアの背面で使う） |
+| `components/reactor-coils.blade.php` | アークリアクターの8個のコイル（外側と、形 2 のコアの背面で使う。ガラスの管の光と泡（glass）。D-206-02） |
 | `public/themes/ironman/css/style.css` | 入口。読み込む CSS と順番だけを書く |
 | `css/tokens.css` | 色・書体・光の変数 |
 | `css/base.css`・`background.css`・`layout.css` | 文字・リンク・見出し、画面の背景（HUD の格子）、本文の余白とアークリアクターの領域 |
-| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03） |
+| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03）、`dashboard-panels`（トップページの案Eの並び・パネルの中の行・グラフ。D-206） |
 | `css/reactor/reactor.css` | アークリアクターの大きさと、状態ごとの光の色（変数） |
 | `css/animation/` | 動き（`reactor.css`：光の脈打ちと HUD の円の回転、`page.css`：ページを開いたときの表示） |
 | `css/accessibility.css` | 動きを減らす設定への対応（最後に読み込む） |

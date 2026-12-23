@@ -2,14 +2,18 @@
  * ==========================================================
  * dashboard/crew.js
  * ----------------------------------------------------------
- * ironman のトップページの、AI の稼働状況のパネル（D-164-03）。
+ * ironman のトップページの、AI の稼働状況のパネル（D-164-03・D-206-01）。
  *
  * ・役ごとのパネル（themes/ironman/components/ai-crew）を、状態（running：動いている／waiting：順番待ち／rest：休憩中）で切り替える
  * ・状態は、アークリアクターと同じ 10秒ごとの読み直し（api.reactor.status の crew。js/script.js が blogos:reactor-status で知らせる）
  * ・会話（音声の操作）は、ブラウザで分かる（body の voice-listening・voice-thinking・voice-speaking）ので、ここで切り替える
- * ・パソコンの幅では、アークリアクターの外枠の下の縁から、動いているパネルの上の縁へ線を引き、電気を流す
- *   （線は、見出しの行の上で横に折れてから下りる。線ごとに折れる高さを少しずらす）。狭い画面では線を出さない
- * ・見た目は css/components/crew.css
+ * ・線は、全ての役に薄く（流さずに）引き、動いている役の線だけ明るくして電気を流す（色と光は components/dashboard.css）。狭い画面では線を出さない
+ *   ・役のパネルがアークリアクターの周りに並ぶとき（1280px 以上。components/dashboard-panels.css）：アークリアクターの縁から、パネルへまっすぐ
+ *   ・下に横に並ぶとき（1025〜1279px）：アークリアクターの下から出て、左右の列の下で横に折れ、パネルの上の縁へ下りる
+ *     （線どうしが交わらないよう、遠い役ほど外寄りから出て、高い所で折れる）
+ * ・周りに並ぶときは、上下の3つずつ（横長）のパネルの、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿ってまっすぐ削る
+ *   （パネルの形 clip-path・枠の線 ::after の --crew-ring・枠を流れる電気 .hud-panel-flow の path を、削った形にする）
+ * ・見た目は css/components/crew.css・dashboard-panels.css
  *
  * 読み込み：themes/ironman/dashboard/index（ThemeService::assetUrl で更新日時を付ける）
  * ==========================================================
@@ -49,8 +53,81 @@
         const panels = Array.from(section.querySelectorAll('.hud-crew-panel'));
         let lastCrew = null;
 
+        // 周りに並ぶとき：横長のパネル（上下の3つずつ）の、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿って
+        // まっすぐ削る（台形のように、アークリアクターに沿う形。真上・真下のパネルは縁に台形のくぼみ、斜めのパネルは内側の角が斜めに切れる）。
+        // パネルの形（clip-path）・枠の線（::after。--crew-ring）・枠を流れる電気（.hud-panel-flow の path）を、削った形にする
+        const WIDE_KEYS = ['talk', 'plan', 'write', 'design', 'research', 'score'];
+        // 削る円の半径：アークリアクターの外の HUD の輪（アークリアクターの幅の半分の 1.21 倍）の少し外
+        const cutRadius = (ring) => (ring.width / 2) * 1.21 + 6;
+        function shapePanels(ring) {
+            const on = WIDE.matches && getComputedStyle(section).position === 'absolute';
+            panels.forEach((panel) => {
+                const wide = WIDE_KEYS.includes(panel.dataset.crew);
+                if (!on || !wide) {
+                    panel.style.removeProperty('clip-path');
+                    panel.style.removeProperty('--crew-ring');
+                    panel.classList.remove('is-shaped');
+
+                    return;
+                }
+                const rect = panel.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                // パネルの中で見た、アークリアクターの中心
+                const ccx = ring.left + ring.width / 2 - rect.left;
+                const ccy = ring.top + ring.height / 2 - rect.top;
+                const radius = cutRadius(ring);
+                // 輪を囲む16角形（内に接する円の半径 r。真上・真下・45° ごとに辺が来る）の、中心から向き (ux, uy) に進んだときの縁までの距離
+                const SIDES = 16;
+                const reachOf = (ux, uy, r) => {
+                    let most = 0;
+                    for (let k = 0; k < SIDES; k++) {
+                        const a = k * 2 * Math.PI / SIDES;
+                        most = Math.max(most, ux * Math.cos(a) + uy * Math.sin(a));
+                    }
+
+                    return r / most;
+                };
+                // 四隅を斜めに削った八角形（今のパネルと同じ形）の縁をたどり、16角形の中に入る点を、16角形の縁へ押し出す
+                const outline = (inset, r) => {
+                    const c = 12;
+                    const v = [[c, inset], [w - c, inset], [w - inset, c], [w - inset, h - c], [w - c, h - inset], [c, h - inset], [inset, h - c], [inset, c]];
+                    const points = [];
+                    v.forEach((a, k) => {
+                        const b = v[(k + 1) % v.length];
+                        const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+                        for (let t = 0; t < steps; t++) {
+                            let x = a[0] + (b[0] - a[0]) * t / steps;
+                            let y = a[1] + (b[1] - a[1]) * t / steps;
+                            const dist = Math.hypot(x - ccx, y - ccy);
+                            const limit = dist > 0 ? reachOf((x - ccx) / dist, (y - ccy) / dist, r) : r;
+                            if (dist < limit) {
+                                x = ccx + (x - ccx) * limit / dist;
+                                y = ccy + (y - ccy) * limit / dist;
+                            }
+                            points.push([x, y]);
+                        }
+                    });
+
+                    return points;
+                };
+                const css = (list) => list.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ');
+                const outer = outline(0, radius);
+                const inner = outline(1, radius + 1);
+                panel.style.clipPath = `polygon(${css(outer)})`;
+                panel.style.setProperty('--crew-ring', `polygon(evenodd, ${css(outer)}, ${css(outer.slice(0, 1))}, ${css(inner)}, ${css(inner.slice(0, 1))})`);
+                panel.classList.add('is-shaped');
+                const d = inner.map(([x, y], k) => `${k === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + ' Z';
+                panel.querySelectorAll(':scope > .hud-panel-flow path').forEach((path) => path.setAttribute('d', d));
+            });
+        }
+
         function drawLines() {
             svg.replaceChildren();
+            const reactorForShape = board.querySelector('.hud-reactor .reactor-svg');
+            if (reactorForShape) {
+                shapePanels(reactorForShape.getBoundingClientRect());
+            }
             if (!WIDE.matches) {
                 return;
             }
@@ -63,20 +140,65 @@
             const cx = ring.left + ring.width / 2 - box.left;
             const cy = ring.top + ring.height / 2 - box.top;
             const radius = (ring.width / 2) * 0.93;
-            const top = section.getBoundingClientRect().top - box.top;
-            const coreBottom = core.getBoundingClientRect().bottom - box.top;
-            const running = panels.filter((panel) => panel.dataset.crewState === 'running');
-            running.forEach((panel, index) => {
+            // 下に横に並ぶときの、アークリアクターと左右の列の下の縁（この下で線が横に折れる。役のパネルの上の余白の中）
+            const upperBottom = Math.max(...Array.from(core.querySelectorAll(':scope > .hud-panels, :scope > .hud-reactor'))
+                .map((item) => item.getBoundingClientRect().bottom - box.top));
+            // 役のパネルがアークリアクターの周りに並んでいるとき（components/dashboard-panels.css。1280px 以上）：中心から役のパネルへ、まっすぐ線を引く
+            // （アークリアクターの縁 → パネルの、アークリアクター側の縁。間にほかのパネルはない）
+            const orbit = getComputedStyle(section).position === 'absolute';
+            // 下に横に並ぶとき：線どうしが交わらないよう、左右に分け、遠い役ほど、アークリアクターの外寄りから出て高い所で横に折れる
+            // （近い役ほど、真下寄りから出て低い所で折れる）
+            const order = new Map();
+            if (!orbit) {
+                const sides = { left: [], right: [] };
+                panels.forEach((panel) => {
+                    const r = panel.getBoundingClientRect();
+                    const x = r.left + r.width / 2 - box.left;
+                    sides[x < cx ? 'left' : 'right'].push({ panel, far: Math.abs(x - cx) });
+                });
+                Object.entries(sides).forEach(([name, list]) => {
+                    list.sort((a, b) => b.far - a.far).forEach((item, k) => order.set(item.panel, { k, n: list.length, left: name === 'left' }));
+                });
+            }
+            panels.forEach((panel) => {
+                const busy = panel.dataset.crewState === 'running';
                 const rect = panel.getBoundingClientRect();
-                const ex = rect.left + rect.width / 2 - box.left;
-                const ey = rect.top - box.top;
-                // 折れる高さは、線ごとに少しずらす（重ならないように）
-                const turnY = coreBottom + (top - coreBottom) * (0.2 + 0.6 * (index + 1) / (running.length + 1));
-                const angle = Math.max(Math.PI * 0.2, Math.min(Math.PI * 0.8, Math.atan2(turnY - cy, ex - cx)));
-                const sx = cx + radius * Math.cos(angle);
-                const sy = cy + radius * Math.sin(angle);
-                const d = `M${sx.toFixed(1)},${sy.toFixed(1)} L${sx.toFixed(1)},${turnY.toFixed(1)} L${ex.toFixed(1)},${turnY.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
-                const group = element('g', { class: 'hud-connector hud-crew-connector is-active is-flowing', 'data-state': 'ok' });
+                let sx;
+                let sy;
+                let ex;
+                let ey;
+                let d;
+                if (orbit) {
+                    const px = rect.left + rect.width / 2 - box.left;
+                    const py = rect.top + rect.height / 2 - box.top;
+                    const length = Math.hypot(px - cx, py - cy) || 1;
+                    const dx = (px - cx) / length;
+                    const dy = (py - cy) / length;
+                    // 中心から伸ばした線が、パネルの四角に入る点（x・y それぞれの縁に届く距離の、遠い方）
+                    const reach = (low, high, from, step) => (Math.abs(step) < 1e-6 ? -Infinity : Math.min((low - from) / step, (high - from) / step));
+                    const enter = Math.max(
+                        reach(rect.left - box.left, rect.right - box.left, cx, dx),
+                        reach(rect.top - box.top, rect.bottom - box.top, cy, dy),
+                    );
+                    // 削ったパネルは、削った16角形の上（見えている縁）まで
+                    const end = panel.classList.contains('is-shaped') ? Math.max(enter, cutRadius(ring) / Math.cos(Math.PI / 16)) : enter;
+                    sx = cx + radius * dx;
+                    sy = cy + radius * dy;
+                    ex = cx + end * dx;
+                    ey = cy + end * dy;
+                    d = `M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
+                } else {
+                    // 折れる高さは、線ごとに少しずらす（重ならないように）
+                    const place = order.get(panel);
+                    const turnY = upperBottom + 10 + place.k * 7;
+                    const angle = Math.PI / 2 + (place.left ? 1 : -1) * (place.n - place.k) * 0.12;
+                    sx = cx + radius * Math.cos(angle);
+                    sy = cy + radius * Math.sin(angle);
+                    ex = rect.left + rect.width / 2 - box.left;
+                    ey = rect.top - box.top;
+                    d = `M${sx.toFixed(1)},${sy.toFixed(1)} L${sx.toFixed(1)},${turnY.toFixed(1)} L${ex.toFixed(1)},${turnY.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`;
+                }
+                const group = element('g', { class: 'hud-connector hud-crew-connector' + (busy ? ' is-active is-flowing' : ''), 'data-state': 'ok' });
                 group.append(
                     element('path', { class: 'hud-connector-line', d }),
                     element('path', { class: 'hud-connector-flow', d }),

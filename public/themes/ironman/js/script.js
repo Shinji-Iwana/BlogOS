@@ -984,8 +984,8 @@
      *
      * ・パネル（引き出し）を開いている間（body の drawer-open）→ data-scene="drawer"
      * ・音声の操作中（body の voice-listening・voice-thinking・voice-speaking）→ data-voice
-     * ・トップページ（data-status-url があるもの）は、10秒ごとに全体の状態（色）と AI の実行中かを読み、data-state・data-busy と
-     *   SYSTEM STATUS の帯を切り替える。タブを見ていない間は読まない
+     * ・トップページ（data-status-url があるもの）は、10秒ごとに全体の状態（色）と AI の実行中かを読み、data-state・data-busy を
+     *   切り替える（SYSTEM STATUS の帯は外した。D-206-01）。タブを見ていない間は読まない
      * 速さは css/reactor/reactor.css の属性ごとの値。見比べ用（data-preview）は、決めた値のまま変えない
      */
     function startReactorState() {
@@ -1018,10 +1018,10 @@
         if (!reactor) {
             return;
         }
-        const LABELS = { normal: 'ALL SYSTEMS NORMAL', warning: 'CAUTION', critical: 'ALERT' };
-        const bar = document.querySelector('.hud-statusbar');
+        // アークリアクターの色と動きを切り替える（以前は SYSTEM STATUS の帯も書き換えていた。帯はトップページから外した。D-206-01）
+        const STATES = ['normal', 'warning', 'critical'];
         const show = (status) => {
-            if (!LABELS[status.state]) {
+            if (!STATES.includes(status.state)) {
                 return;
             }
             reactor.setAttribute('data-state', status.state);
@@ -1030,26 +1030,6 @@
             } else {
                 reactor.removeAttribute('data-busy');
             }
-            if (!bar) {
-                return;
-            }
-            bar.setAttribute('data-state', status.state);
-            bar.querySelector('.hud-statusbar-state').textContent = LABELS[status.state];
-            const counts = bar.querySelector('.hud-statusbar-counts');
-            counts.textContent = '';
-            const error = (status.counts && status.counts.error) || 0;
-            const warn = (status.counts && status.counts.warn) || 0;
-            if (error === 0 && warn === 0) {
-                counts.textContent = 'すべて正常';
-            }
-            [['text-error', '要対応', error], ['text-warn', '注意', warn]].forEach(([name, label, count]) => {
-                if (count > 0) {
-                    const span = document.createElement('span');
-                    span.className = name;
-                    span.textContent = label + ' ' + count;
-                    counts.appendChild(span);
-                }
-            });
         };
 
         let timer = null;

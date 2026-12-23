@@ -306,6 +306,40 @@ class ServerStatusService
     }
 
     /**
+     * DB の使用量と使用率だけ（トップページの「DB の使用率」。D-206）。$schema を省くと BlogOS の DB。
+     * database() と同じ計算（データと索引の合計 ÷ 上限の設定）だが、テーブルごとの件数は数えない（軽くするため）
+     *
+     * @return array{name: string, total_bytes: int, capacity_bytes: int|null, usage_ratio: float|null}
+     */
+    public function usage(?string $schema = null): array
+    {
+        $schema ??= (string) DB::getDatabaseName();
+        $total = (int) DB::scalar(
+            'select coalesce(sum(DATA_LENGTH + INDEX_LENGTH), 0) from information_schema.TABLES where TABLE_SCHEMA = ? and TABLE_TYPE = ?',
+            [$schema, 'BASE TABLE'],
+        );
+        $capacityMb = (int) config('blogos.server.db_capacity_mb');
+        $capacity = $capacityMb > 0 ? $capacityMb * 1024 * 1024 : null;
+
+        return ['name' => $schema, 'total_bytes' => $total, 'capacity_bytes' => $capacity, 'usage_ratio' => $capacity ? $total / $capacity : null];
+    }
+
+    /**
+     * ブログの WordPress の DB の名前（BlogOS の DB のユーザーで見える DB のうち、options の home がブログの URL と同じもの。なければ null）
+     */
+    public function wordPressSchemaFor(Blog $blog): ?string
+    {
+        foreach ($this->otherSchemas() as $schema) {
+            $home = $this->wordPressHome($schema);
+            if ($home !== null && $this->sameSite($blog->home, $home)) {
+                return $schema;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * WordPress の DB の、サイトの URL（options の home。WordPress でなければ null）
      */
     protected function wordPressHome(string $schema): ?string

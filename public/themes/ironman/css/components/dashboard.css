@@ -124,7 +124,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    /* リンクは、どのパネルも真ん中にそろえる（D-206-01） */
+    justify-content: center;
+    text-align: center;
     gap: 8px;
     margin-top: 8px;
     font-size: 13px;
@@ -135,48 +137,7 @@
 }
 
 
-/* ==========================================================
-   SYSTEM STATUS の帯
-   ========================================================== */
-
-.hud-statusbar {
-    --hud-accent: var(--im-cyan);
-
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px 20px;
-    margin-bottom: 8px;
-    padding: 8px 16px;
-    background: transparent;
-    border-left: 3px solid var(--hud-accent);
-}
-
-.hud-statusbar[data-state="warning"] { --hud-accent: var(--im-gold); }
-.hud-statusbar[data-state="critical"] { --hud-accent: var(--im-red); }
-
-.hud-statusbar-title {
-    font-family: var(--im-font-logo);
-    font-size: 12px;
-    letter-spacing: 0.2em;
-    color: var(--im-text);
-}
-
-.hud-statusbar-state {
-    font-family: var(--im-font-logo);
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    color: var(--hud-accent);
-    text-shadow: 0 0 10px var(--hud-accent);
-}
-
-.hud-statusbar-counts {
-    display: inline-flex;
-    gap: 12px;
-    font-family: var(--im-font-hud);
-    font-weight: 600;
-}
+/* SYSTEM STATUS の帯は、トップページから外した（全体の状態は、アークリアクターの色で分かるため。D-206-01） */
 
 
 /* ==========================================================
@@ -218,7 +179,8 @@
    アークリアクターから各パネルへの線（js/dashboard/connectors.js が描く）
    ----------------------------------------------------------
    パネルの状態の色。光が、アークリアクターからパネルへ流れる。
-   線は、トップページの全てのパネルに引き、普段は出さない。マウスを乗せているパネルの線だけ出し（is-active）、
+   線は、トップページの全てのパネルに引き、普段は薄く（流さずに）出して、アークリアクターとつながっている感じを出す（D-206-01）。
+   マウスを乗せているパネル（と、動いている AI の役のパネル）の線だけ明るくし（is-active）、
    電気を流す（is-flowing。アニメーションの設定 connectors で止めているときは流さない）。D-73-03
    ========================================================== */
 
@@ -238,12 +200,30 @@
 
 .hud-connector {
     --hud-accent: var(--im-cyan);
-    opacity: 0;
+}
+
+.hud-connector-line,
+.hud-connector-start,
+.hud-connector-end {
     transition: opacity var(--im-ease);
 }
 
-.hud-connector.is-active {
-    opacity: 1;
+/* 普段（明るくしていない線）：線を薄く、流れる光は出さない */
+.hud-connector:not(.is-active) .hud-connector-line {
+    opacity: 0.3;
+}
+
+.hud-connector:not(.is-active) .hud-connector-flow {
+    opacity: 0;
+}
+
+.hud-connector:not(.is-active) .hud-connector-start {
+    opacity: 0.45;
+    filter: none;
+}
+
+.hud-connector:not(.is-active) .hud-connector-end {
+    opacity: 0.45;
 }
 
 .hud-connector[data-state="warn"] { --hud-accent: var(--im-gold); }

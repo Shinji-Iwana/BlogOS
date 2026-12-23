@@ -2,12 +2,16 @@
     トップページ（ironman テーマ。D-49-07）
 
     共通の画面（resources/views/dashboard/index.blade.php）の代わりに使う。データは共通と同じ（DashboardController）。
-    ・上：SYSTEM STATUS の帯（全体の状態・要対応と注意の数。選択中のブログはヘッダーに出ている）
-    ・中：アークリアクター（全体の状態の色。AI の実行中は HUD の円が速く回る。D-76）と、左右に3つずつ状態のパネル。
-      アークリアクターの色・動きと SYSTEM STATUS の帯は、開いている間も 10秒ごとに切り替える（js/script.js。下のパネルの中身は、読み込み直したとき）
-      パソコンの幅では、アークリアクターから、マウスを乗せているパネル（状態のパネル・入口のパネル）へ線を出す（js/dashboard/connectors.js。D-73-03）
     ・一番上：その場限りの表示（共通の dashboard/notices。操作の結果・入力の誤りなど。要対応・注意のお知らせは、お知らせの画面に移した。D-74）
-    ・中の下：AI の稼働状況（役ごとのパネル。動いている役へ、アークリアクターから線を引く。js/dashboard/crew.js。D-164-03）
+    ・パネルの並び（D-206-01。パソコンの幅 1280px 以上。並べる位置は css/components/dashboard-panels.css）：
+      ・真ん中：アークリアクター（全体の状態の色。AI の実行中は HUD の円が速く回る。D-76）と、その周りに等間隔に AI の稼働状況の役のパネル
+        （D-164-03。上下の3つずつは横長にし、アークリアクターの外の輪にかかる部分を削る）。下に定期実行
+      ・左：記事ステータス・SEOスコア・教材・提携、右：アクセス解析・収益サマリー・AI の残高・DB の使用率
+      ・狭い幅では、アークリアクターと左右の列の下に、AI の稼働状況を横に並べ、その下に定期実行
+    ・SYSTEM STATUS の帯と、AI の稼働状況の見出しの帯は出さない（全体の状態は、アークリアクターの色で分かるため。D-206-01）
+    ・アークリアクターの色・動きは、開いている間も 10秒ごとに切り替える（js/script.js。パネルの中身は、読み込み直したとき）
+    ・パソコンの幅では、アークリアクターから全てのパネルへ薄い線を引き、マウスを乗せているパネルと動いている役のパネルの線を明るくして電気を流す
+      （js/dashboard/connectors.js・crew.js。D-73-03・D-206-01）
     ・種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（記事・AI・収益・画像・分析・管理。D-167-01）
 --}}
 
@@ -24,7 +28,9 @@
     @else
 
         @php
-            $stateLabels = ['normal' => 'ALL SYSTEMS NORMAL', 'warning' => 'CAUTION', 'critical' => 'ALERT'];
+            // 状態のパネル（DashboardStatusService::panels）を key で引く。数字のパネルのデータ（DashboardOverviewService。ブログを選んでいなければ null）
+            $panels = collect($statusPanels)->keyBy('key')->all();
+            $overview ??= null;
         @endphp
 
         {{-- その場限りの表示（操作の結果・入力の誤り・ブログを選んでいないときの案内。同期は状態のパネルに出すため除く）。
@@ -33,33 +39,19 @@
             @include('dashboard.notices', ['withSync' => false])
         </div>
 
-        {{-- SYSTEM STATUS の帯 --}}
-        <div class="hud-statusbar" data-state="{{ $systemState }}">
-            <span class="hud-statusbar-title">SYSTEM STATUS</span>
-            <span class="hud-statusbar-state">{{ $stateLabels[$systemState] }}</span>
-            <span class="hud-statusbar-counts">
-                @if ($statusCounts['error'] === 0 && $statusCounts['warn'] === 0)
-                    すべて正常
-                @else
-                    @if ($statusCounts['error'] > 0)<span class="text-error">要対応 {{ $statusCounts['error'] }}</span>@endif
-                    @if ($statusCounts['warn'] > 0)<span class="text-warn">注意 {{ $statusCounts['warn'] }}</span>@endif
-                @endif
-            </span>
-        </div>
-
         {{-- アークリアクター・状態のパネル・AI の稼働状況をまとめる枠（アークリアクターから全てのパネルへ線を引くため。D-73-03） --}}
         <div class="hud-board">
-        {{-- アークリアクターから各パネルへの線（js/dashboard/connectors.js が描く。パネルにマウスを乗せている間だけ出す） --}}
+        {{-- アークリアクターから各パネルへの線（js/dashboard/connectors.js が描く。普段は薄く、マウスを乗せているパネルの線は明るくして電気を流す） --}}
         <svg class="hud-connectors" aria-hidden="true"></svg>
-        {{-- アークリアクターから、動いている AI の役のパネルへの線（js/dashboard/crew.js が描く。connectors.js は最初の svg に描くため、後ろに置く） --}}
+        {{-- アークリアクターから、AI の役のパネルへの線（js/dashboard/crew.js が描く。動いている役の線は明るくする。connectors.js は最初の svg に描くため、後ろに置く） --}}
         <svg class="hud-connectors hud-crew-connectors" aria-hidden="true"></svg>
 
-        {{-- アークリアクターと、左右の状態のパネル --}}
+        {{-- アークリアクター・左右の列のパネル・AI の稼働状況・定期実行（並べる位置は css/components/dashboard-panels.css。D-206-01） --}}
         <div class="hud-core">
             <div class="hud-panels hud-panels-left">
-                @foreach (array_slice($statusPanels, 0, 3) as $panel)
-                    @include('themes.ironman.components.status-panel', ['panel' => $panel])
-                @endforeach
+                @include('themes.ironman.components.dashboard.articles-panel', ['articles' => $overview['articles'] ?? null, 'linksPanel' => $panels['links'], 'brokenLinks' => (int) $brokenLinks])
+                @include('themes.ironman.components.dashboard.seo-panel', ['seo' => $overview['seo'] ?? null, 'gaugeSize' => 180])
+                @include('themes.ironman.components.status-panel', ['panel' => $panels['affiliate']])
             </div>
 
             <div class="hud-reactor">
@@ -67,14 +59,20 @@
             </div>
 
             <div class="hud-panels hud-panels-right">
-                @foreach (array_slice($statusPanels, 3) as $panel)
-                    @include('themes.ironman.components.status-panel', ['panel' => $panel])
-                @endforeach
+                @include('themes.ironman.components.dashboard.access-panel', ['access' => $overview['access'] ?? null])
+                @include('themes.ironman.components.dashboard.revenue-panel', ['revenue' => $overview['revenue'] ?? null])
+                @include('themes.ironman.components.status-panel', ['panel' => $panels['credit']])
+                @include('themes.ironman.components.dashboard.database-panel', ['database' => $overview['database'] ?? null])
+            </div>
+
+            {{-- AI の稼働状況（D-164-03。見出しの帯は出さない） --}}
+            @include('themes.ironman.components.ai-crew', ['aiCrew' => $aiCrew, 'withBar' => false])
+
+            {{-- 定期実行（以前の「同期」「定期実行」「WordPress」のパネルをまとめたもの） --}}
+            <div class="hud-schedule-slot">
+                @include('themes.ironman.components.dashboard.schedule-panel', ['panels' => $panels, 'scheduleNotice' => $scheduleNotice])
             </div>
         </div>
-
-        {{-- AI の稼働状況（D-164-03） --}}
-        @include('themes.ironman.components.ai-crew', ['aiCrew' => $aiCrew])
 
         {{-- 種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01） --}}
         </div>

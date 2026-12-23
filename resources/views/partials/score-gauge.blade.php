@@ -6,6 +6,7 @@
       省略時は品質評価の判定の区切り（95点以上：基準以上、90点以上：あと少し、90点未満：要改善。ScoreCalculator::verdict）
     ・$decimals（任意）：点数の小数の桁（省略時 1）／$size（任意）：大きさ（px。省略時 150。'fluid' なら、置いた枠の幅いっぱい。D-78-10）
     ・$noneLabel（任意）：点数がないときの状態（省略時「未評価」）
+    ・$unit（任意）：percent なら、100点満点の点数ではなく割合（%）として出す（「/100」の代わりに「%」、輪の文字は SCORE の代わりに USAGE。トップページの DB の使用率。D-206）
     ・$english（任意）：区分の英字（例：PERFORMANCE。ironman のデータの輪に入れる。D-202）
     色はアークリアクターのコイルと同じ（good・mid・bad）。品質評価で、必須条件などで公開できないかは、表の「判定」の行で見る。
     線はアークリアクターのように、目盛りの外輪・点数の線・内側の細い輪を重ねる（D-79-07。動きは、ironman で選んだ種類のときだけ付ける。D-202）。
@@ -23,6 +24,7 @@
     $decimals ??= 1;
     $english ??= null;
     $size ??= 150;
+    $percent = ($unit ?? null) === 'percent';
     $fluid = $size === 'fluid';
     $grade = $score === null ? [null, 'none', $noneLabel ?? '未評価'] : collect($grades)->first(fn ($grade) => $score >= $grade[0], [null, 'bad', '']);
     [$gaugeClass, $gaugeLabel] = [$grade[1], $grade[2]];
@@ -59,7 +61,7 @@
         $hex = $score === null ? '--' : '0x' . strtoupper(str_pad(dechex((int) round((float) $score)), 2, '0', STR_PAD_LEFT));
     }
 @endphp
-<figure class="score-gauge score-gauge-{{ $gaugeClass }}{{ $fluid ? ' score-gauge-fluid' : '' }}" style="{{ $fluid ? '' : '--gauge-size: ' . (int) $size . 'px;' }}" role="img" aria-label="点数 {{ $shown }} / 100点（{{ $gaugeLabel }}）">
+<figure class="score-gauge score-gauge-{{ $gaugeClass }}{{ $fluid ? ' score-gauge-fluid' : '' }}" style="{{ $fluid ? '' : '--gauge-size: ' . (int) $size . 'px;' }}" role="img" aria-label="{{ $percent ? '使用率 ' . $shown . '%' : '点数 ' . $shown . ' / 100点' }}（{{ $gaugeLabel }}）">
     <svg viewBox="0 0 120 120" width="{{ $fluid ? '100%' : (int) $size }}" height="{{ $fluid ? '100%' : (int) $size }}" aria-hidden="true">
         <defs>
             <mask id="{{ $maskId }}">
@@ -146,7 +148,7 @@
             </g>
             {{-- データの輪：回る文字の輪と、逆向きに回る弧 --}}
             <g class="score-gauge-x score-gauge-x-data">
-                <g class="score-gauge-textring"><text><textPath href="#{{ $maskId }}-ring">@for ($repeat = 0; $repeat < ($english ? 2 : 3); $repeat++){{ $english ? $english . ' ◆ ' : '' }}SCORE {{ $shown }} ◆ {{ $gaugeEnglish }} ◆ @endfor</textPath></text></g>
+                <g class="score-gauge-textring"><text><textPath href="#{{ $maskId }}-ring">@for ($repeat = 0; $repeat < ($english ? 2 : 3); $repeat++){{ $english ? $english . ' ◆ ' : '' }}{{ $percent ? 'USAGE' : 'SCORE' }} {{ $shown }} ◆ {{ $gaugeEnglish }} ◆ @endfor</textPath></text></g>
                 <circle class="score-gauge-arc1" cx="60" cy="60" r="62" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="30 360" opacity="0.8"></circle>
                 <circle class="score-gauge-arc2" cx="60" cy="60" r="64.5" fill="none" stroke="currentColor" stroke-width="0.7" stroke-dasharray="12 60" opacity="0.55"></circle>
             </g>
@@ -160,7 +162,9 @@
     @endif
     <figcaption>
         <span class="score-gauge-number"@if ($ironman && $score !== null) data-value="{{ (float) $score }}" data-decimals="{{ (int) $decimals }}"@endif>{{ $shown }}</span>
-        <span class="score-gauge-max">/100</span>
+        @if (! $percent || $score !== null)
+            <span class="score-gauge-max">{{ $percent ? '%' : '/100' }}</span>
+        @endif
         @if ($ironman)
             <span class="score-gauge-english">{{ $gaugeEnglish }}</span>
         @endif

@@ -2,13 +2,18 @@
  * ==========================================================
  * dashboard/connectors.js
  * ----------------------------------------------------------
- * ironman のトップページで、アークリアクターからパネルへ、HUD の線を引く（D-49-09・D-73-03）。
+ * ironman のトップページで、アークリアクターからパネルへ、HUD の線を引く（D-49-09・D-73-03・D-206-01）。
  *
- * ・パソコンの幅（パネルがアークリアクターの左右に並ぶとき）だけ描く。狭い画面では消す
- * ・線を引くのは、左右の状態のパネル（下の入口のパネルは、ヘッダーのメニューバーに移した。D-167-01）。パネルの中身と数は変わる予定のため、
- *   普段は出さず、マウスを乗せている（キーボードで選んでいる・指で触って選んだ）パネルの線だけ出して、電気を流す
+ * ・パソコンの幅（1025px 以上）だけ描く。狭い画面では消す
+ * ・線を引くのは、トップページのパネル（.hud-status-panel）。普段は薄く（流さずに）出し、マウスを乗せている
+ *   （キーボードで選んでいる・指で触って選んだ）パネルの線だけ明るくして、電気を流す
  *   （流すかは、アニメーションの設定 connectors。止めているときは、線だけ出す。js/script.js の BlogOSAnimations）
- * ・アークリアクターの外枠の縁から、パネルの方向へ斜めに出て、横に折れてパネルの縁に届く
+ * ・AI の稼働状況の役のパネルがアークリアクターの周りに並ぶとき（1280px 以上。components/dashboard-panels.css）：
+ *   ・左右の列のパネル：横の役（同期・検閲）と斜めの役のパネルの間のすき間を通る（輪の外に出てから、輪と列の間を縦に進み、パネルの縁に横から届く）。
+ *     同じすき間を通る線は、アークリアクターに近いパネルほど、横の道はすき間の中心寄り・縦の道は外を通す（線どうしが交わらない）
+ *   ・真ん中の列のパネル（アークリアクターの下の定期実行）：真下の役と斜めの役のパネルの間のすき間を、縦にまっすぐ通る
+ * ・下に並ぶとき（1025〜1279px）：左右の列のパネルは、アークリアクターの縁からパネルの方向へ斜めに出て、横に折れてパネルの縁に届く。
+ *   アークリアクターの真下のパネル（定期実行）へは、真下にまっすぐ下りる
  * ・線の色はパネルの状態（data-state）に合わせる（色と光の流れは components/dashboard.css）
  * ・パネルの大きさは中身で変わるため、表示した後に位置を測って描き、大きさが変わったら描き直す
  * ・パネルにマウスを乗せている間は、知らせ（blogos:panel-hover）を出す（アークリアクターを、その間だけ動かす設定のため。js/script.js）
@@ -59,12 +64,114 @@
         const radius = (ring.width / 2) * START_RADIUS;
 
         svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+        // AI の稼働状況の役のパネルが、アークリアクターの周りに並んでいるか（1280px 以上）。並んでいれば、役のパネルの位置
+        const crew = core.querySelector('.hud-crew');
+        let orbit = null;
+        if (crew && getComputedStyle(crew).position === 'absolute') {
+            const at = (key) => {
+                const r = crew.querySelector(`.hud-crew-panel[data-crew="${key}"]`).getBoundingClientRect();
+
+                return { left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top };
+            };
+            const area = crew.getBoundingClientRect();
+            orbit = { left: area.left - box.left, right: area.right - box.left };
+            ['plan', 'write', 'review', 'score', 'research', 'design', 'sync', 'talk'].forEach((key) => { orbit[key] = at(key); });
+        }
+
+        // 線は普段も薄く出すため、同じすき間を通る線（左右・上下で分けた組）が重ならないよう、組の中で少しずつずらす。
+        // アークリアクターに近いパネルの線ほど、横の道はすき間の中心寄り・縦の道は外（列の近く）、遠いパネルの線ほど、横の道は外寄り・
+        // 縦の道は内（輪の近く）を通す（こうすると、線どうしが交わらない）
+        const lanes = new Map();
+        if (orbit) {
+            const groups = {};
+            board.querySelectorAll(PANELS).forEach((panel) => {
+                const r = panel.getBoundingClientRect();
+                // 真ん中の列のパネル（定期実行）は、別の道（下の真ん中の列）を通るため、組に入れない
+                if (r.left - box.left >= orbit.left - 1 && r.right - box.left <= orbit.right + 1) {
+                    return;
+                }
+                const middle = r.top + r.height / 2 - box.top;
+                const key = (r.left + r.width / 2 - box.left < cx ? 'left' : 'right') + (middle < cy ? '-upper' : '-lower');
+                (groups[key] = groups[key] || []).push({ panel, far: Math.abs(middle - cy) });
+            });
+            Object.values(groups).forEach((list) => {
+                list.sort((a, b) => a.far - b.far).forEach((item, j) => lanes.set(item.panel, { j, n: list.length }));
+            });
+        }
 
         board.querySelectorAll(PANELS).forEach((panel) => {
             const rect = panel.getBoundingClientRect();
             const left = rect.left + rect.width / 2 - box.left < cx;
 
-            // パネルの、アークリアクター側の縁の、見出しの高さ
+            // 下に並ぶとき（1025〜1279px）：アークリアクターの真下のパネル（定期実行。横幅いっぱい）へは、真下にまっすぐ下りる
+            if (!orbit && rect.top - box.top >= ring.bottom - box.top && rect.left - box.left < cx && rect.right - box.left > cx) {
+                const by = rect.top - box.top;
+                const bd = `M${point(cx, cy + radius)} L${point(cx, by)}`;
+                const bottomGroup = element('g', { class: 'hud-connector', 'data-state': panel.dataset.state || 'ok' });
+                bottomGroup.append(
+                    element('path', { class: 'hud-connector-line', d: bd }),
+                    element('path', { class: 'hud-connector-flow', d: bd }),
+                    element('circle', { class: 'hud-connector-start', cx: cx.toFixed(1), cy: (cy + radius).toFixed(1), r: 2.5 }),
+                    element('circle', { class: 'hud-connector-end', cx: cx.toFixed(1), cy: by.toFixed(1), r: 3.5 }),
+                );
+                svg.append(bottomGroup);
+
+                return;
+            }
+
+            // 真ん中の列（アークリアクターの上・下）のパネル：真上・真下の役のパネルと、斜めの役のパネルの間のすき間を縦に通り、
+            // パネルの、アークリアクター側の縁に入る（左寄りのパネルは左のすき間、右寄りは右のすき間）
+            if (orbit && rect.left - box.left >= orbit.left - 1 && rect.right - box.left <= orbit.right + 1) {
+                const upper = rect.top + rect.height / 2 - box.top < cy;
+                const leftSide = rect.left + rect.width / 2 - box.left < cx;
+                const middle = upper ? orbit.plan : orbit.research;
+                const diagonal = upper ? (leftSide ? orbit.talk : orbit.write) : (leftSide ? orbit.design : orbit.score);
+                const vx = leftSide ? (diagonal.right + middle.left) / 2 : (middle.right + diagonal.left) / 2;
+                const vsy = cy + (upper ? -1 : 1) * Math.sqrt(Math.max(0, radius * radius - (vx - cx) * (vx - cx)));
+                const vey = upper ? rect.bottom - box.top : rect.top - box.top;
+                const vd = `M${point(vx, vsy)} L${point(vx, vey)}`;
+                const centerGroup = element('g', { class: 'hud-connector', 'data-state': panel.dataset.state || 'ok' });
+                centerGroup.append(
+                    element('path', { class: 'hud-connector-line', d: vd }),
+                    element('path', { class: 'hud-connector-flow', d: vd }),
+                    element('circle', { class: 'hud-connector-start', cx: vx.toFixed(1), cy: vsy.toFixed(1), r: 2.5 }),
+                    element('circle', { class: 'hud-connector-end', cx: vx.toFixed(1), cy: vey.toFixed(1), r: 3.5 }),
+                );
+                svg.append(centerGroup);
+
+                return;
+            }
+
+            // 左右の列のパネル（役のパネルがアークリアクターの周りに並ぶとき）：横のパネル（同期・検閲）と斜めのパネルの間のすき間を通る。
+            // アークリアクターの縁 → すき間の内の端 → すき間を横に進み、輪の外へ → 輪と列の間を縦に進む → パネルの縁へ横に
+            if (orbit) {
+                const upper = rect.top + rect.height / 2 - box.top < cy;
+                const side = left ? orbit.sync : orbit.review;
+                const diagonal = left ? (upper ? orbit.talk : orbit.design) : (upper ? orbit.write : orbit.score);
+                const { j, n } = lanes.get(panel) || { j: 0, n: 1 };
+                const shift = (j - (n - 1) / 2) * 6;
+                const gapY = upper ? (diagonal.bottom + side.top) / 2 - shift : (side.bottom + diagonal.top) / 2 + shift;
+                const gx = left ? side.right + 6 : side.left - 6;
+                const lane = left ? orbit.left - 8 - (n - 1 - j) * 6 : orbit.right + 8 + (n - 1 - j) * 6;
+                const ox = left ? rect.right - box.left : rect.left - box.left;
+                const oy = Math.max(rect.top - box.top + 20, Math.min(rect.bottom - box.top - 20, gapY));
+                const angle = Math.atan2(gapY - cy, gx - cx);
+                const osx = cx + radius * Math.cos(angle);
+                const osy = cy + radius * Math.sin(angle);
+                const od = `M${point(osx, osy)} L${point(gx, gapY)} L${point(lane, gapY)} L${point(lane, oy)} L${point(ox, oy)}`;
+                const orbitGroup = element('g', { class: 'hud-connector', 'data-state': panel.dataset.state || 'ok' });
+                orbitGroup.append(
+                    element('path', { class: 'hud-connector-line', d: od }),
+                    element('path', { class: 'hud-connector-flow', d: od }),
+                    element('circle', { class: 'hud-connector-start', cx: osx.toFixed(1), cy: osy.toFixed(1), r: 2.5 }),
+                    element('circle', { class: 'hud-connector-end', cx: ox.toFixed(1), cy: oy.toFixed(1), r: 3.5 }),
+                );
+                svg.append(orbitGroup);
+
+                return;
+            }
+
+            // 下に並ぶとき：パネルの、アークリアクター側の縁の、見出しの高さ
             const ex = (left ? rect.right : rect.left) - box.left;
             const ey = rect.top - box.top + Math.min(28, rect.height / 2);
 

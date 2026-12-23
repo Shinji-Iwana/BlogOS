@@ -120,8 +120,8 @@ body.voice-speaking .screen-drawer-signal {
 
 @media (min-width: 769px) {
 
-    body.drawer-open:not(.drawer-covering) .hud-statusbar,
     body.drawer-open:not(.drawer-covering) .hud-messages,
+    body.drawer-open:not(.drawer-covering) .hud-schedule-slot,
     body.drawer-open:not(.drawer-covering) .hud-crew,
     body.drawer-open:not(.drawer-covering) .hud-panels,
     body.drawer-open:not(.reactor-waiting) .hud-connectors {

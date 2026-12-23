@@ -302,3 +302,100 @@
 .reactor[data-busy="1"]:not([data-voice]) .reactor-hud-f {
     animation: reactorSpin var(--reactor-spin-f) linear infinite reverse;
 }
+
+/* ==========================================================
+   コイルの窓のガラスの筒（D-206-02。部品は components/reactor-coils の glass）
+   ----------------------------------------------------------
+   窓の形で切った中を、ぼかした光の帯（plasma）と光の粒（bubble。3列で速さを変える）が流れ、上に筒の映り込みと縁の光（glint）を重ねる。
+   コアの背面のコイル（形 2）は、外側と逆向きに流す。動きを止める設定（js/script.js）は、ほかの光と同じく効く
+   ========================================================== */
+
+.reactor-glass-plasma {
+    fill: none;
+    stroke: var(--reactor-bright, #ff9a8a);
+    stroke-width: 22;
+    stroke-opacity: 0.34;
+    stroke-dasharray: 16 44;
+    animation: reactorGlassPlasma 2.6s linear infinite;
+}
+
+.reactor-glass-bubble {
+    fill: none;
+    stroke: #ffffff;
+    stroke-linecap: round;
+    stroke-width: 1.3;
+    stroke-opacity: 0.7;
+}
+
+.reactor-glass-bubble-1 {
+    stroke-dasharray: 0.01 7.5;
+    animation: reactorGlassBubble1 0.9s linear infinite;
+}
+
+.reactor-glass-bubble-2 {
+    stroke-dasharray: 0.01 11;
+    stroke-opacity: 0.45;
+    animation: reactorGlassBubble2 1.5s linear infinite;
+}
+
+.reactor-glass-bubble-3 {
+    stroke-dasharray: 0.01 9;
+    animation: reactorGlassBubble3 1.15s linear infinite;
+}
+
+.reactor-glass-glint {
+    fill: none;
+    stroke: #ffffff;
+    stroke-linecap: round;
+    stroke-width: 1.2;
+    stroke-opacity: 0.6;
+}
+
+.reactor-glass-glint-in {
+    stroke-width: 0.8;
+    stroke-opacity: 0.28;
+}
+
+.reactor-core-coils .reactor-coil-glass path {
+    animation-direction: reverse;
+}
+
+@keyframes reactorGlassPlasma {
+
+    to {
+        stroke-dashoffset: -60;
+    }
+
+}
+
+@keyframes reactorGlassBubble1 {
+
+    to {
+        stroke-dashoffset: -7.5;
+    }
+
+}
+
+@keyframes reactorGlassBubble2 {
+
+    to {
+        stroke-dashoffset: -11;
+    }
+
+}
+
+@keyframes reactorGlassBubble3 {
+
+    to {
+        stroke-dashoffset: -9;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .reactor-coil-glass path {
+        animation: none;
+    }
+
+}

@@ -9,7 +9,7 @@
     ・$coilPart：描く部分（D-73-01。アークリアクターを重ねた SVG に分けて描くため）
         all（省略時）：全部（コアの背面のコイル）
         under：土台の円と金属の板（動かない）／lights：窓の奥の光（脈打つ）／base：うっすら光る電気の線／
-        spark-a・spark-b：流れる電気（短い光・長い光）／over：窓のガラス・棒・留め金・ねじ・支え（動かない）
+        spark-a・spark-b：流れる電気（短い光・長い光）／glass：窓のガラスの筒の中を流れる光と、筒の映り込み（D-206-02）／over：窓のガラス・棒・留め金・ねじ・支え（動かない）
       all のときは、電気のまとまり（g）に脈打ちの class を付ける。分けて描くときは、外側の SVG に付ける（components/reactor）
 --}}
 @php
@@ -54,6 +54,25 @@
     <g @if ($coilAll) class="reactor-coil-spark-b" @endif fill="none">
         @foreach (range(0, 7) as $i)
             <use href="#{{ $rid }}-coil-lines" filter="url(#{{ $rid }}-neon)" transform="rotate({{ 22.5 + $i * 45 }} 200 200)" style="animation-delay: -{{ round($i * 0.61, 2) }}s"/>
+        @endforeach
+    </g>
+@endif
+@if ($coilAll || $coilPart === 'glass')
+    {{-- 窓のガラスの筒（D-206-02）：窓の形で切った中を、ぼかした光の帯（reactor-glass-plasma）と光の粒（reactor-glass-bubble。3列）が流れ、
+         上に筒の映り込みと、外と内の縁の光（reactor-glass-glint）を重ねる。コアの背面のコイル（all）は、外側と逆向きに流す（animation/reactor.css） --}}
+    <g class="reactor-coil-glass">
+        @foreach (range(0, 7) as $i)
+            <g transform="rotate({{ 22.5 + $i * 45 }} 200 200)">
+                <g clip-path="url(#{{ $rid }}-glass-window)">
+                    <path class="reactor-glass-plasma" d="{{ $arc(125.5, -20, 20) }}" filter="url(#{{ $rid }}-glass-soft)" style="animation-delay: -{{ round($i * 0.33, 2) }}s"/>
+                    <path class="reactor-glass-bubble reactor-glass-bubble-1" d="{{ $arc(118.5, -20, 20) }}" style="animation-delay: -{{ round($i * 0.11, 2) }}s"/>
+                    <path class="reactor-glass-bubble reactor-glass-bubble-2" d="{{ $arc(126.5, -20, 20) }}" style="animation-delay: -{{ round($i * 0.17, 2) }}s"/>
+                    <path class="reactor-glass-bubble reactor-glass-bubble-3" d="{{ $arc(133.5, -20, 20) }}" style="animation-delay: -{{ round($i * 0.13, 2) }}s"/>
+                </g>
+                <use href="#{{ $rid }}-coil-window" fill="url(#{{ $rid }}-glass-tube)"/>
+                <path class="reactor-glass-glint" d="{{ $arc(136.6, -12.5, 7) }}"/>
+                <path class="reactor-glass-glint reactor-glass-glint-in" d="{{ $arc(114.6, -4, 11.5) }}"/>
+            </g>
         @endforeach
     </g>
 @endif
