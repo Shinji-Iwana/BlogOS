@@ -143,9 +143,13 @@
     <div class="site-menu-scroll">
     @foreach (\App\Support\MenuItems::groups(($selectedBlog ?? null) !== null) as $group)
         <details class="site-menu-group">
+            {{-- 種類の左にアイコン（partials/menu-icon）。英字の札と名前は .site-menu-text にまとめる（ironman は上下の2行。D-205-01） --}}
             <summary>
-                <span class="site-menu-code">{{ $group['code'] }}</span>
-                <span class="site-menu-label">{{ $group['label'] }}</span>
+                @include('partials.menu-icon', ['menuIconKey' => $group['key']])
+                <span class="site-menu-text">
+                    <span class="site-menu-code">{{ $group['code'] }}</span>
+                    <span class="site-menu-label">{{ $group['label'] }}</span>
+                </span>
             </summary>
             <ul class="site-menu-links">
                 @foreach ($group['links'] as $link)

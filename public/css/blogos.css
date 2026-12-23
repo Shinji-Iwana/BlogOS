@@ -759,8 +759,9 @@ table.data > * > tr > .cell-nowrap {
     white-space: nowrap;
 }
 
-/* 英字の札（SETTING など）は、テーマで出す（blank は名前だけ。トップページの入口と同じ） */
-.site-menu-code {
+/* 英字の札（SETTING など）と種類のアイコン（partials/menu-icon。D-205-01）は、テーマで出す（blank は名前だけ。トップページの入口と同じ） */
+.site-menu-code,
+.site-menu-icon {
     display: none;
 }
 

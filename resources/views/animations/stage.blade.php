@@ -51,7 +51,7 @@
             <nav class="site-menu" aria-label="メニュー">
                 <div class="site-menu-scroll">
                     @foreach (\App\Support\MenuItems::groups() as $group)
-                        <details class="site-menu-group"><summary><span class="site-menu-code">{{ $group['code'] }}</span><span class="site-menu-label">{{ $group['label'] }}</span></summary></details>
+                        <details class="site-menu-group"><summary>@include('partials.menu-icon', ['menuIconKey' => $group['key']])<span class="site-menu-text"><span class="site-menu-code">{{ $group['code'] }}</span><span class="site-menu-label">{{ $group['label'] }}</span></span></summary></details>
                     @endforeach
                 </div>
             </nav>

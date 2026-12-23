@@ -73,12 +73,15 @@
     color: #fff;
 }
 
-/* 「WELCOME TO」：右端の今の日時の札（SYSTEM TIME）と同じ大きさ・書体 */
+/* 「WELCOME TO」：右端の今の日時の札（SYSTEM TIME）と同じ大きさ・書体。ブログ名のボタンの上の真ん中に置く（D-205-03。以前は左に横並び） */
 .site-welcome {
-    gap: 10px;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
 }
 
 .site-welcome-label {
+    line-height: 1;
     font-family: var(--im-font-logo);
     font-size: 10px;
     font-weight: 700;
@@ -254,6 +257,9 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+    /* 札・日付と曜日・時刻は、札の中で中央に揃える（D-205-04。以前は左揃え） */
+    align-items: center;
+    text-align: center;
     gap: 2px;
     box-sizing: border-box;
     width: 152px;

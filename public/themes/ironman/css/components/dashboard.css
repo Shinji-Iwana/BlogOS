@@ -40,6 +40,33 @@
     --hud-accent: var(--im-text-faint);
 }
 
+/* 題名は、英字（上）と日本語（下）を上下に重ね、左に揃える。状態の札（光る点＋英字）は右に、2行の真ん中の高さで置く
+   （D-205-02。以前は横並び。AI の稼働状況のパネルは中央揃え。components/crew.css） */
+.hud-status-panel .hud-panel-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 2px;
+    column-gap: 10px;
+}
+
+.hud-status-panel .hud-panel-code {
+    grid-column: 1;
+    grid-row: 1;
+    line-height: 1.2;
+}
+
+.hud-status-panel .hud-panel-label {
+    grid-column: 1;
+    grid-row: 2;
+    line-height: 1.3;
+}
+
+.hud-status-panel .hud-panel-state {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
 /* 右上の状態（光る点＋英字） */
 .hud-panel-state {
     margin-left: auto;
