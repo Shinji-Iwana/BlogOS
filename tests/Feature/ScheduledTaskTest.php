@@ -120,6 +120,30 @@ class ScheduledTaskTest extends TestCase
             ->assertSee('最後の実行：' . \App\Support\DisplayTime::format($latest->started_at) . '（古い記録の削除 / ');
     }
 
+    public function test_failure_message_not_in_utf8_is_recorded(): void
+    {
+        // 失敗の文言に UTF-8 でない文字列が入っても、定期実行の記録を失敗で閉じる（D-209-01）
+        $run = ScheduledTaskRun::create(['task_key' => 'blogs:sync', 'trigger' => 'scheduled', 'status' => 'running', 'started_at' => now(), 'pending_jobs' => 1]);
+        \Illuminate\Support\Facades\Context::add(ScheduledTaskService::CONTEXT_KEY, $run->id);
+
+        try {
+            app(ScheduledTaskService::class)->trackJob(function () {
+                // 本番で起きた形：英字の DB のエラーの文言に、保存できなかった EUC-JP の値が入る
+                throw new \RuntimeException("SQLSTATE[HY000]: General error: 1366 (SQL: insert values ('" . mb_convert_encoding('アクセス制限中です', 'EUC-JP', 'UTF-8') . "'))");
+            });
+        } finally {
+            \Illuminate\Support\Facades\Context::forget(ScheduledTaskService::CONTEXT_KEY);
+        }
+
+        $run->refresh();
+        $this->assertSame('failed', $run->status);
+        $this->assertSame(0, $run->pending_jobs);
+        $this->assertStringContainsString('アクセス制限中です', $run->error);
+
+        // UTF-8 の日本語と混ざったものは見分けられないが、保存できる形にする
+        $this->assertTrue(mb_check_encoding(\App\Support\Utf8Text::of('失敗：' . mb_convert_encoding('アクセス制限中です', 'EUC-JP', 'UTF-8')), 'UTF-8'));
+    }
+
     public function test_detail_shows_history_of_the_task_only(): void
     {
         // 定期実行の詳細の一番下の「履歴」パネル：この定期実行の記録だけ（共通の一覧パネル。開始の新しい順。D-189-05）

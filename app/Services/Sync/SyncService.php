@@ -10,6 +10,7 @@ use App\Enums\SyncStatus;
 use App\Enums\SyncTrigger;
 use App\Models\Blog;
 use App\Models\SyncRun;
+use App\Models\SyncRunResource;
 use App\Repositories\SyncIssueRepository;
 use App\Repositories\SyncRunRepository;
 use App\Services\Blogs\BlogInspectionException;
@@ -106,6 +107,23 @@ class SyncService
     protected function execute(Blog $blog, SyncTrigger $trigger, ?int $userId, bool $fullRefetch = false): SyncRun
     {
         $run = $this->runs->start($blog, $trigger, $userId);
+
+        // 途中で思わぬ失敗があっても、同期の記録は「実行中」のまま残さず、失敗で閉じる（D-209-02）
+        try {
+            return $this->executeRun($blog, $run, $trigger, $userId, $fullRefetch);
+        } catch (Throwable $e) {
+            try {
+                $this->runs->finish($run, SyncStatus::Failed, '同期の途中で問題が起きたため、失敗として扱いました。');
+            } catch (Throwable $closeError) {
+                Log::error('同期：同期の記録を失敗で閉じられませんでした。', ['blog_id' => $blog->id, 'sync_run_id' => $run->id, 'message' => $closeError->getMessage()]);
+            }
+
+            throw $e;
+        }
+    }
+
+    protected function executeRun(Blog $blog, SyncRun $run, SyncTrigger $trigger, ?int $userId, bool $fullRefetch): SyncRun
+    {
         $source = $trigger === SyncTrigger::Initial ? ChangeSource::WpInitialSync : ChangeSource::WpSync;
         $context = new SyncContext($blog, $run, WordPressApiClient::forBlog($blog), $source);
         $context->fullRefetch = $fullRefetch;
@@ -177,13 +195,11 @@ class SyncService
         try {
             $result = $this->settingsSync->sync($context->blog, $context->source, $context->runId());
         } catch (BlogInspectionException $e) {
-            $this->recordFailure($context, 'settings', $e->getMessage(), null, null);
-            $this->runs->finishResource($resource, SyncStatus::Failed, ['error' => 1], $e->getMessage());
+            $this->failResource($context, $resource, $e->getMessage(), null, null);
 
             return false;
         } catch (WordPressApiException $e) {
-            $this->recordFailure($context, 'settings', $e->getMessage(), $e->status, $e->body);
-            $this->runs->finishResource($resource, SyncStatus::Failed, ['error' => 1], $e->getMessage());
+            $this->failResource($context, $resource, $e->getMessage(), $e->status, $e->body);
 
             return false;
         }
@@ -209,8 +225,7 @@ class SyncService
         try {
             $counts = $syncer->sync($context);
         } catch (WordPressApiException $e) {
-            $this->recordFailure($context, $syncer->key(), $e->getMessage(), $e->status, $e->body);
-            $this->runs->finishResource($resource, SyncStatus::Failed, ['error' => 1], $e->getMessage());
+            $this->failResource($context, $resource, $e->getMessage(), $e->status, $e->body);
 
             return false;
         } catch (Throwable $e) {
@@ -219,8 +234,7 @@ class SyncService
                 'resource' => $syncer->key(),
                 'message'  => $e->getMessage(),
             ]);
-            $this->recordFailure($context, $syncer->key(), $e->getMessage(), null, null);
-            $this->runs->finishResource($resource, SyncStatus::Failed, ['error' => 1], $e->getMessage());
+            $this->failResource($context, $resource, $e->getMessage(), null, null);
 
             return false;
         }
@@ -233,6 +247,21 @@ class SyncService
     /**
      * 取得の失敗を記録する。応答本文は全文を保存する（D-10-03）
      */
+    /**
+     * リソースの同期の失敗を記録し、リソースの記録を失敗で閉じる。
+     * 失敗の記録（問題の一覧）を残せなくても、リソースの記録は閉じて、次のリソースの同期に進む（D-209-02）
+     */
+    protected function failResource(SyncContext $context, SyncRunResource $resource, string $message, ?int $status, ?string $body): void
+    {
+        try {
+            $this->recordFailure($context, $resource->resource_type, $message, $status, $body);
+        } catch (Throwable $e) {
+            Log::error('同期：失敗の記録を残せませんでした。', ['blog_id' => $context->blog->id, 'resource' => $resource->resource_type, 'message' => $e->getMessage()]);
+        }
+
+        $this->runs->finishResource($resource, SyncStatus::Failed, ['error' => 1], $message);
+    }
+
     protected function recordFailure(SyncContext $context, string $resourceType, string $message, ?int $status, ?string $body): void
     {
         $this->issues->record($context->blog->id, SyncIssueType::FetchError, $resourceType, null, [

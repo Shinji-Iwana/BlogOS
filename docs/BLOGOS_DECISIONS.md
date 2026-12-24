@@ -3661,6 +3661,28 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Services/Dashboard/DashboardDetailService（新規）・DashboardDataService（linkChecker）・DashboardController、resources/views/themes/ironman/components/dashboard/category-panel・category-counts・search-panel・access-detail-panel・revenue-detail-panel（新規）・dashboard/index、public/themes/ironman/css/components/dashboard-wide.css（新規）・style.css・drawer.css、js/dashboard/details.js（新規）・connectors.js。BLOGOS_UI 2-4。
 * テスト：DashboardStatusTest（詳細のパネルを出すこと・出す幅・数え方）。見た目は Chrome で確かめた（幅 2560・1440・1180・390px）。
 
+### 項目209：同期の失敗の記録が残せなかったときの扱いと、定期実行のパネルの表示の崩れ（2026-12-25）
+
+起きたこと：2026-12-25 3:00 の定期の同期で、画像（メディア）の取得に WordPress のサーバーが「アクセスが多すぎる」（HTTP 429）を返した。応答の本文（サーバーのエラーページ）が EUC-JP で、問題の一覧（sync_issues）に保存しようとして DB が受け付けず、失敗の記録そのものが失敗した。そのため同期の記録（sync_runs）と定期実行の記録（scheduled_task_runs）が「実行中」のまま残り、トップページの定期実行のパネルが「同期を実行中です…」、アークリアクターが AI の実行中の動きのままになった（AI の稼働状況の同期は、裏の処理の待ち行列を見るため「休憩中」で、こちらが実際の状態）。利用者の指示で、次の3つを入れた。あわせて、ワイドモニターで定期実行のパネルにマウスを乗せて離すと表示が崩れる件を直した。
+
+**D-209-01 外から受け取った文字列は、UTF-8 に直してから保存する**
+* WordPress の応答の本文・失敗の文言は、UTF-8 とは限らない。保存の前に UTF-8 に直す（日本語の文字コード EUC-JP・Shift_JIS と分かれば変換し、分からなければ読めない部分を「?」に置き換える）。
+* 対象：WordPress API の失敗（WordPressApiException の文言・本文）、問題の一覧の文言・本文、同期の記録・リソースの記録の文言、定期実行の記録の失敗の文言・出力。
+* UTF-8 の日本語と別の文字コードが混ざったものは確実には見分けられないため、文字化けしても保存できる形にすることを優先する。
+
+**D-209-02 失敗の記録を残せなくても、同期の記録は失敗で閉じる**
+* リソースの同期の失敗を問題の一覧に残せなかった場合も、リソースの記録は失敗で閉じて、次のリソースの同期に進む（残せなかったことはログに出す）。
+* 同期の途中で思わぬ失敗があった場合は、同期の記録を「同期の途中で問題が起きたため、失敗として扱いました。」で閉じてから、失敗を上に伝える（定期実行の記録も失敗で閉じる）。
+* すでに「実行中」のまま残った同期の記録は、今までどおり次の同期の始めに失敗として片付ける。
+
+**D-209-03 定期実行のパネルの表示の崩れ**
+* 定期実行のパネルは、アークリアクターの線・AI の稼働状況の箱と重なる位置にあり、Chrome では、マウスを乗せて離した後に枠の線（::after）の切り抜きが外れて、パネル全体が状態の色で塗られることがあった（赤の状態で目立つ。ほかのパネルでは起きない）。
+* 枠を流れる電気（.hud-panel-flow）を、定期実行のパネルだけ、はじめから別の層で描く（will-change: opacity）。見た目・動きは変えない。ほかのパネルに広げないのは、層が増えて重くなるのを避けるため。
+
+* 実装：app/Support/Utf8Text（新規）、app/Clients/WordPress/WordPressApiException、app/Repositories/SyncIssueRepository・SyncRunRepository、app/Services/Sync/SyncService、app/Services/Schedule/ScheduledTaskService、public/themes/ironman/css/components/dashboard-panels.css。
+* テスト：SyncServiceTest（EUC-JP のエラーページ・問題の一覧に残せない場合・思わぬ失敗）、ScheduledTaskTest（失敗の文言が UTF-8 でない場合）。表示の崩れは Chrome で、マウスを乗せて離した後を撮って確かめた（幅 2560・1440px）。
+* 本番に「実行中」のまま残っている記録（同期の記録 94・定期実行の記録 863）は、本番の DB を書き換えないため、この変更では直していない。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |

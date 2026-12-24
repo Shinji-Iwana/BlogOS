@@ -7,6 +7,7 @@ use App\Enums\SyncTrigger;
 use App\Models\Blog;
 use App\Models\SyncRun;
 use App\Models\SyncRunResource;
+use App\Support\Utf8Text;
 
 class SyncRunRepository
 {
@@ -26,7 +27,7 @@ class SyncRunRepository
         $run->update([
             'status'      => $status,
             'finished_at' => now(),
-            'message'     => $message ?? $run->message,
+            'message'     => Utf8Text::of($message) ?? $run->message,
         ]);
 
         return $run;
@@ -37,7 +38,7 @@ class SyncRunRepository
      */
     public function note(SyncRun $run, string $message): void
     {
-        $run->update(['message' => $message]);
+        $run->update(['message' => Utf8Text::of($message)]);
     }
 
     public function startResource(SyncRun $run, string $resourceType): SyncRunResource
@@ -55,7 +56,8 @@ class SyncRunRepository
      */
     public function finishResource(SyncRunResource $resource, SyncStatus $status, array $counts, ?string $message = null): void
     {
-        $values = ['status' => $status, 'message' => $message, 'finished_at' => now()];
+        // 失敗の文言には、外から受け取った文字列（UTF-8 でないこともある）が入るため、保存できる形に直す（D-209-01）
+        $values = ['status' => $status, 'message' => Utf8Text::of($message), 'finished_at' => now()];
 
         foreach ($counts as $key => $count) {
             $values["{$key}_count"] = $count;

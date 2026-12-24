@@ -24,6 +24,9 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\SyncIssue;
 use App\Models\SyncRun;
+use App\Models\SyncRunResource;
+use App\Repositories\SyncIssueRepository;
+use App\Repositories\SyncRunRepository;
 use App\Services\Sync\SyncAlreadyRunningException;
 use App\Services\Sync\SyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -207,6 +210,58 @@ class SyncServiceTest extends TestCase
 
         // 他のリソースは保存されている
         $this->assertSame(2, Post::count());
+    }
+
+    public function test_error_page_not_in_utf8_is_recorded(): void
+    {
+        // サーバーの「アクセスが多すぎる」のページが EUC-JP で返ってきても、失敗を記録して次へ進む（D-209-01）
+        $this->wp->failures['media'] = 429;
+        $this->wp->failureBodies['media'] = mb_convert_encoding('<html><title>アクセス制限中です</title></html>', 'EUC-JP', 'UTF-8');
+
+        $run = $this->sync(SyncTrigger::Initial);
+
+        $this->assertSame(SyncStatus::Partial, $run->status);
+        $issue = SyncIssue::where('issue_type', SyncIssueType::FetchError)->sole();
+        $this->assertSame('media', $issue->resource_type);
+        $this->assertSame(429, $issue->error_status);
+        $this->assertStringContainsString('アクセス制限中です', $issue->error_body);
+        $this->assertSame(SyncStatus::Failed, SyncRunResource::where('sync_run_id', $run->id)->where('resource_type', 'media')->sole()->status);
+        $this->assertSame(2, Post::count());
+    }
+
+    public function test_resource_is_closed_even_if_issue_cannot_be_recorded(): void
+    {
+        // 問題の一覧に残せなくても、リソースの記録は失敗で閉じ、同期は最後まで進む（D-209-02）
+        $this->wp->failures['tags'] = 500;
+        $this->mock(SyncIssueRepository::class, function ($mock) {
+            $mock->shouldReceive('record')->andThrow(new \RuntimeException('記録できません'));
+        });
+
+        $run = $this->sync(SyncTrigger::Initial);
+
+        $this->assertSame(SyncStatus::Partial, $run->status);
+        $this->assertSame(SyncStatus::Failed, SyncRunResource::where('sync_run_id', $run->id)->where('resource_type', 'tags')->sole()->status);
+        $this->assertSame(2, Post::count());
+    }
+
+    public function test_run_is_closed_as_failed_on_unexpected_error(): void
+    {
+        // 途中で思わぬ失敗があっても、同期の記録を「実行中」のまま残さない（D-209-02）
+        $this->partialMock(SyncRunRepository::class, function ($mock) {
+            $mock->shouldReceive('finishResource')->andThrow(new \RuntimeException('思わぬ失敗'));
+        });
+
+        try {
+            $this->sync(SyncTrigger::Initial);
+            $this->fail('例外が投げられませんでした。');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('思わぬ失敗', $e->getMessage());
+        }
+
+        $run = SyncRun::sole();
+        $this->assertSame(SyncStatus::Failed, $run->status);
+        $this->assertNotNull($run->finished_at);
+        $this->assertSame('同期の途中で問題が起きたため、失敗として扱いました。', $run->message);
     }
 
     public function test_repeated_issue_is_not_duplicated(): void

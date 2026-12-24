@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Enums\SyncIssueType;
 use App\Models\SyncIssue;
+use App\Support\Utf8Text;
 use Illuminate\Database\Eloquent\Collection;
 
 class SyncIssueRepository
@@ -14,6 +15,8 @@ class SyncIssueRepository
      * 同じ対象・同じ種類の未解決の問題が既にある場合は、新しい行を作らず、
      * 既存の行の検出日時と内容を更新する（毎日の同期で同じ問題が増え続けることを防ぐ。D-15-08）。
      *
+     * 文言・応答本文は、DB に保存できるよう UTF-8 に直す（D-209-01）。
+     *
      * @param array<string, mixed> $attributes message・sync_run_id・error_status・error_body・post_id・page_id など
      */
     public function record(
@@ -23,6 +26,12 @@ class SyncIssueRepository
         ?string $resourceKey,
         array $attributes
     ): SyncIssue {
+        foreach (['message', 'error_body'] as $column) {
+            if (isset($attributes[$column])) {
+                $attributes[$column] = Utf8Text::of((string) $attributes[$column]);
+            }
+        }
+
         $existing = SyncIssue::unresolved()
             ->where('blog_id', $blogId)
             ->where('issue_type', $type)

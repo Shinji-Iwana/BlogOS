@@ -8,6 +8,7 @@ use App\Models\ScheduledTaskRun;
 use App\Models\ScheduledTaskSetting;
 use App\Services\Notices\NoticeService;
 use App\Support\ScheduledTasks;
+use App\Support\Utf8Text;
 use Carbon\CarbonImmutable;
 use Cron\CronExpression;
 use Illuminate\Console\Scheduling\Schedule;
@@ -178,7 +179,7 @@ class ScheduledTaskService
             Context::forget([self::CONTEXT_KEY, self::CONTEXT_TRIGGER, self::CONTEXT_USER]);
         }
 
-        $text = trim($output->fetch());
+        $text = Utf8Text::of(trim($output->fetch()));
         $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $text))));
         $run->update([
             'message'        => $lines !== [] ? mb_substr(end($lines), 0, 500) : null,
@@ -279,6 +280,9 @@ class ScheduledTaskService
      */
     protected function apply(int $runId, array $counts, int $pendingDelta, ?string $error, ?string $line, bool $prepend = false): void
     {
+        // 失敗の文言には、外から受け取った文字列（UTF-8 でないこともある）が入るため、保存できる形に直す（D-209-01）
+        $error = Utf8Text::of($error);
+        $line = Utf8Text::of($line);
         $finished = false;
         DB::transaction(function () use ($runId, $counts, $pendingDelta, $error, $line, $prepend, &$finished) {
             $run = ScheduledTaskRun::lockForUpdate()->find($runId);

@@ -27,6 +27,9 @@ class FakeWordPress
     /** @var array<string, int> endpoint名 => 返すHTTPステータス（失敗させる場合） */
     public array $failures = [];
 
+    /** @var array<string, string> endpoint名 => 失敗させるときに返す本文（そのままのバイト列。サーバーのエラーページなど） */
+    public array $failureBodies = [];
+
     /** @var array<int, array{path: string, query: array}> */
     public array $requests = [];
 
@@ -94,6 +97,9 @@ class FakeWordPress
             return $this->respondItem($request, $matches[1], isset($matches[2]) ? (int) $matches[2] : null, $query);
         }
 
+        if (isset($this->failures[$name], $this->failureBodies[$name])) {
+            return Http::response($this->failureBodies[$name], $this->failures[$name], ['Content-Type' => 'text/html']);
+        }
         if (isset($this->failures[$name])) {
             return Http::response(['code' => 'error', 'message' => "{$name} failed"], $this->failures[$name]);
         }
