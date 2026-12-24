@@ -1,0 +1,433 @@
+/* ==========================================================
+   トップページの、ワイドモニターの幅（2000px 以上）の並び（D-208-01）
+   ----------------------------------------------------------
+   ・盤（アークリアクター・左右の列・AI の稼働状況・定期実行）は、PC の幅のときの大きさ（1376px）のまま真ん中に置く
+   ・盤の外の左右の余白に、詳細のパネルを出す（それより狭い幅・PC・iPad・スマホでは出さない）
+     左：カテゴリ別（高さ 580px。記事ステータスと上の縁をそろえる）の下に検索での結果
+     右：流入元と人気の記事と収益の推移を、同じ高さで上下に（上の縁はアクセス解析の上）
+     どれも下の縁は、教材・提携・定期実行・DB の使用率の下の縁にそろえる（盤の高さいっぱい）
+   ・詳細のパネルの見出しと状態の色は、状態のパネル（components/dashboard.css の .hud-status-panel）と同じ。
+     .hud-status-panel を付けないのは、アークリアクターからの線（js/dashboard/connectors.js）を引かないため。
+     詳細のパネルは、もとのパネルと線でつなぐ（js/dashboard/details.js。D-208-05）
+   部品：themes/ironman/components/dashboard/category-panel・search-panel・access-detail-panel・revenue-detail-panel
+   ========================================================== */
+
+.hud-wide-side,
+.hud-detail-connectors {
+    display: none;
+}
+
+@media (min-width: 2000px) {
+
+    .hud-messages,
+    .hud-board {
+        width: 1376px;
+        margin-inline: auto;
+    }
+
+    .hud-board > .hud-detail-connectors {
+        display: block;
+    }
+
+    /* 余白の幅（画面の幅から、本文の左右の余白 64px・盤・盤との間 40px・スクロールバーの分を引いたもの）。280〜440px */
+    .hud-board > .hud-wide-side {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: clamp(280px, calc((100vw - 64px - 1376px) / 2 - 50px), 440px);
+    }
+
+    .hud-board > .hud-wide-left { right: calc(100% + 40px); }
+    .hud-board > .hud-wide-right { left: calc(100% + 40px); }
+
+}
+
+
+/* ==========================================================
+   詳細のパネルの土台：状態の色と見出し（英字が上・日本語が下、右に札）
+   ========================================================== */
+
+.hud-detail-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.hud-detail-panel[data-state="warn"] {
+    --hud-accent: var(--im-gold);
+    --hud-border: rgba(242, 194, 91, 0.35);
+}
+
+.hud-detail-panel[data-state="error"] {
+    --hud-accent: var(--im-red);
+    --hud-border: rgba(255, 90, 82, 0.45);
+    box-shadow:
+        inset 0 0 22px color-mix(in srgb, var(--hud-accent) 12%, transparent),
+        0 0 14px rgba(255, 90, 82, 0.15);
+}
+
+.hud-detail-panel[data-state="none"] {
+    --hud-accent: var(--im-text-faint);
+}
+
+.hud-detail-panel .hud-panel-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 2px;
+    column-gap: 10px;
+}
+
+.hud-detail-panel .hud-panel-code { grid-column: 1; grid-row: 1; line-height: 1.2; }
+.hud-detail-panel .hud-panel-label { grid-column: 1; grid-row: 2; line-height: 1.3; }
+.hud-detail-panel .hud-panel-state { grid-column: 2; grid-row: 1 / span 2; }
+.hud-detail-panel[data-state="error"] .hud-dot { animation: hudBlink 1.2s steps(2, jump-none) infinite; }
+.hud-detail-panel > .hud-panel-foot { margin-top: auto; }
+
+.hud-wide-left > .hud-category-panel { flex: 0 0 580px; height: 580px; }
+.hud-wide-left > .hud-search-panel { flex: 1 1 auto; }
+.hud-wide-right > .hud-detail-panel { flex: 1 1 0; }
+
+/* 詳細のパネルに乗せている（指で触った）間の、もとのパネル：乗せたときと同じ背景の光と、枠を流れる電気（components/panel.css の :hover と同じ） */
+.hud-panel.is-linked {
+    background:
+        linear-gradient(180deg,
+            color-mix(in srgb, var(--hud-accent) 20%, transparent) 0%,
+            color-mix(in srgb, var(--hud-accent) 8%, transparent) 100%);
+    box-shadow: inset 0 0 34px color-mix(in srgb, var(--hud-accent) 22%, transparent);
+}
+
+.hud-panel.is-linked > .hud-panel-flow { opacity: 1; }
+.hud-panel.is-linked > .hud-panel-flow path { animation-play-state: running; }
+
+/* 小見出し・数・英字（詳細のパネルで共通） */
+.hud-detail-sub {
+    margin: 8px 0 2px;
+    padding-left: 8px;
+    border-left: 2px solid var(--hud-accent);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--im-text-muted);
+}
+
+.hud-detail-num {
+    font-family: var(--im-font-body);
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.hud-detail-num small {
+    margin-left: 2px;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--im-text-muted);
+}
+
+/* 英字は日本語の右に小さく（1行に収める） */
+.hud-detail-panel .hud-row-name small {
+    display: inline;
+    margin-left: 6px;
+    font-size: 10px;
+    color: var(--im-text-muted);
+}
+
+
+/* ==========================================================
+   カテゴリ別：上にアイコンの列の見出し、1行に1つの一番上のカテゴリ。押すと下のカテゴリを開く。
+   文字の大きさは記事ステータスの行と同じ（名前 13px・数 20px・アイコン 18px・上下 6px）
+   ========================================================== */
+
+.hud-cat-table {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 4px 0 6px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--hud-accent) 45%, transparent) transparent;
+}
+
+.hud-cat-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(5, 40px);
+    align-items: center;
+    gap: 6px;
+    padding: 6px 4px;
+    list-style: none;
+    border-bottom: 1px solid var(--im-line-faint);
+}
+
+.hud-cat-row::-webkit-details-marker { display: none; }
+
+/* 列の見出し：一覧の表の見出し（components/table.css・form.css。不透明な紺の上に青 8%、文字は明るい青、下に強い線）と同じ作り。
+   パネルの状態に合わせ、土台の濃い色と重ねる色を変える（青：一覧と同じ／金・赤：同じ濃さの金・赤）。スクロールしても上に残す */
+.hud-category-panel { --cat-head-base: var(--im-bg-panel-solid); }
+.hud-category-panel[data-state="warn"] { --cat-head-base: #221a08; }
+.hud-category-panel[data-state="error"] { --cat-head-base: #2a0d0c; }
+.hud-category-panel[data-state="none"] { --cat-head-base: #12161b; }
+
+.hud-cat-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 4px;
+    background:
+        linear-gradient(color-mix(in srgb, var(--hud-accent) 8%, transparent), color-mix(in srgb, var(--hud-accent) 8%, transparent)),
+        var(--cat-head-base);
+    border-bottom: 1px solid color-mix(in srgb, var(--hud-accent) 55%, transparent);
+    /* 明るい色（青のときは --im-cyan-bright #c4f2ff と同じ。状態の色 40%・白 60%） */
+    --cat-head-text: color-mix(in srgb, var(--hud-accent) 40%, #fff);
+}
+
+.hud-cat-head .hud-cat-name {
+    font-family: var(--im-font-hud);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--cat-head-text);
+}
+
+.hud-cat-icon {
+    display: flex;
+    justify-content: flex-end;
+    color: var(--cat-head-text);
+}
+
+.hud-cat-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.hud-cat-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--im-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hud-cat-name small {
+    font-size: 11px;
+    color: var(--im-text-muted);
+}
+
+.hud-cat-num {
+    font-family: var(--im-font-body);
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    color: #fff;
+    text-align: right;
+}
+
+.hud-cat-num.is-zero { font-weight: 400; color: var(--im-text-faint); }
+.hud-cat-num.is-broken { color: var(--hud-accent); }
+
+/* 全画面共通の details・summary の枠と字体を外す */
+.hud-category-panel details.hud-cat-group {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.hud-category-panel summary.hud-cat-row {
+    font: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.hud-category-panel summary.hud-cat-row .hud-cat-name {
+    font-family: var(--im-font-body);
+    font-weight: 400;
+    letter-spacing: normal;
+}
+
+summary.hud-cat-row:hover { background: rgba(255, 255, 255, 0.04); }
+
+summary.hud-cat-row .hud-cat-name::before {
+    content: '▸';
+    display: inline-block;
+    width: 1em;
+    color: var(--hud-accent);
+    transition: transform 0.2s;
+}
+
+.hud-cat-group[open] > summary .hud-cat-name::before { transform: rotate(90deg); }
+.hud-cat-row:not(summary, .hud-cat-head, .is-child) .hud-cat-name { padding-left: 1em; }
+.hud-cat-row.is-child { background: rgba(255, 255, 255, 0.02); }
+.hud-cat-row.is-child .hud-cat-name { padding-left: calc(1em + var(--depth) * 14px); color: var(--im-text-muted); }
+
+
+/* ==========================================================
+   検索での結果：円グラフ（150px。SEOスコアと同じ部品）を2つ横に並べ、下に名前と内訳
+   ========================================================== */
+
+.hud-detail-gauges {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0;
+}
+
+.hud-detail-gauge {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+}
+
+.hud-detail-caption {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: 100%;
+}
+
+.hud-detail-caption > b {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--im-text);
+}
+
+.hud-detail-facts {
+    width: 100%;
+    max-width: 160px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hud-detail-facts li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 2px;
+    font-size: 12px;
+    color: var(--im-text-muted);
+    border-bottom: 1px solid var(--im-line-faint);
+}
+
+.hud-detail-facts li:last-child { border-bottom: 0; }
+
+.hud-detail-facts b {
+    font-family: var(--im-font-body);
+    font-size: 13px;
+    color: #fff;
+}
+
+
+/* ==========================================================
+   流入元と人気の記事：流入元の横棒（SEOスコアの横棒と同じ）と、よく読まれた記事
+   ========================================================== */
+
+.hud-detail-meters li {
+    grid-template-columns: 12em minmax(0, 1fr) 48px;
+    padding: 4px 0;
+}
+
+.hud-detail-ranking {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hud-detail-ranking li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 2px;
+    border-bottom: 1px solid var(--im-line-faint);
+}
+
+.hud-detail-ranking li:last-child { border-bottom: 0; }
+
+.hud-detail-ranking .hud-row-name {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hud-rank {
+    font-family: var(--im-font-hud);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hud-accent);
+    text-align: center;
+}
+
+
+/* ==========================================================
+   収益の推移：月ごとの棒（アクセス解析の棒と同じ色。今月は月末の見込みまでを点線の枠で）と、今月の指標
+   ========================================================== */
+
+.hud-rev-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 4px 0 2px;
+    overflow: visible;
+}
+
+/* アクセス解析の棒の色（そのパネルの svg の中のグラデーション）。グラフがないときは青 */
+.hud-rev-bar { fill: url(#hud-access-bar) var(--im-cyan); opacity: 0.75; }
+.hud-rev-bar.is-current { opacity: 1; filter: drop-shadow(0 0 4px var(--im-cyan)); }
+
+.hud-rev-forecast {
+    fill: none;
+    stroke: var(--im-cyan);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    opacity: 0.7;
+}
+
+.hud-rev-value {
+    font-family: var(--im-font-body);
+    font-size: 10px;
+    font-weight: 700;
+    fill: #fff;
+    text-anchor: middle;
+}
+
+.hud-rev-label {
+    font-size: 10px;
+    fill: var(--im-text-muted);
+    text-anchor: middle;
+}
+
+.hud-detail-metrics {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hud-detail-metrics li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 2px;
+    border-bottom: 1px solid var(--im-line-faint);
+}
+
+.hud-detail-metrics li:last-child { border-bottom: 0; }
+.hud-detail-metrics .hud-row-name { font-size: 12px; }
+
+.hud-detail-meters .hud-row-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

@@ -2,10 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DraftState;
+use App\Enums\GoogleIndexCategory;
+use App\Models\ArticleDraft;
 use App\Models\Blog;
+use App\Models\Category;
+use App\Models\GoogleIndexStatus;
+use App\Models\Post;
 use App\Models\ScheduledTaskRun;
 use App\Models\User;
 use App\Models\WordPressComponent;
+use App\Services\Articles\InternalLinkChecker;
+use App\Services\Dashboard\DashboardDetailService;
 use App\Services\Dashboard\DashboardOverviewService;
 use App\Services\Dashboard\DashboardStatusService;
 use App\Services\ThemeService;
@@ -14,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * トップページの状態のパネルと、アークリアクターの色（D-49-07）。数字のパネルの判定（D-206）
+ * トップページの状態のパネルと、アークリアクターの色（D-49-07）。数字のパネルの判定（D-206）。ワイドモニターの幅の詳細のパネル（D-208）
  */
 class DashboardStatusTest extends TestCase
 {
@@ -155,7 +163,21 @@ class DashboardStatusTest extends TestCase
             ->assertDontSee('今すぐ同期')
             // アークリアクターから全てのパネルへ線を引く範囲（D-73-03）
             ->assertSee('<div class="hud-board">', false)
-            ->assertSee('<svg class="hud-connectors"', false);
+            ->assertSee('<svg class="hud-connectors"', false)
+            // ワイドモニターの幅でだけ出す詳細のパネル（出す幅は CSS。もとのパネルと線でつなぐ。D-208-01・D-208-05）
+            ->assertSeeInOrder(['hud-wide-left', 'カテゴリ別', 'カテゴリ一覧', '検索での結果', 'インデックス率', '1ページ目の割合', 'hud-wide-right', '流入元と人気の記事', '収益の推移'], false)
+            ->assertSee('data-detail-of="articles"', false)
+            ->assertSee('data-detail-of="seo"', false)
+            ->assertSee('data-detail-of="access"', false)
+            ->assertSee('data-detail-of="revenue"', false)
+            ->assertSee('<svg class="hud-connectors hud-detail-connectors"', false)
+            ->assertSee('js/dashboard/details.js', false);
+
+        // 詳細のパネルは 2000px 以上でだけ出す（PC・iPad・スマホでは出さない。D-208-01）
+        $wide = file_get_contents(public_path('themes/ironman/css/components/dashboard-wide.css'));
+        $this->assertMatchesRegularExpression('/^\.hud-wide-side,\s*\.hud-detail-connectors \{\s*display: none;/m', $wide);
+        $this->assertSame(1, preg_match_all('/@media[^{]*\{/', $wide));
+        $this->assertStringContainsString('@media (min-width: 2000px)', $wide);
 
         // パネルの中のリンクは、各画面の上のリンクと同じ青（base.css の a）。白にする指定を置かない（D-168-01）
         $this->assertDoesNotMatchRegularExpression('/\.hud-panel a\s*\{/', file_get_contents(public_path('themes/ironman/css/components/panel.css')));
@@ -220,5 +242,79 @@ class DashboardStatusTest extends TestCase
         $this->assertNotNull($database['items'][0]['percent']);
         $this->assertNull($database['items'][1]['percent']);
         $this->assertSame('ok', $database['state']);
+    }
+
+    public function test_detail_panels_for_wide_monitor(): void
+    {
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        $service = app(DashboardDetailService::class);
+        $post = fn (int $id, string $status) => Post::create(['blog_id' => $blog->id, 'wordpress_id' => $id, 'title_raw' => "記事{$id}", 'title_rendered' => "記事{$id} &amp; A", 'status' => $status, 'content_raw' => '', 'link' => "https://blog.example.test/{$id}/"]);
+
+        // データがなければ、値なし
+        $this->assertSame('none', $service->search($blog)['state']);
+        $this->assertSame([], $service->access($blog)['channels']);
+        $this->assertNull($service->revenue($blog)['to']);
+
+        // カテゴリ別：上のカテゴリは、下のカテゴリの記事も1回ずつ数える。2つのカテゴリにある記事は両方で数える
+        $aws = Category::create(['blog_id' => $blog->id, 'wordpress_id' => 1, 'name' => 'AWS']);
+        $s3 = Category::create(['blog_id' => $blog->id, 'wordpress_id' => 2, 'name' => 'S3', 'parent_id' => $aws->id]);
+        $js = Category::create(['blog_id' => $blog->id, 'wordpress_id' => 3, 'name' => 'JavaScript']);
+        $a = $post(10, 'publish');
+        $b = $post(11, 'draft');
+        $c = $post(12, 'publish');
+        DB::table('post_categories')->insert([
+            ['post_id' => $a->id, 'category_id' => $aws->id], ['post_id' => $a->id, 'category_id' => $s3->id],
+            ['post_id' => $b->id, 'category_id' => $s3->id], ['post_id' => $c->id, 'category_id' => $js->id], ['post_id' => $c->id, 'category_id' => $s3->id],
+        ]);
+        ArticleDraft::create(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'blog_id' => $blog->id, 'post_id' => $c->id, 'target_type' => 'post', 'title_raw' => 'x', 'content_raw' => '', 'state' => DraftState::Editing->value]);
+        $categories = $service->categories($blog, app(InternalLinkChecker::class));
+        $this->assertSame(['AWS', 'JavaScript'], array_column($categories['rows'], 'name'));
+        $this->assertSame(['published' => 2, 'drafts' => 1, 'future' => 0, 'rewrite' => 1, 'broken' => 0], $categories['rows'][0]['counts']);
+        $this->assertSame([['id' => $s3->id, 'name' => 'S3', 'depth' => 1, 'counts' => ['published' => 2, 'drafts' => 1, 'future' => 0, 'rewrite' => 1, 'broken' => 0]]], $categories['rows'][0]['children']);
+        $this->assertSame(1, $categories['rows'][1]['counts']['published']);
+
+        // 検索での結果：インデックス率（公開中の記事のうち、確認した記事で登録済みの割合）と、1ページ目の割合（平均掲載順位は表示回数で重みづけ）
+        GoogleIndexStatus::create(['blog_id' => $blog->id, 'post_id' => $a->id, 'url' => $a->link, 'category' => GoogleIndexCategory::Indexed]);
+        GoogleIndexStatus::create(['blog_id' => $blog->id, 'post_id' => $c->id, 'url' => $c->link, 'category' => GoogleIndexCategory::Discovered]);
+        GoogleIndexStatus::create(['blog_id' => $blog->id, 'post_id' => $b->id, 'url' => $b->link, 'category' => GoogleIndexCategory::Indexed]);
+        $day = now()->startOfDay();
+        foreach ([[$a, 0, 10, 90, 4.0], [$a, 1, 0, 10, 40.0], [$c, 0, 1, 100, 20.0]] as [$p, $back, $clicks, $impressions, $position]) {
+            $date = $day->copy()->subDays($back)->toDateString();
+            DB::table('google_search_console_page_daily')->insert(['blog_id' => $blog->id, 'date' => $date, 'page_url' => $p->link, 'page_url_hash' => sha1($p->link . $date), 'post_id' => $p->id, 'clicks' => $clicks, 'impressions' => $impressions, 'ctr' => $clicks / $impressions, 'position' => $position]);
+        }
+        $search = $service->search($blog);
+        $this->assertSame(['rate' => 50.0, 'indexed' => 1, 'inspected' => 2, 'state' => 'warn'], $search['index']);
+        // a は (4×90 + 40×10) ÷ 100 = 7.6 位、c は 20 位。全体の平均は (360 + 400 + 2000) ÷ 200 = 13.8 位、クリック率は 11 ÷ 200
+        $this->assertSame(50.0, $search['top']['rate']);
+        $this->assertSame(13.8, $search['top']['position']);
+        $this->assertSame(5.5, $search['top']['ctr']);
+        $this->assertSame('warn', $search['state']);
+        $this->assertSame(['ok', 'warn', 'error', 'none'], [$service->gradeState(80.0, [80.0, 50.0]), $service->gradeState(50.0, [80.0, 50.0]), $service->gradeState(49.9, [80.0, 50.0]), $service->gradeState(null, [80.0, 50.0])]);
+
+        // 流入元と人気の記事：上位3つとその他。記事の題名は HTML の文字を戻す
+        DB::table('google_analytics_site_daily')->insert(['blog_id' => $blog->id, 'date' => $day->toDateString(), 'screen_page_views' => 100]);
+        foreach (['Organic Search' => 60, 'Direct' => 20, 'Referral' => 10, 'Email' => 6, 'Unassigned' => 4] as $channel => $pv) {
+            DB::table('google_analytics_page_channel_daily')->insert(['blog_id' => $blog->id, 'date' => $day->toDateString(), 'page_path' => '/' . $channel, 'page_path_hash' => sha1($channel), 'channel_group' => $channel, 'screen_page_views' => $pv]);
+        }
+        foreach ([[$a, 30], [$c, 50]] as [$p, $pv]) {
+            DB::table('google_analytics_page_daily')->insert(['blog_id' => $blog->id, 'date' => $day->toDateString(), 'page_path' => '/' . $p->id, 'page_path_hash' => sha1((string) $p->id), 'post_id' => $p->id, 'screen_page_views' => $pv]);
+        }
+        $access = $service->access($blog);
+        $this->assertSame([['自然検索', 60.0], ['直接', 20.0], ['ほかのサイトから', 10.0], ['その他', 10.0]], array_map(fn ($row) => [$row['name'], $row['percent']], $access['channels']));
+        $this->assertSame([[$c->id, '記事12 & A', 50], [$a->id, '記事10 & A', 30]], array_map(fn ($row) => array_values($row), $access['pages']));
+
+        // 収益の推移：6か月の月ごとの収益と、今月の指標（月末の見込み・ページ RPM・クリック率・クリック単価）
+        $last = now()->startOfMonth()->addDays(9);
+        DB::table('google_adsense_site_daily')->insert([
+            ['blog_id' => $blog->id, 'date' => $last->toDateString(), 'estimated_earnings' => 50, 'page_views' => 1000, 'clicks' => 5, 'impressions' => 2000],
+            ['blog_id' => $blog->id, 'date' => $last->copy()->subMonthsNoOverflow(2)->toDateString(), 'estimated_earnings' => 30, 'page_views' => 0, 'clicks' => 0, 'impressions' => 0],
+        ]);
+        $revenue = $service->revenue($blog);
+        $this->assertCount(6, $revenue['months']);
+        $this->assertSame([0.0, 0.0, 0.0, 30.0, 0.0, 50.0], array_column($revenue['months'], 'earnings'));
+        $this->assertSame(round(50 / 10 * $last->daysInMonth, 1), $revenue['forecast']);
+        $this->assertSame(50.0, $revenue['rpm']);
+        $this->assertSame(0.25, $revenue['ctr']);
+        $this->assertSame(10.0, $revenue['cpc']);
     }
 }

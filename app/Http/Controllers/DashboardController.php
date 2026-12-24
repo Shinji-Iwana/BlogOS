@@ -57,7 +57,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * ironman のトップページの数字のパネルのデータ（D-206）。blank のテーマと、ブログを選んでいないときは null（DB を読まない）
+     * ironman のトップページの数字のパネルのデータ（D-206）と、ワイドモニターの幅でだけ出す詳細のパネルのデータ（D-208）。blank のテーマと、ブログを選んでいないときは null（DB を読まない）
      *
      * @return array<string, array>|null
      */
@@ -67,13 +67,19 @@ class DashboardController extends Controller
             return null;
         }
         $service = app(\App\Services\Dashboard\DashboardOverviewService::class);
+        // ワイドモニターの幅でだけ出す詳細のパネル（D-208。出すかどうかは CSS で決めるため、データはいつも作る）
+        $detail = app(\App\Services\Dashboard\DashboardDetailService::class);
 
         return [
-            'articles' => $service->articles($blog),
-            'access'   => $service->access($blog),
-            'revenue'  => $service->revenue($blog),
-            'seo'      => $service->seo($blog),
-            'database' => $service->database($blog),
+            'articles'       => $service->articles($blog),
+            'access'         => $service->access($blog),
+            'revenue'        => $service->revenue($blog),
+            'seo'            => $service->seo($blog),
+            'database'       => $service->database($blog),
+            'categories'     => $detail->categories($blog, $this->dataService->linkChecker()),
+            'search'         => $detail->search($blog),
+            'access_detail'  => $detail->access($blog),
+            'revenue_detail' => $detail->revenue($blog),
         ];
     }
 

@@ -33,6 +33,14 @@ class DashboardDataService
     ) {
     }
 
+    /** 内部リンクの点検（1回の表示の中で、点検の結果を使い回す。トップページのカテゴリ別のパネルでも使う。D-208） */
+    protected ?InternalLinkChecker $linkChecker = null;
+
+    public function linkChecker(): InternalLinkChecker
+    {
+        return $this->linkChecker ??= app(InternalLinkChecker::class);
+    }
+
     /**
      * お知らせのデータ
      *
@@ -60,7 +68,7 @@ class DashboardDataService
             // 定期実行（D-44）：前回が失敗した定期実行と、定期実行が長く動いていないこと（cron の停止の疑い）
             'scheduleNotice' => $this->scheduleNotice(),
             // 内部リンクのリンク切れ（D-42）
-            'brokenLinks' => $selectedBlog ? app(InternalLinkChecker::class)->counts($selectedBlog)['broken'] : 0,
+            'brokenLinks' => $selectedBlog ? $this->linkChecker()->counts($selectedBlog)['broken'] : 0,
             // WordPress の更新・公開停止のプラグイン（D-38）
             'wordpressNotice' => $selectedBlog ? [
                 'updates' => WordPressComponent::where('blog_id', $selectedBlog->id)->where('update_available', true)->count(),

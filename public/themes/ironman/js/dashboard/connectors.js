@@ -256,8 +256,10 @@
                 document.dispatchEvent(new CustomEvent('blogos:panel-hover', { detail: { active: index !== -1 } }));
             }
         };
+        // ワイドモニターの幅の詳細のパネル（data-detail-of。js/dashboard/details.js）は、もとのパネルとして扱う（D-208-05）
         const panelIndexOf = (node) => {
-            const panel = node instanceof Element ? node.closest(PANELS) : null;
+            const detail = node instanceof Element ? node.closest('[data-detail-of]') : null;
+            const panel = detail ? board.querySelector(`.hud-${detail.dataset.detailOf}-panel`) : (node instanceof Element ? node.closest(PANELS) : null);
 
             return panel && board.contains(panel) ? panels().indexOf(panel) : -1;
         };

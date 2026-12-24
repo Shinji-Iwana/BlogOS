@@ -13,6 +13,9 @@
     ・パソコンの幅では、アークリアクターから全てのパネルへ薄い線を引き、マウスを乗せているパネルと動いている役のパネルの線を明るくして電気を流す
       （js/dashboard/connectors.js・crew.js。D-73-03・D-206-01）
     ・種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（記事・AI・収益・画像・分析・管理。D-167-01）
+    ・ワイドモニターの幅（2000px 以上）では、盤を PC の幅（1376px）のまま真ん中に置き、左右の余白に詳細のパネルを出す（D-208-01）。
+      左：カテゴリ別・検索での結果、右：流入元と人気の記事・収益の推移。もとのパネル（記事ステータス・SEOスコア・アクセス解析・収益サマリー）と線でつなぎ、
+      詳細のパネルにマウスを乗せている間は、もとのパネルも乗せたときと同じにする（js/dashboard/details.js・connectors.js。D-208-05）。それより狭い幅では出さない
 --}}
 
 @extends('layouts.app')
@@ -45,6 +48,20 @@
         <svg class="hud-connectors" aria-hidden="true"></svg>
         {{-- アークリアクターから、AI の役のパネルへの線（js/dashboard/crew.js が描く。動いている役の線は明るくする。connectors.js は最初の svg に描くため、後ろに置く） --}}
         <svg class="hud-connectors hud-crew-connectors" aria-hidden="true"></svg>
+
+        {{-- 詳細のパネルと、もとのパネルとをつなぐ線（js/dashboard/details.js が描く。D-208-05） --}}
+        <svg class="hud-connectors hud-detail-connectors" aria-hidden="true"></svg>
+
+        {{-- ワイドモニターの幅でだけ出す詳細のパネル（盤の外の左右の余白に置く。出す幅と位置は css/components/dashboard-wide.css。D-208-01）
+             左：カテゴリ別（記事ステータスの詳しい版）・検索での結果（SEOスコアの詳しい版）、右：流入元と人気の記事（アクセス解析の詳しい版）・収益の推移（収益サマリーの詳しい版） --}}
+        <aside class="hud-wide-side hud-wide-left">
+            @include('themes.ironman.components.dashboard.category-panel', ['categories' => $overview['categories'] ?? null, 'linksPanel' => $panels['links']])
+            @include('themes.ironman.components.dashboard.search-panel', ['search' => $overview['search'] ?? null])
+        </aside>
+        <aside class="hud-wide-side hud-wide-right">
+            @include('themes.ironman.components.dashboard.access-detail-panel', ['detail' => $overview['access_detail'] ?? null, 'state' => $overview['access']['state'] ?? 'none'])
+            @include('themes.ironman.components.dashboard.revenue-detail-panel', ['detail' => $overview['revenue_detail'] ?? null, 'state' => $overview['revenue']['state'] ?? 'none'])
+        </aside>
 
         {{-- アークリアクター・左右の列のパネル・AI の稼働状況・定期実行（並べる位置は css/components/dashboard-panels.css。D-206-01） --}}
         <div class="hud-core">
@@ -84,6 +101,7 @@
 
         <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/connectors.js') }}" defer></script>
         <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/crew.js') }}" defer></script>
+        <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/details.js') }}" defer></script>
 
         {{-- 未確認のお知らせのポップアップ（D-74） --}}
         @include('notices.popup')

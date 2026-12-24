@@ -124,6 +124,7 @@ body.voice-speaking .screen-drawer-signal {
     body.drawer-open:not(.drawer-covering) .hud-schedule-slot,
     body.drawer-open:not(.drawer-covering) .hud-crew,
     body.drawer-open:not(.drawer-covering) .hud-panels,
+    body.drawer-open:not(.drawer-covering) .hud-wide-side,
     body.drawer-open:not(.reactor-waiting) .hud-connectors {
         display: none;
     }

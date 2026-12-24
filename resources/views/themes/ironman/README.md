@@ -23,11 +23,11 @@
 | `public/themes/ironman/css/style.css` | 入口。読み込む CSS と順番だけを書く |
 | `css/tokens.css` | 色・書体・光の変数 |
 | `css/base.css`・`background.css`・`layout.css` | 文字・リンク・見出し、画面の背景（HUD の格子）、本文の余白とアークリアクターの領域 |
-| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03）、`dashboard-panels`（トップページの案Eの並び・iPad の横向きの幅の並び・パネルの中の行・グラフ。D-206・D-207） |
+| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03）、`dashboard-panels`（トップページの案Eの並び・iPad の横向きの幅の並び・パネルの中の行・グラフ。D-206・D-207）、`dashboard-wide`（トップページのワイドモニターの幅（2000px 以上）の並びと、左右の詳細のパネル。D-208） |
 | `css/reactor/reactor.css` | アークリアクターの大きさと、状態ごとの光の色（変数） |
 | `css/animation/` | 動き（`reactor.css`：光の脈打ちと HUD の円の回転、`page.css`：ページを開いたときの表示） |
 | `css/accessibility.css` | 動きを減らす設定への対応（最後に読み込む） |
-| `public/themes/ironman/js/` | `script.js` が入口（今は読み込むものはない）。`dashboard/connectors.js`：トップページで、アークリアクターから状態のパネルへ線を引く（パソコンの幅だけ。トップページの View から読み込む）。`dashboard/crew.js`：AI の稼働状況のパネルを、10秒ごとの状態の読み直し（`blogos:reactor-status`）と音声の操作中かで切り替え、動いている役へアークリアクターから線を引く（D-164-03）。パネルの枠に、マウスを乗せたときに流れる電気の線は `script.js`（startPanelFlow。全画面の .hud-panel・.panel） |
+| `public/themes/ironman/js/` | `script.js` が入口（今は読み込むものはない）。`dashboard/connectors.js`：トップページで、アークリアクターから状態のパネルへ線を引く（パソコンの幅だけ。トップページの View から読み込む）。`dashboard/details.js`：ワイドモニターの幅で、詳細のパネル（カテゴリ別など）ともとのパネルとの間に線を引き、詳細のパネルに乗せている間は線ともとのパネルを光らせる（D-208-05。アークリアクターからもとのパネルへの線は connectors.js が、詳細のパネルをもとのパネルとして扱って光らせる）。`dashboard/crew.js`：AI の稼働状況のパネルを、10秒ごとの状態の読み直し（`blogos:reactor-status`）と音声の操作中かで切り替え、動いている役へアークリアクターから線を引く（D-164-03）。パネルの枠に、マウスを乗せたときに流れる電気の線は `script.js`（startPanelFlow。全画面の .hud-panel・.panel） |
 | `public/themes/ironman/images/arc-reactor.png` | アークリアクターの完成のイメージ（参考画像。画面では使わない） |
 
 ## 進み具合
