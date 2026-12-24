@@ -23,7 +23,7 @@
 | `public/themes/ironman/css/style.css` | 入口。読み込む CSS と順番だけを書く |
 | `css/tokens.css` | 色・書体・光の変数 |
 | `css/base.css`・`background.css`・`layout.css` | 文字・リンク・見出し、画面の背景（HUD の格子）、本文の余白とアークリアクターの領域 |
-| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03）、`dashboard-panels`（トップページの案Eの並び・パネルの中の行・グラフ。D-206） |
+| `css/components/` | 部品：`header`（HUD のバー・ブログ切替）、`text`（意味ごとの文字の色・お知らせ）、`table`（表・行の強調）、`form`（入力欄・ボタン）、`box`（箱・折りたたみ・コード・点数の棒・差分）、`dashboard`（トップページの HUD のパネル・並べ方）、`crew`（トップページの AI の稼働状況のパネル。D-164-03）、`dashboard-panels`（トップページの案Eの並び・iPad の横向きの幅の並び・パネルの中の行・グラフ。D-206・D-207） |
 | `css/reactor/reactor.css` | アークリアクターの大きさと、状態ごとの光の色（変数） |
 | `css/animation/` | 動き（`reactor.css`：光の脈打ちと HUD の円の回転、`page.css`：ページを開いたときの表示） |
 | `css/accessibility.css` | 動きを減らす設定への対応（最後に読み込む） |

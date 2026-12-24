@@ -9,7 +9,11 @@
      （左右の列は2段の高さいっぱいに伸ばし、余りを SEOスコア・DB の使用率のパネルで吸う）
    ・役のパネルは、上下の3つずつを横長にし、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿って削る（削る形は js/dashboard/crew.js）。
      横の2つ（同期・検閲）は縦長。画像はどれも 88px
-   狭い幅（1279px 以下）：今までどおり、アークリアクターと左右の列の下に、定期実行と、AI の稼働状況を横に並べる
+   iPad の横向きの幅（1025〜1279px。D-207-01）：PC と同じ3列にし、真ん中の列の幅（--c）は画面の幅の 39%（420〜500px）。
+   ・役のパネルは、アークリアクターの上に4つ（左から立案・執筆・検閲・採点）・下に4つ（左から調査・作図・同期・会話）。縦長にし、
+     アークリアクターの外の輪にかかる角を、輪を囲む16角形に沿って削る（削る形は js/dashboard/crew.js）。真ん中の2つは高く、外の2つは低く置く
+   ・左右の列が細くなるため、行の文字を少し小さくし、DB の使用率は円グラフの下に名前を出す
+   狭い幅（1024px 以下）：今までどおり、上から順に並べる（AI の稼働状況は横に並べる）
    部品：themes/ironman/dashboard/index、themes/ironman/components/dashboard/*
    ========================================================== */
 
@@ -160,7 +164,124 @@
 
 }
 
-@media (max-width: 1279px) {
+/* iPad の横向きの幅（1025〜1279px。D-207-01）：PC と同じ3列。役のパネルはアークリアクターの上に4つ・下に4つ（縦長・輪に沿って角を削る） */
+@media (min-width: 1025px) and (max-width: 1279px) {
+
+    .hud-board .hud-core {
+        /* 真ん中の列の幅 */
+        --c: clamp(420px, 39vw, 500px);
+        /* 役のパネルの幅（4つと、間の 8px） */
+        --w: calc((var(--c) - 24px) / 4);
+        /* 役のパネルの高さ */
+        --h: 236px;
+        /* アークリアクターの中心から、真ん中の2つ（内）・外の2つのパネルの、輪側の縁までの距離。
+           どちらも、パネルの内側の角が輪を囲む16角形に 44px ほどかかる位置（16角形の半径は、アークリアクターの幅の 0.605 倍 + 6px） */
+        --yi: calc(var(--c) * 0.3509 - 38px);
+        --yo: calc(var(--c) * 0.2514 - 44px);
+        position: relative;
+        grid-template-columns: minmax(0, 1fr) var(--c) minmax(0, 1fr);
+        grid-template-rows: calc(2 * (var(--yi) + var(--h))) auto;
+        align-items: start;
+        column-gap: 24px;
+        row-gap: 14px;
+    }
+
+    .hud-core > .hud-panels-left,
+    .hud-core > .hud-panels-right {
+        grid-row: 1 / 3;
+        align-self: stretch;
+    }
+
+    .hud-core > .hud-panels-left { grid-column: 1; }
+    .hud-core > .hud-panels-right { grid-column: 3; }
+
+    .hud-core > .hud-reactor {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: center;
+        width: calc(var(--c) * 0.58);
+    }
+
+    .hud-core > .hud-schedule-slot {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    /* 余りを吸うパネル（SEOスコア・DB の使用率） */
+    .hud-panels-left > .hud-seo-panel,
+    .hud-panels-right > .hud-db-panel {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    .hud-seo-panel > .hud-seo-body,
+    .hud-db-panel > .hud-db-body {
+        flex: 1 1 auto;
+        align-content: center;
+    }
+
+    /* AI の稼働状況：アークリアクターの段（1段目・真ん中の列）に、役のパネルを置く箱を重ねる */
+    .hud-core > .hud-crew {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+        margin: 0;
+        pointer-events: none;
+    }
+
+    .hud-core > .hud-crew .hud-crew-grid {
+        display: block;
+        position: absolute;
+        inset: 0;
+    }
+
+    .hud-core > .hud-crew .hud-crew-panel {
+        position: absolute;
+        left: calc(50% + var(--crew-x));
+        top: calc(50% + var(--crew-y));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        width: var(--w);
+        height: var(--h);
+        padding: 8px 6px 54px !important;
+        transform: translate(-50%, -50%);
+        pointer-events: auto;
+    }
+
+    /* 下の4つは、削った側（上）に余白を取り、中身を下に寄せる */
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="research"], [data-crew="design"], [data-crew="sync"], [data-crew="talk"]) {
+        justify-content: flex-end;
+        padding: 54px 6px 8px !important;
+    }
+
+    .hud-core > .hud-crew .hud-crew-panel .hud-panel-head { margin-bottom: 4px; }
+    .hud-core > .hud-crew .hud-crew-figure { flex: 0 0 auto; width: min(84px, calc(var(--w) - 20px)); margin: 0 auto; }
+    .hud-core > .hud-crew .hud-crew-state { margin: 2px 0 0; }
+    .hud-core > .hud-crew .hud-crew-count { margin: 0; font-size: min(10.5px, calc(var(--w) * 0.095)); white-space: nowrap; }
+
+    /* 位置（アークリアクターの中心から見たパネルの中心）。上：左から立案・執筆・検閲・採点、下：左から調査・作図・同期・会話 */
+    .hud-crew-panel[data-crew="plan"] { --crew-x: calc(-12px - var(--w) * 1.5); --crew-y: calc(-1 * (var(--yo) + var(--h) / 2)); }
+    .hud-crew-panel[data-crew="write"] { --crew-x: calc(-4px - var(--w) / 2); --crew-y: calc(-1 * (var(--yi) + var(--h) / 2)); }
+    .hud-crew-panel[data-crew="review"] { --crew-x: calc(4px + var(--w) / 2); --crew-y: calc(-1 * (var(--yi) + var(--h) / 2)); }
+    .hud-crew-panel[data-crew="score"] { --crew-x: calc(12px + var(--w) * 1.5); --crew-y: calc(-1 * (var(--yo) + var(--h) / 2)); }
+    .hud-crew-panel[data-crew="research"] { --crew-x: calc(-12px - var(--w) * 1.5); --crew-y: calc(var(--yo) + var(--h) / 2); }
+    .hud-crew-panel[data-crew="design"] { --crew-x: calc(-4px - var(--w) / 2); --crew-y: calc(var(--yi) + var(--h) / 2); }
+    .hud-crew-panel[data-crew="sync"] { --crew-x: calc(4px + var(--w) / 2); --crew-y: calc(var(--yi) + var(--h) / 2); }
+    .hud-crew-panel[data-crew="talk"] { --crew-x: calc(12px + var(--w) * 1.5); --crew-y: calc(var(--yo) + var(--h) / 2); }
+
+    /* 削ったパネルの枠の線（js/dashboard/crew.js が描いた形の輪） */
+    .hud-crew-panel.is-shaped::after { clip-path: var(--crew-ring); }
+
+
+}
+
+@media (max-width: 1024px) {
 
     .hud-core > .hud-schedule-slot,
     .hud-core > .hud-crew {
@@ -484,5 +605,15 @@
 @media (max-width: 640px) {
 
     .hud-db-body { grid-template-columns: minmax(0, 1fr); }
+
+}
+
+/* iPad の横向きの幅（D-207-01）：左右の列が細くなるため、行の間を詰め、DB の使用率は円グラフの下に名前を出す（行・DB の使用率の基本の形より後に置く） */
+@media (min-width: 1025px) and (max-width: 1279px) {
+
+    .hud-rows li { gap: 6px; }
+    .hud-row-name { font-size: 12px; }
+    .hud-db-item { flex-direction: column; gap: 4px; }
+    .hud-db-item > figcaption { justify-items: center; text-align: center; }
 
 }

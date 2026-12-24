@@ -2,7 +2,7 @@
  * ==========================================================
  * dashboard/connectors.js
  * ----------------------------------------------------------
- * ironman のトップページで、アークリアクターからパネルへ、HUD の線を引く（D-49-09・D-73-03・D-206-01）。
+ * ironman のトップページで、アークリアクターからパネルへ、HUD の線を引く（D-49-09・D-73-03・D-206-01・D-207-01）。
  *
  * ・パソコンの幅（1025px 以上）だけ描く。狭い画面では消す
  * ・線を引くのは、トップページのパネル（.hud-status-panel）。普段は薄く（流さずに）出し、マウスを乗せている
@@ -12,7 +12,10 @@
  *   ・左右の列のパネル：横の役（同期・検閲）と斜めの役のパネルの間のすき間を通る（輪の外に出てから、輪と列の間を縦に進み、パネルの縁に横から届く）。
  *     同じすき間を通る線は、アークリアクターに近いパネルほど、横の道はすき間の中心寄り・縦の道は外を通す（線どうしが交わらない）
  *   ・真ん中の列のパネル（アークリアクターの下の定期実行）：真下の役と斜めの役のパネルの間のすき間を、縦にまっすぐ通る
- * ・下に並ぶとき（1025〜1279px）：左右の列のパネルは、アークリアクターの縁からパネルの方向へ斜めに出て、横に折れてパネルの縁に届く。
+ * ・iPad の横向きの幅（1025〜1279px。役のパネルがアークリアクターの上下に4つずつ）：
+ *   ・左右の列のパネル：上の4つと下の4つの間（アークリアクターの横）を横に進み、輪と列の間を縦に進んで、パネルの縁に横から届く
+ *   ・真ん中の列のパネル（定期実行）：アークリアクターの真下から、まっすぐ下りる
+ * ・下に並ぶとき（今は使わない。役のパネルが周りに並ばない形に戻したとき用）：左右の列のパネルは、アークリアクターの縁からパネルの方向へ斜めに出て、横に折れてパネルの縁に届く。
  *   アークリアクターの真下のパネル（定期実行）へは、真下にまっすぐ下りる
  * ・線の色はパネルの状態（data-state）に合わせる（色と光の流れは components/dashboard.css）
  * ・パネルの大きさは中身で変わるため、表示した後に位置を測って描き、大きさが変わったら描き直す
@@ -32,6 +35,8 @@
 
     // パソコンの幅（components/dashboard.css の、左右に並べる幅と同じ）
     const WIDE = window.matchMedia('(min-width: 1025px)');
+    // iPad の横向きの幅（1025〜1279px）。役のパネルはアークリアクターの上下に4つずつ並ぶ（components/dashboard-panels.css。D-207-01）
+    const TABLET = window.matchMedia('(min-width: 1025px) and (max-width: 1279px)');
 
     // 線を引くパネル（並び順が、線の順）
     const PANELS = '.hud-status-panel';
@@ -64,7 +69,7 @@
         const radius = (ring.width / 2) * START_RADIUS;
 
         svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
-        // AI の稼働状況の役のパネルが、アークリアクターの周りに並んでいるか（1280px 以上）。並んでいれば、役のパネルの位置
+        // AI の稼働状況の役のパネルが、アークリアクターの周りに並んでいるか（1025px 以上）。並んでいれば、役のパネルの位置
         const crew = core.querySelector('.hud-crew');
         let orbit = null;
         if (crew && getComputedStyle(crew).position === 'absolute') {
@@ -77,6 +82,8 @@
             orbit = { left: area.left - box.left, right: area.right - box.left };
             ['plan', 'write', 'review', 'score', 'research', 'design', 'sync', 'talk'].forEach((key) => { orbit[key] = at(key); });
         }
+
+        const tablet = orbit !== null && TABLET.matches;
 
         // 線は普段も薄く出すため、同じすき間を通る線（左右・上下で分けた組）が重ならないよう、組の中で少しずつずらす。
         // アークリアクターに近いパネルの線ほど、横の道はすき間の中心寄り・縦の道は外（列の近く）、遠いパネルの線ほど、横の道は外寄り・
@@ -104,7 +111,7 @@
             const left = rect.left + rect.width / 2 - box.left < cx;
 
             // 下に並ぶとき（1025〜1279px）：アークリアクターの真下のパネル（定期実行。横幅いっぱい）へは、真下にまっすぐ下りる
-            if (!orbit && rect.top - box.top >= ring.bottom - box.top && rect.left - box.left < cx && rect.right - box.left > cx) {
+            if ((!orbit || tablet) && rect.top - box.top >= ring.bottom - box.top && rect.left - box.left < cx && rect.right - box.left > cx) {
                 const by = rect.top - box.top;
                 const bd = `M${point(cx, cy + radius)} L${point(cx, by)}`;
                 const bottomGroup = element('g', { class: 'hud-connector', 'data-state': panel.dataset.state || 'ok' });
@@ -138,6 +145,29 @@
                     element('circle', { class: 'hud-connector-end', cx: vx.toFixed(1), cy: vey.toFixed(1), r: 3.5 }),
                 );
                 svg.append(centerGroup);
+
+                return;
+            }
+
+            // iPad の幅（役のパネルが上下に4つずつ）の左右の列のパネル：上の4つと下の4つの間（アークリアクターの横）を横に進み、
+            // 輪と列の間を縦に進んで、パネルの縁に横から届く。アークリアクターに近いパネルほど、横の道は中心寄り・縦の道は外を通す（線どうしが交わらない）
+            if (tablet) {
+                const upper = rect.top + rect.height / 2 - box.top < cy;
+                const { j, n } = lanes.get(panel) || { j: 0, n: 1 };
+                const gapY = cy + (upper ? -1 : 1) * (8 + j * 7);
+                const lane = left ? orbit.left - 8 - (n - 1 - j) * 6 : orbit.right + 8 + (n - 1 - j) * 6;
+                const ox = left ? rect.right - box.left : rect.left - box.left;
+                const oy = Math.max(rect.top - box.top + 20, Math.min(rect.bottom - box.top - 20, gapY));
+                const tsx = cx + (left ? -1 : 1) * Math.sqrt(Math.max(0, radius * radius - (gapY - cy) * (gapY - cy)));
+                const td = `M${point(tsx, gapY)} L${point(lane, gapY)} L${point(lane, oy)} L${point(ox, oy)}`;
+                const tabletGroup = element('g', { class: 'hud-connector', 'data-state': panel.dataset.state || 'ok' });
+                tabletGroup.append(
+                    element('path', { class: 'hud-connector-line', d: td }),
+                    element('path', { class: 'hud-connector-flow', d: td }),
+                    element('circle', { class: 'hud-connector-start', cx: tsx.toFixed(1), cy: gapY.toFixed(1), r: 2.5 }),
+                    element('circle', { class: 'hud-connector-end', cx: ox.toFixed(1), cy: oy.toFixed(1), r: 3.5 }),
+                );
+                svg.append(tabletGroup);
 
                 return;
             }
@@ -276,6 +306,7 @@
         // 大きさの変化（画面の幅・書体の読み込み・パネルの中身）で描き直す
         new ResizeObserver(redraw).observe(board);
         WIDE.addEventListener('change', redraw);
+        TABLET.addEventListener('change', redraw);
         // 右パネルを閉じて、アークリアクターが真ん中に戻ったとき（js/script.js。D-198）
         document.addEventListener('blogos:reactor-placed', redraw);
         if (document.fonts) {

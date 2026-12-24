@@ -2,16 +2,16 @@
  * ==========================================================
  * dashboard/crew.js
  * ----------------------------------------------------------
- * ironman のトップページの、AI の稼働状況のパネル（D-164-03・D-206-01）。
+ * ironman のトップページの、AI の稼働状況のパネル（D-164-03・D-206-01・D-207-01）。
  *
  * ・役ごとのパネル（themes/ironman/components/ai-crew）を、状態（running：動いている／waiting：順番待ち／rest：休憩中）で切り替える
  * ・状態は、アークリアクターと同じ 10秒ごとの読み直し（api.reactor.status の crew。js/script.js が blogos:reactor-status で知らせる）
  * ・会話（音声の操作）は、ブラウザで分かる（body の voice-listening・voice-thinking・voice-speaking）ので、ここで切り替える
  * ・線は、全ての役に薄く（流さずに）引き、動いている役の線だけ明るくして電気を流す（色と光は components/dashboard.css）。狭い画面では線を出さない
- *   ・役のパネルがアークリアクターの周りに並ぶとき（1280px 以上。components/dashboard-panels.css）：アークリアクターの縁から、パネルへまっすぐ
- *   ・下に横に並ぶとき（1025〜1279px）：アークリアクターの下から出て、左右の列の下で横に折れ、パネルの上の縁へ下りる
+ *   ・役のパネルがアークリアクターの周りに並ぶとき（1025px 以上。components/dashboard-panels.css）：アークリアクターの縁から、パネルへまっすぐ
+ *   ・下に横に並ぶとき（今は使わない。周りに並ばない形に戻したとき用）：アークリアクターの下から出て、左右の列の下で横に折れ、パネルの上の縁へ下りる
  *     （線どうしが交わらないよう、遠い役ほど外寄りから出て、高い所で折れる）
- * ・周りに並ぶときは、上下の3つずつ（横長）のパネルの、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿ってまっすぐ削る
+ * ・周りに並ぶときは、上下の3つずつ（横長。1280px 以上）のパネルと、iPad の幅（1025〜1279px。上下に4つずつの縦長）の8つのパネルの、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿ってまっすぐ削る
  *   （パネルの形 clip-path・枠の線 ::after の --crew-ring・枠を流れる電気 .hud-panel-flow の path を、削った形にする）
  * ・見た目は css/components/crew.css・dashboard-panels.css
  *
@@ -24,6 +24,8 @@
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const WIDE = window.matchMedia('(min-width: 1025px)');
+    // iPad の横向きの幅（1025〜1279px）。役のパネルはアークリアクターの上下に4つずつ並び、8つとも削る（components/dashboard-panels.css。D-207-01）
+    const TABLET = window.matchMedia('(min-width: 1025px) and (max-width: 1279px)');
     const VOICES = ['voice-listening', 'voice-thinking', 'voice-speaking'];
     // AI の同時に動く数に入れない役
     const NOT_AI = ['sync', 'talk'];
@@ -62,7 +64,7 @@
         function shapePanels(ring) {
             const on = WIDE.matches && getComputedStyle(section).position === 'absolute';
             panels.forEach((panel) => {
-                const wide = WIDE_KEYS.includes(panel.dataset.crew);
+                const wide = TABLET.matches || WIDE_KEYS.includes(panel.dataset.crew);
                 if (!on || !wide) {
                     panel.style.removeProperty('clip-path');
                     panel.style.removeProperty('--crew-ring');
@@ -271,6 +273,7 @@
         window.addEventListener('resize', drawLines);
         window.addEventListener('load', drawLines);
         WIDE.addEventListener('change', drawLines);
+        TABLET.addEventListener('change', drawLines);
         // 右パネルを閉じて、アークリアクターが真ん中に戻ったとき（js/script.js。D-198）
         document.addEventListener('blogos:reactor-placed', drawLines);
         if ('ResizeObserver' in window) {

@@ -3609,6 +3609,22 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Services/Dashboard/DashboardOverviewService（新規）・ServerStatusService（usage・wordPressSchemaFor）・DashboardController、resources/views/themes/ironman/components/dashboard/*（新規）・dashboard/index・ai-crew・reactor・reactor-coils、partials/score-gauge（unit percent）、public/themes/ironman/css/components/dashboard-panels.css（新規）・dashboard.css・drawer.css・animation/reactor.css、js/script.js・dashboard/crew.js・dashboard/connectors.js。BLOGOS_UI 2-4。
 * テスト：DashboardStatusTest（パネルの並び・状態の札の決め方）・AiCrewTest。見た目は Chrome で確かめた（幅 1440・1180・390px）。
 
+### 項目207：iPad の横向きの幅のトップページの並び（2026-12-24）
+
+利用者の指示：iPad で開くと、AI の稼働状況が横一列に並び、その下に定期実行が出る。iPad でも PC と同じ見え方にし、AI の稼働状況はアークリアクターの上下に4つずつ、縦長のパネルにして、アークリアクターの形に合わせて角を削る。確認画面（blogos-ui-review/ipad-crew）で PC と iPad を並べて確かめてから入れた。
+
+**D-207-01 iPad の横向きの幅（1025〜1279px）の並び**
+* PC の幅（1280px 以上。D-206-01）と同じく、左の列・真ん中（アークリアクター＋AI の稼働状況）・右の列の3列にし、真ん中の下に定期実行を置く。左右の列は2段の高さいっぱいに伸ばし、上と下の縁をそろえる。
+* 真ん中の列の幅は画面の幅の 39%（420〜500px）。アークリアクター・役のパネルの大きさと位置は、この幅から決める。
+* AI の稼働状況の役のパネルは、アークリアクターの上に4つ（左から立案・執筆・検閲・採点）・下に4つ（左から調査・作図・同期・会話）。並びは BlogOS の役の順で、PC の時計回りの順とは違う。
+* 役のパネルは縦長にし、アークリアクターの外の輪にかかる角を、PC と同じく輪を囲む16角形に沿って削る（8つとも）。真ん中の2つは輪に近いので高く、外の2つは低く置き、アークリアクターの丸みに沿わせる。
+* 線：役のパネルへは、アークリアクターの縁からまっすぐ。左右の列のパネルへは、上の4つと下の4つの間（アークリアクターの横）を横に進み、輪と列の間を縦に進んで、パネルの縁に横から届く。定期実行へは、アークリアクターの真下からまっすぐ下りる。
+* 左右の列が細くなるため、行の文字を少し小さくし（12px）、DB の使用率は円グラフの下に名前を出す。幅 1080px では、収益サマリーの長い名前などが2行になる。
+* 幅 1024px 以下（古い iPad の横向き・iPad の縦向き・スマホ）は、今までどおり上から順に並べる。
+
+* 実装：public/themes/ironman/css/components/dashboard-panels.css、js/dashboard/crew.js・connectors.js。BLOGOS_UI 2-4。
+* テスト：CSS と JavaScript だけの変更のため、今のテストのまま通ることを確かめた。見た目は Chrome で確かめた（幅 1440・1180・1080px）。
+
 
 | 事項 | 決める時期 |
 | --- | --- |
