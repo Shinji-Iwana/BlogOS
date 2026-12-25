@@ -36,8 +36,9 @@ class SyncStatusService
         $queuedAt = $this->dispatcher->queuedAt($blog->id);
 
         // running：実行中 / queued：Queueに登録済みで開始待ち / idle：どちらでもない
+        // 同期のロックの時間を過ぎて「実行中」のまま残った記録は、止まったとみなして実行中にしない（AI の稼働状況の同期と同じ。D-210-01）
         $state = match (true) {
-            $run?->status === SyncStatus::Running => 'running',
+            $run?->status === SyncStatus::Running && $run->started_at?->gte(now()->subSeconds(SyncService::LOCK_SECONDS)) => 'running',
             $queuedAt !== null                    => 'queued',
             default                               => 'idle',
         };

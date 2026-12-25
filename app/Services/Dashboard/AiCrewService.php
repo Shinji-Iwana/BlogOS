@@ -10,6 +10,8 @@ use App\Enums\AiGenerationStatus;
 use App\Enums\AiMode;
 use App\Models\AiBatchItem;
 use App\Models\AiGeneration;
+use App\Repositories\SyncRunRepository;
+use App\Services\Sync\SyncService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * 裏の処理の待ち行列（jobs）を読むだけ。
  * ・実行中：API 実行で、OpenAI に送り始めたもの（started_at がある）
  * ・待ち：API 実行で、まだ送っていないもの（Queue の順番待ち・1分あたりの上限での待ち）と、まとめて実行の待機中の記事
- * ・同期：AI 以外の裏の処理（同期・Google・定期実行・PageSpeed）。AI の同時に動く数には入れない
+ * ・同期：AI 以外の裏の処理（同期・Google・定期実行・PageSpeed）と、実行中の WordPress との同期の記録（定期実行のパネルの「同期を実行中です」と同じ判定。D-210-01）。
+ *   AI の同時に動く数には入れない
  * ・会話：音声の操作は、ブラウザで分かる（js/dashboard/crew.js）。ここでは数えない
  */
 class AiCrewService
@@ -131,20 +134,22 @@ class AiCrewService
     }
 
     /**
-     * AI 以外の裏の処理（同期・Google・定期実行・PageSpeed）：処理中・開始待ち（再試行の待ちで、開始の時刻が先のものは数えない）
+     * AI 以外の裏の処理（同期・Google・定期実行・PageSpeed）：処理中・開始待ち（再試行の待ちで、開始の時刻が先のものは数えない）。
+     * 処理中は、実行中の WordPress との同期の記録の数より少なくしない（Queue を通さずに動いた同期も、定期実行のパネルと同じく動いているとする。D-210-01）
      *
      * @return array{running: int, waiting: int}
      */
     protected function otherJobs(): array
     {
+        $syncRuns = app(SyncRunRepository::class)->countRunning(SyncService::LOCK_SECONDS);
         if (config('queue.default') !== 'database') {
-            return ['running' => 0, 'waiting' => 0];
+            return ['running' => $syncRuns, 'waiting' => 0];
         }
 
         $jobs = DB::table(config('queue.connections.database.table', 'jobs'))->where('queue', '!=', (string) config('blogos.ai.queue'));
 
         return [
-            'running' => (clone $jobs)->whereNotNull('reserved_at')->count(),
+            'running' => max($syncRuns, (clone $jobs)->whereNotNull('reserved_at')->count()),
             'waiting' => (clone $jobs)->whereNull('reserved_at')->where('available_at', '<=', now()->getTimestamp())->count(),
         ];
     }

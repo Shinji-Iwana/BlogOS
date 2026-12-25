@@ -75,6 +75,16 @@ class SyncRunRepository
             ->first();
     }
 
+    /**
+     * 実行中の同期の記録の数（ブログをまたいで数える。同期のロックの時間を過ぎて「実行中」のまま残ったものは、止まったとみなして数えない。D-210-01）
+     */
+    public function countRunning(int $staleSeconds): int
+    {
+        return SyncRun::where('status', SyncStatus::Running)
+            ->where('started_at', '>=', now()->subSeconds($staleSeconds))
+            ->count();
+    }
+
     public function isRunning(int $blogId): bool
     {
         return SyncRun::where('blog_id', $blogId)->where('status', SyncStatus::Running)->exists();

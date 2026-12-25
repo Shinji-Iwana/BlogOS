@@ -26,6 +26,8 @@ class ReactorController extends Controller
             'counts' => $statusService->counts($panels),
             // AI の稼働状況（トップページの役ごとのパネル。js/dashboard/crew.js が切り替える。D-164-03）
             'crew'   => app(\App\Services\Dashboard\AiCrewService::class)->status(),
+            // 選択中のブログの同期の状態（running・queued・idle）。開いた後に始まった同期を、定期実行のパネルに出す（partials/sync-poll。D-210-02）
+            'sync'   => $data['syncStatus']['state'] ?? 'idle',
         ]);
     }
 

@@ -41,6 +41,26 @@ class AiCrewTest extends TestCase
         ]);
     }
 
+    public function test_sync_member_follows_running_sync_run(): void
+    {
+        // 同期：定期実行のパネルの「同期を実行中です」と同じ判定にする（Queue を通さない同期も、動いているとする。D-210-01）
+        config(['queue.default' => 'sync']);
+        $run = \App\Models\SyncRun::create(['blog_id' => $this->blog->id, 'trigger' => 'scheduled', 'status' => 'running', 'started_at' => now()]);
+
+        $this->assertSame(['running' => 1, 'waiting' => 0], app(AiCrewService::class)->status()['members']['sync']);
+        $this->assertSame('running', app(\App\Services\Sync\SyncStatusService::class)->forBlog($this->blog)['state']);
+        // 開いた後に始まった同期も、10秒ごとの読み直しで定期実行のパネルに出す（D-210-02）
+        $this->getJson(route('api.reactor.status'))->assertOk()->assertJsonPath('sync', 'running')->assertJsonPath('crew.members.sync.running', 1);
+        app(ThemeService::class)->select('ironman', null);
+        $this->get(route('home'))->assertOk()->assertSee("document.addEventListener('blogos:reactor-status', (event) => begin(event.detail && event.detail.sync));", false);
+
+        // 同期のロックの時間を過ぎて「実行中」のまま残った記録は、どちらも動いているとしない
+        $run->update(['started_at' => now()->subSeconds(\App\Services\Sync\SyncService::LOCK_SECONDS + 60)]);
+
+        $this->assertSame(['running' => 0, 'waiting' => 0], app(AiCrewService::class)->status()['members']['sync']);
+        $this->assertSame('idle', app(\App\Services\Sync\SyncStatusService::class)->forBlog($this->blog)['state']);
+    }
+
     public function test_counts_running_and_waiting_by_member(): void
     {
         // 執筆：送り始めた改修 1・まだ送っていない新規記事 1（Queue の順番待ち・1分あたりの上限での待ち）
