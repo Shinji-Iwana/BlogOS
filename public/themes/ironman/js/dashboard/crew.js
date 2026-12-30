@@ -13,6 +13,8 @@
  *     （線どうしが交わらないよう、遠い役ほど外寄りから出て、高い所で折れる）
  * ・周りに並ぶときは、上下の3つずつ（横長。1280px 以上）のパネルと、iPad の幅（1025〜1279px。上下に4つずつの縦長）の8つのパネルの、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿ってまっすぐ削る
  *   （パネルの形 clip-path・枠の線 ::after の --crew-ring・枠を流れる電気 .hud-panel-flow の path を、削った形にする）
+ * ・同期の役（定期実行のパネルに出す裏の処理を数える。D-211-01）は、定期実行のパネルと線でつなぐ
+ *   （置く位置は components/dashboard-panels.css。PC は左下、iPad は下の左端。D-211-02）（同期が動いている間は、線を流し、定期実行のパネルも乗せたときと同じにする。D-211-02）
  * ・見た目は css/components/crew.css・dashboard-panels.css
  *
  * 読み込み：themes/ironman/dashboard/index（ThemeService::assetUrl で更新日時を付ける）
@@ -58,7 +60,7 @@
         // 周りに並ぶとき：横長のパネル（上下の3つずつ）の、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿って
         // まっすぐ削る（台形のように、アークリアクターに沿う形。真上・真下のパネルは縁に台形のくぼみ、斜めのパネルは内側の角が斜めに切れる）。
         // パネルの形（clip-path）・枠の線（::after。--crew-ring）・枠を流れる電気（.hud-panel-flow の path）を、削った形にする
-        const WIDE_KEYS = ['talk', 'plan', 'write', 'design', 'research', 'score'];
+        const WIDE_KEYS = ['talk', 'plan', 'write', 'design', 'sync', 'score'];
         // 削る円の半径：アークリアクターの外の HUD の輪（アークリアクターの幅の半分の 1.21 倍）の少し外
         const cutRadius = (ring) => (ring.width / 2) * 1.21 + 6;
         function shapePanels(ring) {
@@ -124,8 +126,41 @@
             });
         }
 
+        // 同期のパネルと定期実行のパネルをつなぐ線（D-211-02。同期のパネルの下の縁から、定期実行のパネルの上の縁へまっすぐ）。
+        // 同期が動いている間は、線を流し、定期実行のパネルもマウスを乗せたときと同じにする（is-crew-linked。components/dashboard-panels.css）
+        function drawScheduleLink(box) {
+            const sync = panels.find((panel) => panel.dataset.crew === 'sync');
+            const schedule = board.querySelector('.hud-schedule-panel');
+            if (!sync || !schedule) {
+                return;
+            }
+            const busy = sync.dataset.crewState === 'running';
+            schedule.classList.toggle('is-crew-linked', busy);
+            if (!WIDE.matches) {
+                return;
+            }
+            const a = sync.getBoundingClientRect();
+            const b = schedule.getBoundingClientRect();
+            const x = a.left + a.width / 2 - box.left;
+            const sy = a.bottom - box.top;
+            const ey = b.top - box.top;
+            if (ey <= sy) {
+                return;
+            }
+            const d = `M${x.toFixed(1)},${sy.toFixed(1)} L${x.toFixed(1)},${ey.toFixed(1)}`;
+            const group = element('g', { class: 'hud-connector hud-crew-connector hud-schedule-link' + (busy ? ' is-active is-flowing' : ''), 'data-state': 'ok' });
+            group.append(
+                element('path', { class: 'hud-connector-line', d }),
+                element('path', { class: 'hud-connector-flow', d }),
+                element('circle', { class: 'hud-connector-start', cx: x.toFixed(1), cy: sy.toFixed(1), r: 2.5 }),
+                element('circle', { class: 'hud-connector-end', cx: x.toFixed(1), cy: ey.toFixed(1), r: 3.5 }),
+            );
+            svg.append(group);
+        }
+
         function drawLines() {
             svg.replaceChildren();
+            drawScheduleLink(board.getBoundingClientRect());
             const reactorForShape = board.querySelector('.hud-reactor .reactor-svg');
             if (reactorForShape) {
                 shapePanels(reactorForShape.getBoundingClientRect());

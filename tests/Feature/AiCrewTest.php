@@ -49,10 +49,11 @@ class AiCrewTest extends TestCase
 
         $this->assertSame(['running' => 1, 'waiting' => 0], app(AiCrewService::class)->status()['members']['sync']);
         $this->assertSame('running', app(\App\Services\Sync\SyncStatusService::class)->forBlog($this->blog)['state']);
-        // 開いた後に始まった同期も、10秒ごとの読み直しで定期実行のパネルに出す（D-210-02）
+        // 開いた後に始まった同期も、10秒ごとの読み直しで定期実行のパネルに出す（D-210-02・D-211-01）
         $this->getJson(route('api.reactor.status'))->assertOk()->assertJsonPath('sync', 'running')->assertJsonPath('crew.members.sync.running', 1);
         app(ThemeService::class)->select('ironman', null);
-        $this->get(route('home'))->assertOk()->assertSee("document.addEventListener('blogos:reactor-status', (event) => begin(event.detail && event.detail.sync));", false);
+        // 定期実行のパネルも、同じ読み直しで中身を入れ替える（D-211-01）
+        $this->get(route('home'))->assertOk()->assertSee('js/dashboard/schedule.js', false);
 
         // 同期のロックの時間を過ぎて「実行中」のまま残った記録は、どちらも動いているとしない
         $run->update(['started_at' => now()->subSeconds(\App\Services\Sync\SyncService::LOCK_SECONDS + 60)]);

@@ -148,8 +148,9 @@ class DashboardStatusTest extends TestCase
             ->assertDontSee('SYSTEM STATUS')
             ->assertDontSee('hud-crew-bar', false)
             ->assertSee('data-state="critical"', false)
-            // 同期・定期実行・WordPress は、定期実行のパネルの行にまとめた（D-206-01）
-            ->assertSeeInOrder(['定期実行', 'WordPress との同期', 'WordPress の更新の確認', '公開停止のプラグイン 1件', '定期実行履歴'])
+            // 定期実行のパネル：裏の処理の種類ごとの行を3つ。公開停止のプラグインは要対応で、失敗と同じく上に出す（D-211-01）
+            ->assertSeeInOrder(['定期実行', '全13件：正常 12', '要対応 1', 'WordPress の更新の確認', '公開停止のプラグイン 1件', '要対応', '定期実行履歴'])
+            ->assertSee('js/dashboard/schedule.js', false)
             // 左の列：記事ステータス・SEOスコア・教材・提携、右の列：アクセス解析・収益サマリー・AI の残高・DB の使用率（D-206-01）
             ->assertSeeInOrder(['記事ステータス', '内部リンク切れ', '投稿一覧', 'SEOスコア', 'PageSpeed Insights情報', '教材・提携'])
             ->assertSeeInOrder(['アクセス解析（直近30日）', '収益サマリー', 'Google AdSense', 'A8.net', 'AI の残高', 'DB の使用率'])
@@ -158,8 +159,7 @@ class DashboardStatusTest extends TestCase
             // 入口（ARTICLES など）は、ヘッダーのメニューバーに出す（D-167-01）
             ->assertSee('<span class="site-menu-code">ARTICLES</span>', false)
             ->assertDontSee('hud-link-panel', false)
-            // 同期のパネルに「今すぐ同期」のボタンは置かない（メニューの「設定 → 定期実行」の「即時実行」から。D-168-02）
-            ->assertSee('id="sync-state"', false)
+            // 「今すぐ同期」のボタンは置かない（メニューの「設定 → 定期実行」の「即時実行」から。D-168-02）
             ->assertDontSee('今すぐ同期')
             // アークリアクターから全てのパネルへ線を引く範囲（D-73-03）
             ->assertSee('<div class="hud-board">', false)

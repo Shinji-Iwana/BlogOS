@@ -16,7 +16,7 @@
 | `dashboard/index.blade.php` | トップページ。SYSTEM STATUS の帯、アークリアクターと左右の状態のパネル、AI の稼働状況のパネル（D-164-03）、お知らせ（共通の `dashboard.notices`）。種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（D-167-01） |
 | `components/status-panel.blade.php` | 状態のパネル（`DashboardStatusService` の1つ） |
 | `components/ai-crew.blade.php` | AI の稼働状況のパネル（役ごとの画像・状態・実行中と待ちの数。`AiCrewService`。D-164-03） |
-| `components/dashboard/*.blade.php` | トップページのパネル（案E。D-206）：`panel-head`（題名と状態の札）・`articles-panel`（記事ステータス）・`access-panel`（アクセス解析）・`revenue-panel`（収益サマリー）・`seo-panel`（SEOスコア）・`schedule-panel`（定期実行。同期・WordPress をまとめた）・`database-panel`（DBの使用率）。値は `DashboardOverviewService` |
+| `components/dashboard/*.blade.php` | トップページのパネル（案E。D-206）：`panel-head`（題名と状態の札）・`articles-panel`（記事ステータス）・`access-panel`（アクセス解析）・`revenue-panel`（収益サマリー）・`seo-panel`（SEOスコア）・`schedule-panel`・`schedule-panel-body`（定期実行。AI の稼働状況の同期が数えている処理の内訳を3行。`ScheduleRowsService`。中身は10秒ごとの読み直しでも描く。D-211-01）・`database-panel`（DBの使用率）。値は `DashboardOverviewService` |
 | `auth/login.blade.php` | ログイン画面。中央にアークリアクター・BlogOS の名前・入力欄のパネル（`css/components/login.css`） |
 | `components/reactor.blade.php` | アークリアクター（SVG。鋼の外枠・8個のコイル・8つの固定フレーム・三角のコア・HUD の円。D-203）。`$reactorState`（normal／warning／critical）と `$reactorBusy` で色と動きが変わる。形は `config/themes.php` の `reactor_variant`（1・2） |
 | `components/reactor-coils.blade.php` | アークリアクターの8個のコイル（外側と、形 2 のコアの背面で使う。ガラスの管の光と泡（glass）。D-206-02） |
@@ -27,7 +27,7 @@
 | `css/reactor/reactor.css` | アークリアクターの大きさと、状態ごとの光の色（変数） |
 | `css/animation/` | 動き（`reactor.css`：光の脈打ちと HUD の円の回転、`page.css`：ページを開いたときの表示） |
 | `css/accessibility.css` | 動きを減らす設定への対応（最後に読み込む） |
-| `public/themes/ironman/js/` | `script.js` が入口（今は読み込むものはない）。`dashboard/connectors.js`：トップページで、アークリアクターから状態のパネルへ線を引く（パソコンの幅だけ。トップページの View から読み込む）。`dashboard/details.js`：ワイドモニターの幅で、詳細のパネル（カテゴリ別など）ともとのパネルとの間に線を引き、詳細のパネルに乗せている間は線ともとのパネルを光らせる（D-208-05。アークリアクターからもとのパネルへの線は connectors.js が、詳細のパネルをもとのパネルとして扱って光らせる）。`dashboard/crew.js`：AI の稼働状況のパネルを、10秒ごとの状態の読み直し（`blogos:reactor-status`）と音声の操作中かで切り替え、動いている役へアークリアクターから線を引く（D-164-03）。パネルの枠に、マウスを乗せたときに流れる電気の線は `script.js`（startPanelFlow。全画面の .hud-panel・.panel） |
+| `public/themes/ironman/js/` | `script.js` が入口（今は読み込むものはない）。`dashboard/connectors.js`：トップページで、アークリアクターから状態のパネルへ線を引く（パソコンの幅だけ。トップページの View から読み込む）。`dashboard/details.js`：ワイドモニターの幅で、詳細のパネル（カテゴリ別など）ともとのパネルとの間に線を引き、詳細のパネルに乗せている間は線ともとのパネルを光らせる（D-208-05。アークリアクターからもとのパネルへの線は connectors.js が、詳細のパネルをもとのパネルとして扱って光らせる）。`dashboard/crew.js`：AI の稼働状況のパネルを、10秒ごとの状態の読み直し（`blogos:reactor-status`）と音声の操作中かで切り替え、動いている役へアークリアクターから線を引く（D-164-03）。同期のパネルと定期実行のパネルの間にも線を引き、同期が動いているときは流す（D-211-02）。`dashboard/schedule.js`：10秒ごとの読み直しで受け取った定期実行のパネルの中身に差し替え、同期が動いている状態から休みに戻ったら画面を読み込み直す（D-211-01）。パネルの枠に、マウスを乗せたときに流れる電気の線は `script.js`（startPanelFlow。全画面の .hud-panel・.panel） |
 | `public/themes/ironman/images/arc-reactor.png` | アークリアクターの完成のイメージ（参考画像。画面では使わない） |
 
 ## 進み具合

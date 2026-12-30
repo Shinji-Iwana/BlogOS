@@ -131,8 +131,8 @@
             if (orbit && rect.left - box.left >= orbit.left - 1 && rect.right - box.left <= orbit.right + 1) {
                 const upper = rect.top + rect.height / 2 - box.top < cy;
                 const leftSide = rect.left + rect.width / 2 - box.left < cx;
-                const middle = upper ? orbit.plan : orbit.research;
-                const diagonal = upper ? (leftSide ? orbit.talk : orbit.write) : (leftSide ? orbit.design : orbit.score);
+                const middle = upper ? orbit.plan : orbit.design;
+                const diagonal = upper ? (leftSide ? orbit.talk : orbit.write) : (leftSide ? orbit.sync : orbit.score);
                 const vx = leftSide ? (diagonal.right + middle.left) / 2 : (middle.right + diagonal.left) / 2;
                 const vsy = cy + (upper ? -1 : 1) * Math.sqrt(Math.max(0, radius * radius - (vx - cx) * (vx - cx)));
                 const vey = upper ? rect.bottom - box.top : rect.top - box.top;
@@ -172,12 +172,12 @@
                 return;
             }
 
-            // 左右の列のパネル（役のパネルがアークリアクターの周りに並ぶとき）：横のパネル（同期・検閲）と斜めのパネルの間のすき間を通る。
+            // 左右の列のパネル（役のパネルがアークリアクターの周りに並ぶとき）：横のパネル（調査・検閲。D-211-02 で同期・調査・作図の位置を入れ替えた）と斜めのパネルの間のすき間を通る。
             // アークリアクターの縁 → すき間の内の端 → すき間を横に進み、輪の外へ → 輪と列の間を縦に進む → パネルの縁へ横に
             if (orbit) {
                 const upper = rect.top + rect.height / 2 - box.top < cy;
-                const side = left ? orbit.sync : orbit.review;
-                const diagonal = left ? (upper ? orbit.talk : orbit.design) : (upper ? orbit.write : orbit.score);
+                const side = left ? orbit.research : orbit.review;
+                const diagonal = left ? (upper ? orbit.talk : orbit.sync) : (upper ? orbit.write : orbit.score);
                 const { j, n } = lanes.get(panel) || { j: 0, n: 1 };
                 const shift = (j - (n - 1) / 2) * 6;
                 const gapY = upper ? (diagonal.bottom + side.top) / 2 - shift : (side.bottom + diagonal.top) / 2 + shift;

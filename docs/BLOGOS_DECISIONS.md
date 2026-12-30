@@ -3701,6 +3701,32 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Repositories/SyncRunRepository（countRunning）、app/Services/Sync/SyncStatusService、app/Services/Dashboard/AiCrewService、app/Http/Controllers/ReactorController（sync）、resources/views/partials/sync-poll。
 * テスト：AiCrewTest（実行中の同期の記録と、止まったとみなす記録・10秒ごとの読み直しの sync）。
 
+### 項目211：定期実行のパネルの中身を、AI の稼働状況の「同期」が数えている処理の内訳にする（2026-12-30）
+
+利用者の指摘：定期実行の画面で今すぐ実行してトップページを開くと、AI の稼働状況の同期のパネルは「待機中→実行中→休憩中」と移るが、定期実行のパネルは何も変わらない。
+
+食い違いの理由：AI の稼働状況の同期は、裏の処理の待ち行列（jobs）のうち AI を使わない処理（同期・Google のデータの取得・インデックスの確認・PageSpeed の測定など）と、実行中の同期の記録を数えている。定期実行のパネルは、定期実行の13件の前回の結果だけを出していた。2つは同じものを数えていない（cron の中で直接動く定期実行は jobs に入らず、画面から始めた処理は jobs に入る）。
+
+**D-211-01 定期実行のパネルの中身と読み直し**
+* 定期実行のパネルには、同期の役が数えている処理の内訳を、定期実行の13件の行として出す（同期の役の数え方は変えない）。
+  * 処理中の jobs と、止まったとみなさない実行中の同期の記録は「実行中」、待っている jobs は「待機中」にする。
+  * 終わった結果は、定期実行の記録（scheduled_task_runs）の最新を見る（実行中のまま止まった記録は失敗）。WordPress との同期は、選んでいるブログの同期の記録（sync_runs）の方が新しければ、そちらを使う。
+* 出すのは3行で、並びは 実行中 → 待機中 → 失敗 → 要対応 → それ以外（新しい順）。行の状態は、行の右端（今までの値の位置）に出す。
+  * 失敗は必ず出す。次に成功すれば成功に戻り、失敗が出続けることはない。
+  * 「WordPress の更新の確認」で公開停止のプラグインが見つかったときは「要対応」のままにし、失敗と同じく必ず出す（失敗の次）。
+* パネルの下の線は、左右の列のパネルとそろえたままにする。
+* 10秒ごとの読み直し（アークリアクター・AI の稼働状況と同じもの）で定期実行のパネルの中身も読み直し、同期が動いている状態から休みに戻ったら、画面を読み込み直す（使っていないときだけ）。
+* これにより、項目210 の D-210-02（同期の行だけを切り替える読み直し）は、この読み直しに置き換えた。sync-poll は、ironman のトップページでは使わない。
+
+**D-211-02 AI の稼働状況のパネルの並びと、同期と定期実行の線**
+* PC とワイドモニター：アークリアクターの上から時計回りに、立案→執筆→検閲→採点→作図（下）→同期（左下）→調査（左）→会話。
+* iPad：アークリアクターの下の段を、左から 同期→調査→作図→会話 にする。
+* 同期のパネルと定期実行のパネルを線でつなぐ。同期が動いているときは、その線を流し、定期実行のパネルも、マウスを乗せたときと同じ流れの表示にする。
+  * 同期のパネルにマウスを乗せても流れは出さない（今までどおり）。定期実行のパネルにマウスを乗せたときの流れと、アークリアクターと定期実行のパネルの線は今までどおり。
+
+* 実装：app/Services/Dashboard/ScheduleRowsService（新規）、app/Http/Controllers/DashboardController・ReactorController（schedule）、resources/views/themes/ironman/components/dashboard/schedule-panel・schedule-panel-body（新規）、resources/views/themes/ironman/dashboard/index、resources/views/partials/sync-poll（D-210 の前に戻した）、public/themes/ironman/js/dashboard/schedule.js（新規）・crew.js・connectors.js、public/themes/ironman/css/components/dashboard-panels.css。
+* テスト：ScheduleRowsTest（新規。並び・失敗から成功に戻ること・10秒ごとの読み直しの schedule・並びの CSS）、DashboardStatusTest、AiCrewTest。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |

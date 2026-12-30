@@ -8,9 +8,10 @@
    ・立案（真上の役）・記事ステータス・アクセス解析の上の縁と、教材・提携・定期実行・DB の使用率の下の縁をそろえる
      （左右の列は2段の高さいっぱいに伸ばし、余りを SEOスコア・DB の使用率のパネルで吸う）
    ・役のパネルは、上下の3つずつを横長にし、アークリアクターの外の輪にかかる部分を、輪を囲む16角形に沿って削る（削る形は js/dashboard/crew.js）。
-     横の2つ（同期・検閲）は縦長。画像はどれも 88px
+     横の2つ（調査・検閲）は縦長。画像はどれも 88px。並びは上から時計回りに 立案・執筆・検閲・採点・作図・同期・調査・会話
+     （D-211-02。以前は真下が調査・左下が作図・左が同期）。同期（定期実行のパネルの処理を数える）は、定期実行のパネルと線でつなぐ
    iPad の横向きの幅（1025〜1279px。D-207-01）：PC と同じ3列にし、真ん中の列の幅（--c）は画面の幅の 39%（420〜500px）。
-   ・役のパネルは、アークリアクターの上に4つ（左から立案・執筆・検閲・採点）・下に4つ（左から調査・作図・同期・会話）。縦長にし、
+   ・役のパネルは、アークリアクターの上に4つ（左から立案・執筆・検閲・採点）・下に4つ（左から同期・調査・作図・会話。D-211-02。以前は調査・作図・同期・会話）。縦長にし、
      アークリアクターの外の輪にかかる角を、輪を囲む16角形に沿って削る（削る形は js/dashboard/crew.js）。真ん中の2つは高く、外の2つは低く置く
    ・左右の列が細くなるため、行の文字を少し小さくし、DB の使用率は円グラフの下に名前を出す
    狭い幅（1024px 以下）：今までどおり、上から順に並べる（AI の稼働状況は横に並べる）
@@ -106,14 +107,14 @@
     .hud-crew-panel[data-crew="write"] { --crew-x: 232.5px; --crew-y: -193px; }
     .hud-crew-panel[data-crew="review"] { --crew-x: 272px; --crew-y: 0px; }
     .hud-crew-panel[data-crew="score"] { --crew-x: 232.5px; --crew-y: 193px; }
-    .hud-crew-panel[data-crew="research"] { --crew-x: 0px; --crew-y: 256px; }
-    .hud-crew-panel[data-crew="design"] { --crew-x: -232.5px; --crew-y: 193px; }
-    .hud-crew-panel[data-crew="sync"] { --crew-x: -272px; --crew-y: 0px; }
+    .hud-crew-panel[data-crew="design"] { --crew-x: 0px; --crew-y: 256px; }
+    .hud-crew-panel[data-crew="sync"] { --crew-x: -232.5px; --crew-y: 193px; }
+    .hud-crew-panel[data-crew="research"] { --crew-x: -272px; --crew-y: 0px; }
     .hud-crew-panel[data-crew="talk"] { --crew-x: -232.5px; --crew-y: -193px; }
 
     /* 横長のパネル（上下の3つずつ）：画像（88px）を外側（左の列は左、右の列は右。真上・真下は左）に、題名・状態・数を内側に並べる。
        削った側（上の3つは下、下の3つは上）は、中身が削った所にかからないよう余白を広げる */
-    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="design"], [data-crew="research"], [data-crew="score"]) {
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="sync"], [data-crew="design"], [data-crew="score"]) {
         display: grid;
         grid-template-columns: 88px minmax(0, 1fr);
         grid-template-rows: auto 1fr auto;
@@ -125,32 +126,32 @@
     }
 
     .hud-core > .hud-crew .hud-crew-panel[data-crew="write"] { padding: 8px 10px 22px 22px !important; }
-    .hud-core > .hud-crew .hud-crew-panel[data-crew="design"] { padding: 22px 22px 8px 10px !important; }
+    .hud-core > .hud-crew .hud-crew-panel[data-crew="sync"] { padding: 22px 22px 8px 10px !important; }
     .hud-core > .hud-crew .hud-crew-panel[data-crew="score"] { padding: 22px 10px 8px 22px !important; }
     .hud-core > .hud-crew .hud-crew-panel[data-crew="plan"] { width: 216px; height: 148px; padding: 6px 10px 46px !important; }
-    .hud-core > .hud-crew .hud-crew-panel[data-crew="research"] { width: 216px; height: 148px; padding: 46px 10px 6px !important; }
+    .hud-core > .hud-crew .hud-crew-panel[data-crew="design"] { width: 216px; height: 148px; padding: 46px 10px 6px !important; }
 
-    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="design"], [data-crew="research"], [data-crew="score"]) .hud-crew-figure {
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="sync"], [data-crew="design"], [data-crew="score"]) .hud-crew-figure {
         grid-column: 1;
         grid-row: 1 / 4;
         width: 88px;
         margin: 0;
     }
 
-    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="design"], [data-crew="research"], [data-crew="score"]) .hud-panel-head {
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="sync"], [data-crew="design"], [data-crew="score"]) .hud-panel-head {
         grid-column: 2;
         grid-row: 1;
         margin-bottom: 2px;
     }
 
-    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="design"], [data-crew="research"], [data-crew="score"]) .hud-crew-state {
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="sync"], [data-crew="design"], [data-crew="score"]) .hud-crew-state {
         grid-column: 2;
         grid-row: 2;
         margin: 0;
         text-align: center;
     }
 
-    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="design"], [data-crew="research"], [data-crew="score"]) .hud-crew-count {
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="talk"], [data-crew="plan"], [data-crew="write"], [data-crew="sync"], [data-crew="design"], [data-crew="score"]) .hud-crew-count {
         grid-column: 2;
         grid-row: 3;
         text-align: center;
@@ -256,7 +257,7 @@
     }
 
     /* 下の4つは、削った側（上）に余白を取り、中身を下に寄せる */
-    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="research"], [data-crew="design"], [data-crew="sync"], [data-crew="talk"]) {
+    .hud-core > .hud-crew .hud-crew-panel:is([data-crew="sync"], [data-crew="research"], [data-crew="design"], [data-crew="talk"]) {
         justify-content: flex-end;
         padding: 54px 6px 8px !important;
     }
@@ -271,9 +272,9 @@
     .hud-crew-panel[data-crew="write"] { --crew-x: calc(-4px - var(--w) / 2); --crew-y: calc(-1 * (var(--yi) + var(--h) / 2)); }
     .hud-crew-panel[data-crew="review"] { --crew-x: calc(4px + var(--w) / 2); --crew-y: calc(-1 * (var(--yi) + var(--h) / 2)); }
     .hud-crew-panel[data-crew="score"] { --crew-x: calc(12px + var(--w) * 1.5); --crew-y: calc(-1 * (var(--yo) + var(--h) / 2)); }
-    .hud-crew-panel[data-crew="research"] { --crew-x: calc(-12px - var(--w) * 1.5); --crew-y: calc(var(--yo) + var(--h) / 2); }
-    .hud-crew-panel[data-crew="design"] { --crew-x: calc(-4px - var(--w) / 2); --crew-y: calc(var(--yi) + var(--h) / 2); }
-    .hud-crew-panel[data-crew="sync"] { --crew-x: calc(4px + var(--w) / 2); --crew-y: calc(var(--yi) + var(--h) / 2); }
+    .hud-crew-panel[data-crew="sync"] { --crew-x: calc(-12px - var(--w) * 1.5); --crew-y: calc(var(--yo) + var(--h) / 2); }
+    .hud-crew-panel[data-crew="research"] { --crew-x: calc(-4px - var(--w) / 2); --crew-y: calc(var(--yi) + var(--h) / 2); }
+    .hud-crew-panel[data-crew="design"] { --crew-x: calc(4px + var(--w) / 2); --crew-y: calc(var(--yi) + var(--h) / 2); }
     .hud-crew-panel[data-crew="talk"] { --crew-x: calc(12px + var(--w) * 1.5); --crew-y: calc(var(--yo) + var(--h) / 2); }
 
     /* 削ったパネルの枠の線（js/dashboard/crew.js が描いた形の輪） */
@@ -409,6 +410,34 @@
 
 .hud-task-rows li[data-state="warn"] .hud-row-dot { background: var(--im-gold); box-shadow: 0 0 6px var(--im-gold); }
 .hud-task-rows li[data-state="error"] .hud-row-dot { background: var(--im-red); box-shadow: 0 0 6px var(--im-red); }
+
+/* 動いている・待っている処理（D-211-01）：実行中は青で点を点滅、待機中は金。最後の結果の色（data-state）より優先する */
+.hud-task-rows li[data-run="running"] .hud-row-num {
+    color: var(--im-cyan-bright);
+    text-shadow: 0 0 8px rgba(102, 217, 255, 0.8);
+}
+
+.hud-task-rows li[data-run="running"] .hud-row-dot {
+    background: var(--im-cyan);
+    box-shadow: 0 0 8px var(--im-cyan);
+    animation: hudBlink 1s steps(2, jump-none) infinite;
+}
+
+.hud-task-rows li[data-run="waiting"] .hud-row-num { color: var(--im-gold); }
+.hud-task-rows li[data-run="waiting"] .hud-row-dot { background: var(--im-gold); box-shadow: 0 0 6px var(--im-gold); }
+.hud-task-rows li[data-run="none"] .hud-row-num { color: var(--im-text-dim); }
+
+/* 同期の役が動いている間の定期実行のパネル：マウスを乗せたときと同じ（背景の光・枠を流れる電気。js/dashboard/crew.js。D-211-02） */
+.hud-panel.is-crew-linked {
+    background:
+        linear-gradient(180deg,
+            color-mix(in srgb, var(--hud-accent) 20%, transparent) 0%,
+            color-mix(in srgb, var(--hud-accent) 8%, transparent) 100%);
+    box-shadow: inset 0 0 34px color-mix(in srgb, var(--hud-accent) 22%, transparent);
+}
+
+.hud-panel.is-crew-linked > .hud-panel-flow { opacity: 1; }
+.hud-panel.is-crew-linked > .hud-panel-flow path { animation-play-state: running; }
 
 
 /* ==========================================================

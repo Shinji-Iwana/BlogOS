@@ -9,7 +9,8 @@
       ・左：記事ステータス・SEOスコア・教材・提携、右：アクセス解析・収益サマリー・AI の残高・DB の使用率
       ・狭い幅では、アークリアクターと左右の列の下に、AI の稼働状況を横に並べ、その下に定期実行
     ・SYSTEM STATUS の帯と、AI の稼働状況の見出しの帯は出さない（全体の状態は、アークリアクターの色で分かるため。D-206-01）
-    ・アークリアクターの色・動きは、開いている間も 10秒ごとに切り替える（js/script.js。パネルの中身は、読み込み直したとき）
+    ・アークリアクターの色・動きは、開いている間も 10秒ごとに切り替える（js/script.js。パネルの中身は、読み込み直したとき。
+      ただし AI の稼働状況と定期実行のパネルは、同じ読み直しで切り替える。js/dashboard/crew.js・schedule.js。D-211-01）
     ・パソコンの幅では、アークリアクターから全てのパネルへ薄い線を引き、マウスを乗せているパネルと動いている役のパネルの線を明るくして電気を流す
       （js/dashboard/connectors.js・crew.js。D-73-03・D-206-01）
     ・種類ごとの入口のパネルは、ヘッダーのメニューバーに移した（記事・AI・収益・画像・分析・管理。D-167-01）
@@ -87,7 +88,7 @@
 
             {{-- 定期実行（以前の「同期」「定期実行」「WordPress」のパネルをまとめたもの） --}}
             <div class="hud-schedule-slot">
-                @include('themes.ironman.components.dashboard.schedule-panel', ['panels' => $panels, 'scheduleNotice' => $scheduleNotice])
+                @include('themes.ironman.components.dashboard.schedule-panel', ['panels' => $panels, 'schedule' => $schedule, 'sync' => $syncStatus['state'] ?? 'idle'])
             </div>
         </div>
 
@@ -95,13 +96,10 @@
         </div>
 
 
-        @if ($syncStatus)
-            @include('partials.sync-poll')
-        @endif
-
         <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/connectors.js') }}" defer></script>
         <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/crew.js') }}" defer></script>
         <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/details.js') }}" defer></script>
+        <script src="{{ app(\App\Services\ThemeService::class)->assetUrl('js/dashboard/schedule.js') }}" defer></script>
 
         {{-- 未確認のお知らせのポップアップ（D-74） --}}
         @include('notices.popup')

@@ -1,41 +1,11 @@
 {{--
-    定期実行のパネル（ironman のトップページ。D-206-01）。以前の「同期」「定期実行」「WordPress」の3つのパネルを1つにまとめたもの
-    上に「全○件：正常○ ／ 注意○ ／ 要対応○」、その下に、WordPress との同期（以前の「同期」）・WordPress の更新の確認（以前の「WordPress」）・
-    止まっている疑いと失敗した定期実行（以前の「定期実行」）を1行ずつ。パネルの判定と色は、行の中で一番悪い状態
-    同期の行の値は id="sync-state"（partials/sync-poll が、実行中の表示を更新する）
-    受け取る値：$panels（状態のパネル。key ごと）、$scheduleNotice（DashboardDataService::notices の scheduleNotice）
+    定期実行のパネル（ironman のトップページ。D-206-01・D-211-01）。
+    AI の稼働状況の「同期」が数える裏の処理の詳しい版。処理は定期実行の13件の種類ごとにまとめ、3つを
+    実行中 → 待機中 → 失敗 → 要対応 → それ以外（新しい順）で出す（App\Services\Dashboard\ScheduleRowsService）。
+    中身（components/dashboard/schedule-panel-body）は、開いている間、アークリアクターと同じ 10秒ごとの読み直し
+    （api.reactor.status の schedule）で入れ替える（js/dashboard/schedule.js）
+    受け取る値：$schedule（ScheduleRowsService::build の結果）、$panels（状態のパネル。key ごと。履歴へのリンク）、$sync（選択中のブログの同期の状態。running・queued・idle）
 --}}
-@php
-    $rowOf = fn (array $panel, string $label) => ['label' => $label, 'value' => $panel['value'], 'state' => $panel['state'], 'note' => implode(' ／ ', $panel['lines']), 'id' => $panel['key'] === 'sync' ? 'sync-state' : null];
-    $rows = [$rowOf($panels['sync'], 'WordPress との同期'), $rowOf($panels['wordpress'], 'WordPress の更新の確認')];
-    if ($scheduleNotice['stopped']) {
-        $rows[] = ['label' => '定期実行', 'value' => '停止の疑い', 'state' => 'error', 'note' => '26時間以上動いていません（cron を確認）', 'id' => null];
-    }
-    foreach ($scheduleNotice['failed'] as $failed) {
-        $rows[] = ['label' => $failed, 'value' => '失敗', 'state' => 'error', 'note' => '', 'id' => null];
-    }
-    $total = count(\App\Support\ScheduledTasks::TASKS);
-    $error = count(array_filter($rows, fn ($row) => $row['state'] === 'error'));
-    $warn = count(array_filter($rows, fn ($row) => $row['state'] === 'warn'));
-    $state = $error > 0 ? 'error' : ($warn > 0 ? 'warn' : 'ok');
-@endphp
-<section class="hud-panel hud-status-panel hud-schedule-panel" data-state="{{ $state }}">
-    @include('themes.ironman.components.dashboard.panel-head', ['code' => 'SCHEDULE', 'label' => '定期実行', 'state' => $state])
-    <p class="hud-hero-sub">
-        全{{ $total }}件：正常 {{ max(0, $total - $error - $warn) }}
-        @if ($warn > 0)／ <span class="text-warn">注意 {{ $warn }}</span>@endif
-        @if ($error > 0)／ <span class="text-error">要対応 {{ $error }}</span>@endif
-    </p>
-    <ul class="hud-rows hud-task-rows">
-        @foreach ($rows as $row)
-            <li data-state="{{ $row['state'] }}">
-                <span class="hud-row-dot"></span>
-                <span class="hud-row-name">{{ $row['label'] }}@if ($row['note'] !== '')<small>{{ $row['note'] }}</small>@endif</span>
-                <span class="hud-row-num" @if ($row['id']) id="{{ $row['id'] }}" @endif>{{ $row['value'] }}</span>
-            </li>
-        @endforeach
-    </ul>
-    <footer class="hud-panel-foot">
-        <a href="{{ $panels['schedule']['url'] }}">定期実行履歴</a>
-    </footer>
+<section class="hud-panel hud-status-panel hud-schedule-panel" data-state="{{ $schedule['state'] }}" data-sync="{{ $sync }}">
+    @include('themes.ironman.components.dashboard.schedule-panel-body', ['schedule' => $schedule, 'url' => $panels['schedule']['url']])
 </section>

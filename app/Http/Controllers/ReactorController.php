@@ -28,7 +28,24 @@ class ReactorController extends Controller
             'crew'   => app(\App\Services\Dashboard\AiCrewService::class)->status(),
             // 選択中のブログの同期の状態（running・queued・idle）。開いた後に始まった同期を、定期実行のパネルに出す（partials/sync-poll。D-210-02）
             'sync'   => $data['syncStatus']['state'] ?? 'idle',
+            // 定期実行のパネルの中身（D-211-01。js/dashboard/schedule.js が入れ替える）
+            'schedule' => $this->schedule($data),
         ]);
+    }
+
+    /**
+     * 定期実行のパネルの中身（判定と HTML）
+     *
+     * @return array{state: string, html: string}
+     */
+    protected function schedule(array $data): array
+    {
+        $schedule = app(\App\Services\Dashboard\ScheduleRowsService::class)->build($data);
+
+        return [
+            'state' => $schedule['state'],
+            'html'  => view('themes.ironman.components.dashboard.schedule-panel-body', ['schedule' => $schedule, 'url' => route('scheduled-tasks.runs')])->render(),
+        ];
     }
 
     /**

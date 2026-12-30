@@ -49,6 +49,8 @@ class DashboardController extends Controller
             'systemBusy'   => $this->statusService->busy($data),
             // AI の稼働状況（ironman のトップページ。D-164-03）
             'aiCrew'       => app(\App\Services\Dashboard\AiCrewService::class)->status(),
+            // 定期実行のパネルの行（ironman のトップページだけ。D-211-01）
+            'schedule'     => app(\App\Services\ThemeService::class)->current() === \App\Support\Animations::THEME ? app(\App\Services\Dashboard\ScheduleRowsService::class)->build($data) : null,
             // 数字のパネル（記事ステータス・アクセス解析・収益サマリー・SEOスコア・DB の使用率。ironman のトップページだけ。D-206）
             'overview'     => $this->overview($data['selectedBlog']),
             'noticePopup'  => $this->noticePopup($request, $notices),
