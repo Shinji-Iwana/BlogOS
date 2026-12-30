@@ -203,9 +203,9 @@ class PageSpeedTest extends TestCase
             ->assertSee('改善が必要（LCP 2.9秒 / INP 180ms / CLS 0.05）')
             // 合格しなかった項目は、端末ごとのパネルの共通の表（最初は区分の順。D-194-04）
             ->assertDontSee('携帯：合格しなかった項目（1件）')
-            ->assertSeeInOrder(['<h2>携帯：合格しなかった項目</h2>', '<p class="list-count">全1件</p>', '区分<span class="list-sort-icon" aria-label="昇順">↑</span>', 'ユーザー補助 / SEO', '画像要素に [alt] 属性が指定されていません', '<h2>デスクトップ：合格しなかった項目</h2>', '<p class="list-count">全0件</p>'], false)
+            ->assertSeeInOrder(['<h2>携帯：合格しなかった項目</h2>', '<p class="list-count">全 1<span class="num-unit">件</span></p>', '区分<span class="list-sort-icon" aria-label="昇順">↑</span>', 'ユーザー補助 / SEO', '画像要素に [alt] 属性が指定されていません', '<h2>デスクトップ：合格しなかった項目</h2>', '<p class="list-count">全 0<span class="num-unit">件</span></p>'], false)
             // 測定の記録は「PageSpeed Insights測定履歴」パネル（共通の一覧パネル。最初は日時の新しい順。D-194-03）
-            ->assertSeeInOrder(['id="list-article-pagespeed-runs-panel"', '<p class="list-count">全2件</p>', '日時<span class="list-sort-icon" aria-label="降順">↓</span>'], false)
+            ->assertSeeInOrder(['id="list-article-pagespeed-runs-panel"', '<p class="list-count">全 2<span class="num-unit">件</span></p>', '日時<span class="list-sort-icon" aria-label="降順">↓</span>'], false)
             ->assertDontSee('測定の記録（')
             ->assertSee('今すぐ測定');
 
@@ -275,7 +275,7 @@ class PageSpeedTest extends TestCase
             ->assertSeeInOrder(['<h2>多い問題', '画像要素に [alt] 属性が指定されていません', 'ユーザー補助 / SEO', '2件'], false)
             // トップページの合格しなかった項目は、「トップページ」パネルの下の別のパネルの共通の表（最初は区分の順。D-196-01。以前はたたんだ列挙）
             ->assertDontSee('：合格しなかった項目（')
-            ->assertSeeInOrder(['<h2>トップページ（携帯）</h2>', 'トップページを今すぐ測定', '<h2>トップページ（携帯）：合格しなかった項目</h2>', '最新の測定（', '<p class="list-count">全2件</p>',
+            ->assertSeeInOrder(['<h2>トップページ（携帯）</h2>', 'トップページを今すぐ測定', '<h2>トップページ（携帯）：合格しなかった項目</h2>', '最新の測定（', '<p class="list-count">全 2<span class="num-unit">件</span></p>',
                 '区分<span class="list-sort-icon" aria-label="昇順">↑</span>', 'パフォーマンス', 'Speed Index', '4.6 秒', '70', 'ユーザー補助 / SEO', '画像要素に [alt] 属性が指定されていません', '<h2>記事のまとめ'], false)
             // 記事ごとの最新の結果は、点数の低い順
             ->assertSeeInOrder(['記事2', '記事1'])
@@ -283,8 +283,8 @@ class PageSpeedTest extends TestCase
             // 多い問題・記事ごとの最新の結果は、共通の一覧パネルと同じ見た目。最初の並びは見出しに ↑ ↓（D-177-01）。以前の「並び：」のリンクはなくした
             ->assertDontSee('表示件数：')
             ->assertDontSee('並び：')
-            ->assertSeeInOrder(['<h2>多い問題', '<p class="list-count">全1件</p>', '>記事の数<span class="list-sort-icon" aria-label="降順">↓</span>', '全1件を表示',
-                '<h2>記事ごとの最新の結果', '<p class="list-count">全2件</p>', '>パフォーマンス<span class="list-sort-icon" aria-label="昇順">↑</span>', '記事2', '記事1', '全2件を表示'], false);
+            ->assertSeeInOrder(['<h2>多い問題', '<p class="list-count">全 1<span class="num-unit">件</span></p>', '>記事の数<span class="list-sort-icon" aria-label="降順">↓</span>', '全 1<span class="num-unit">件</span> を表示',
+                '<h2>記事ごとの最新の結果', '<p class="list-count">全 2<span class="num-unit">件</span></p>', '>パフォーマンス<span class="list-sort-icon" aria-label="昇順">↑</span>', '記事2', '記事1', '全 2<span class="num-unit">件</span> を表示'], false);
 
         // パフォーマンスの降順（高い順）に並べ替える
         $this->get(route('pagespeed.index', ['articles_sort' => 'performance', 'articles_dir' => 'desc']))->assertOk()
@@ -294,7 +294,7 @@ class PageSpeedTest extends TestCase
         $this->get(route('pagespeed.index', ['strategy' => 'desktop']))->assertOk()
             ->assertSee('記事のまとめ（デスクトップ）')
             // 測っていない端末も、合格しなかった項目のパネルを出す。並べ替えのリンクは端末を引き継ぐ
-            ->assertSeeInOrder(['<h2>トップページ（デスクトップ）：合格しなかった項目</h2>', 'まだ測っていません。', '<p class="list-count">全0件</p>'], false)
+            ->assertSeeInOrder(['<h2>トップページ（デスクトップ）：合格しなかった項目</h2>', 'まだ測っていません。', '<p class="list-count">全 0<span class="num-unit">件</span></p>'], false)
             ->assertSee('strategy=desktop&amp;home_audits_sort=category', false)
             ->assertSee('測った記事：1件');
 

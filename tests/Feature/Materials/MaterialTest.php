@@ -139,7 +139,7 @@ class MaterialTest extends TestCase
         $this->get(route('materials.index'))->assertOk()->assertSee('いちばんやさしいJavaScriptの教本 第2版');
         $this->get(route('articles.show', ['type' => 'posts', 'id' => $this->post->id]))->assertOk()
             // 種類・教材・記録の元・見直しを列に分けた表（D-82-04）。共通の一覧パネル（全○件・見出しでの並べ替え。D-193-01）
-            ->assertSeeInOrder(['紹介している教材</span>', '全3件', '>種類</a></th>', '>教材</a></th>', '>記録の元</a></th>', '<th>見直し</th>',
+            ->assertSeeInOrder(['紹介している教材</span>', '全 3<span class="num-unit">件</span>', '>種類</a></th>', '>教材</a></th>', '>記録の元</a></th>', '<th>見直し</th>',
                 'data-label="種類">書籍</td>', '>いちばんやさしいJavaScriptの教本 第2版</a>', '本文から検出</td>'], false);
 
         // 同期で本文が変わり、リンクがなくなったら、記録も消す
@@ -176,7 +176,7 @@ class MaterialTest extends TestCase
         $this->assertSame('教材の情報を更新した', $this->reason($record));
         // 見直しが必要な記事は共通の表（全○件・見出しでの並べ替え・最初は記事のタイトルの順（↑）。行ごとの操作は右端。D-193-06）
         $this->get(route('materials.reviews.index'))->assertOk()->assertSee('教材の情報を更新した')
-            ->assertSeeInOrder(['<p class="list-count">全1件</p>', '記事<span class="list-sort-icon" aria-label="昇順">↑</span>', 'value="posts:' . $this->post->id . '"', 'このままでよい'], false);
+            ->assertSeeInOrder(['<p class="list-count">全 1<span class="num-unit">件</span></p>', '記事<span class="list-sort-icon" aria-label="昇順">↑</span>', 'value="posts:' . $this->post->id . '"', 'このままでよい'], false);
 
         // 人が見直した（このままでよい）
         $this->post(route('materials.reviews.mark'), $this->selected(['target' => "posts:{$this->post->id}"]))->assertRedirect();
@@ -249,7 +249,7 @@ class MaterialTest extends TestCase
         // 情報の案：チェックした項目だけを写す
         // 新しい教材の候補は、共通の一覧パネル（最初は ID の昇順。ID から候補の確認の画面。新しい版の元の教材の列。D-197-01）
         $this->get(route('materials.suggestions.index'))->assertOk()
-            ->assertSeeInOrder(['id="list-material-candidates-panel"', '<p class="list-count">全1件</p>', 'ID<span class="list-sort-icon" aria-label="昇順">↑</span>',
+            ->assertSeeInOrder(['id="list-material-candidates-panel"', '<p class="list-count">全 1<span class="num-unit">件</span></p>', 'ID<span class="list-sort-icon" aria-label="昇順">↑</span>',
                 'href="' . route('materials.suggestions.show', ['id' => $candidate->id]) . '"', 'いちばんやさしいJavaScriptの教本 第3版', e($book->name)], false);
         $this->get(route('materials.suggestions.show', ['id' => $research->id]))->assertOk()->assertSee('基礎を学べる入門書。');
         $this->post(route('materials.suggestions.apply', ['id' => $research->id]), $this->selected([

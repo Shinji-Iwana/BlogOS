@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
  * 表で出す一覧の、ページ送り（全画面で共通。D-98-01）。
  *
  * 表で出す一覧は、全て1ページ最大50件で、ページに分けて全件を出す。
- * 表の上には、表示件数の行（partials/history-count）を出す。
+ * 表の上には「全○件」、表の下には共通のページ送り（->links('partials.list.pager')）を出す（D-216-01。以前は表示件数の行 partials/history-count）。
  * DB から読む一覧は ->paginate(ListPage::PER_PAGE, ['*'], $pageName)->withQueryString()、
  * 画面のために集めた配列・コレクションは ListPage::of() でページに分ける。
  * 1つの画面に表が複数あるときは、表ごとに別のページの名前（$pageName）を使う。

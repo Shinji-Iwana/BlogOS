@@ -21,7 +21,7 @@
 
     <section class="panel list-panel" id="ai-crew-sources-panel">
         @include('partials.panel-title', ['title' => '実行元'])
-        <p class="list-count">全{{ number_format($sources->total()) }}件</p>
+        @include('partials.list.count', ['total' => $sources->total()])
         <div class="list-table-scroll" data-list-scroll>
             <table class="data list-table" style="width:100%;">
                 <thead>

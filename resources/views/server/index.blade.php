@@ -10,18 +10,8 @@
 @section('content')
 
     @php
-        $size = function (?int $bytes): string {
-            if ($bytes === null) {
-                return '読み取れない';
-            }
-            foreach (['GB' => 1024 ** 3, 'MB' => 1024 ** 2, 'KB' => 1024] as $unit => $base) {
-                if ($bytes >= $base) {
-                    return number_format($bytes / $base, 1) . ' ' . $unit;
-                }
-            }
-
-            return number_format($bytes) . ' B';
-        };
+        // 容量は「値＋単位」（間に空白を入れない）で、単位は数字より少し小さく（D-217-02）
+        $size = fn (?int $bytes) => \App\Support\NumUnit::html(\App\Support\NumUnit::bytes($bytes));
     @endphp
 
     <h1>XServer情報 @include('partials.tip', ['tip' => "BlogOS が動いているサーバーの、今の状態です（この画面を開いたときに読み取ります。料金はかかりません）。\n読み取るだけで、DB への書き込み・削除はしません。契約上のディスクの残りと、CPU・メモリーの使用量は読み取れないため、XServer のサーバーパネルで確認してください。"])</h1>

@@ -35,7 +35,8 @@
                 <button class="btn-secondary" type="submit" name="action" value="reject" onclick="return confirm('チェックした案を不採用にしますか？');">@include('partials.button-icon', ['to' => 'blogos'])チェックした案を不採用にする</button>
             </p>
 
-            @include('partials.history-count', ['paginator' => $rows, 'order' => '作った順'])
+            {{-- 1件が2行で、入力欄が並ぶため、表の高さは決めない（15行で切らない。D-216-01） --}}
+            @include('partials.list.count', ['total' => $rows->total()])
             <div style="overflow-x:auto;">
                 <table class="data">
                     <thead><tr><th></th><th>記事</th><th>記事種類・細分類</th><th>メインキーワード</th><th>サブキーワード</th><th>主の検索意図</th><th>副の検索意図</th><th>対象のバージョン</th><th>AIの理由</th></tr></thead>
@@ -93,7 +94,7 @@
                     </tbody>
                 </table>
             </div>
-            {{ $rows->links() }}
+            {{ $rows->links('partials.list.pager') }}
         </form>
     @endif
 

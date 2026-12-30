@@ -22,7 +22,7 @@
     @else
         @php
             $currency = $report['currency'];
-            // 金額（円は整数、それ以外は小数2けた）
+            // 金額（円は整数、それ以外は小数2けた）。出すときは NumUnit::html で、¥・% を数字より少し小さくする（文の中の ¥・% も。D-217-01）
             $money = fn (?float $value) => $value === null ? '-' : ($currency === 'JPY' || $currency === null ? '¥' . number_format(round($value)) : number_format($value, 2) . ' ' . $currency);
             // 比較（増減と割合。前の値がなければ出さない）
             $change = function (?float $current, ?float $previous, bool $isMoney = true, int $decimals = 0) use ($money) {
@@ -70,16 +70,16 @@
                 <div class="adsense-figures">
                     <div class="adsense-figure">
                         <div class="adsense-figure-label">本日（現時点まで）</div>
-                        <div class="adsense-figure-value">{{ $money($report['earnings']['today']) }}</div>
+                        <div class="adsense-figure-value">{{ \App\Support\NumUnit::html($money($report['earnings']['today'])) }}</div>
                     </div>
                     @foreach (['yesterday' => '昨日', 'week' => '過去7日間', 'month' => '今月'] as $key => $label)
                         @php $item = $report['earnings'][$key]; @endphp
                         @php $diff = $change($item['value'], $item['compare']); @endphp
                         <div class="adsense-figure">
                             <div class="adsense-figure-label">{{ $label }}</div>
-                            <div class="adsense-figure-value">{{ $money($item['value']) }}</div>
+                            <div class="adsense-figure-value">{{ \App\Support\NumUnit::html($money($item['value'])) }}</div>
                             @if ($diff)
-                                <div class="adsense-change {{ $diff['up'] ? 'adsense-up' : 'adsense-down' }}">{{ $diff['text'] }}</div>
+                                <div class="adsense-change {{ $diff['up'] ? 'adsense-up' : 'adsense-down' }}">{{ \App\Support\NumUnit::html($diff['text']) }}</div>
                                 <div class="adsense-figure-note text-muted">{{ $item['label'] }}</div>
                             @elseif ($key === 'month')
                                 <div class="adsense-figure-note text-muted">前年のデータがありません</div>
@@ -92,9 +92,9 @@
             {{-- 残高 --}}
             <section class="panel">
                 <h2>残高 @include('partials.tip', ['tip' => 'まだ支払われていない収益です。AdSense のアカウント全体の値で、ブログごとには分けられません。'])</h2>
-                <div class="adsense-figure-value">{{ $live['balance'] ?? '-' }}</div>
+                <div class="adsense-figure-value">{{ \App\Support\NumUnit::html($live['balance'] ?? '-') }}</div>
                 @if ($live['lastPayment'])
-                    <p class="text-muted">前回の支払い：{{ $live['lastPayment']['amount'] }}@if ($live['lastPayment']['date'])（{{ $live['lastPayment']['date'] }}）@endif</p>
+                    <p class="text-muted">前回の支払い：{{ \App\Support\NumUnit::html($live['lastPayment']['amount']) }}@if ($live['lastPayment']['date'])（{{ $live['lastPayment']['date'] }}）@endif</p>
                 @endif
             </section>
 
@@ -119,9 +119,9 @@
                         @php $diff = $change($week[$key], $previous[$key], $metric['money'], $metric['decimals']); @endphp
                         <div class="adsense-metric">
                             <div class="adsense-figure-label">{{ $metric['label'] }}@isset($metric['tip']) @include('partials.tip', ['tip' => $metric['tip']])@endisset</div>
-                            <div class="adsense-metric-value">{{ $metric['format']($week[$key]) }}</div>
+                            <div class="adsense-metric-value">{{ \App\Support\NumUnit::html($metric['format']($week[$key])) }}</div>
                             @if ($diff)
-                                <div class="adsense-change {{ $diff['up'] ? 'adsense-up' : 'adsense-down' }}">{{ $diff['text'] }}</div>
+                                <div class="adsense-change {{ $diff['up'] ? 'adsense-up' : 'adsense-down' }}">{{ \App\Support\NumUnit::html($diff['text']) }}</div>
                             @endif
                             <svg class="adsense-spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
                                 <polyline points="{{ $spark(array_map(fn ($day) => (float) ($day[$key] ?? 0), $report['performance']['daily'])) }}" />
@@ -143,8 +143,8 @@
                         <div class="adsense-row">
                             <div class="adsense-row-head">
                                 <span class="adsense-row-name">{{ $row['value'] }}</span>
-                                @if ($diff)<span class="adsense-change {{ $diff['up'] ? 'adsense-up' : 'adsense-down' }}">{{ $diff['text'] }}</span>@endif
-                                <span class="adsense-row-value">{{ $money($row['estimated_earnings']) }}（{{ number_format($row['share'], 1) }}%）</span>
+                                @if ($diff)<span class="adsense-change {{ $diff['up'] ? 'adsense-up' : 'adsense-down' }}">{{ \App\Support\NumUnit::html($diff['text']) }}</span>@endif
+                                <span class="adsense-row-value">{{ \App\Support\NumUnit::html($money($row['estimated_earnings']) . '（' . number_format($row['share'], 1) . '%）') }}</span>
                             </div>
                             <div class="adsense-bar"><span style="width: {{ round($row['estimated_earnings'] / $max * 100, 1) }}%"></span></div>
                             <div class="adsense-bar adsense-bar-previous"><span style="width: {{ round($row['previous'] / $max * 100, 1) }}%"></span></div>

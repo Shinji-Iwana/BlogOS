@@ -57,7 +57,7 @@
                 <tr><th>種類</th><td>{{ \App\Services\Activity\ActivityLogService::KINDS[$filters['kind']] }}</td></tr>
             @endif
         </table>
-        <p class="list-count">全{{ number_format($activities->total()) }}件</p>
+        @include('partials.list.count', ['total' => $activities->total()])
         <div class="list-table-scroll" data-list-scroll>
             <table class="data list-table" style="width:100%;">
                 <thead>

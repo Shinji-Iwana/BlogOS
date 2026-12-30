@@ -206,7 +206,7 @@ class TopicPlanningTest extends TestCase
         $this->assertStringContainsString('配列とは？', $panel);
         $this->assertStringNotContainsString('定数とは？', $panel);
         $this->assertStringNotContainsString('Array（配列操作）', $panel);
-        $this->assertStringContainsString('<p class="list-count">全2件</p>', $panel);
+        $this->assertStringContainsString('<p class="list-count">全 2<span class="num-unit">件</span></p>', $panel);
         // アイコン：企画 → DB（種類が記事の案） → 表示項目
         $db = route('database.blogos-db.index', ['table' => 'topic_suggestions']) . '?' . http_build_query(['searched' => 1, 'f' => ['base.status' => ['pending'], 'base.type' => ['article']]]);
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?data-modal-open="topic-planning-modal" data-modal-mode="ai" title="企画".*?<a href="' . preg_quote(e($db), '#') . '" class="btn-secondary panel-icon-button panel-icon-link" title="DB（記事の題材の提案一覧）".*?data-modal-open="list-topic-suggestions-settings"#su', $panel);

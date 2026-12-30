@@ -52,7 +52,8 @@
 
 {{-- カテゴリで1行（カテゴリ・合計）。行を押す（Enter・スペースでも）と、すぐ下に記事種類ごとの件数の表を開く（右の引き出しの幅でも表で見るため。D-83-03） --}}
 <a id="type-matrix"></a>
-@include('partials.history-count', ['paginator' => $matrixPage, 'order' => 'カテゴリの順'])
+{{-- 行を押すと、下に記事種類の表を開くため、表の高さは決めない（15行で切らない。D-216-01） --}}
+@include('partials.list.count', ['total' => $matrixPage->total()])
 <table class="data type-matrix" style="width:100%;">
     <thead>
         <tr><th>カテゴリ</th><th style="width:5em;">合計</th></tr>
@@ -115,23 +116,31 @@
         @endforeach
     </tbody>
 </table>
-{{ $matrixPage->links() }}
+{{ $matrixPage->links('partials.list.pager') }}
 </section>
 
 <script>
-    // カテゴリの行を押す（Enter・スペースでも）と、すぐ下の記事種類の表を開く・閉じる（D-83-03）
-    document.querySelectorAll('.type-matrix > tbody > .expand-row').forEach((row) => {
-        const toggle = () => {
+    // カテゴリの行を押す（Enter・スペースでも）と、すぐ下の記事種類の表を開く・閉じる（D-83-03）。
+    // ページ送りで表を入れ替えても動くよう、画面全体で受ける（D-216-01）
+    (() => {
+        const matrixRow = (event) => event.target instanceof Element ? event.target.closest('.type-matrix > tbody > .expand-row') : null;
+        const toggle = (row) => {
             const open = row.getAttribute('aria-expanded') !== 'true';
             row.setAttribute('aria-expanded', open ? 'true' : 'false');
             document.getElementById(row.getAttribute('aria-controls')).hidden = !open;
         };
-        row.addEventListener('click', toggle);
-        row.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                toggle();
+        document.addEventListener('click', (event) => {
+            const row = matrixRow(event);
+            if (row) {
+                toggle(row);
             }
         });
-    });
+        document.addEventListener('keydown', (event) => {
+            const row = matrixRow(event);
+            if (row && (event.key === 'Enter' || event.key === ' ')) {
+                event.preventDefault();
+                toggle(row);
+            }
+        });
+    })();
 </script>

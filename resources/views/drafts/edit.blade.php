@@ -102,8 +102,9 @@
             @if ($draftImages->isNotEmpty())
                 @php $imagePage = \App\Support\ListPage::of($draftImages, 'image_page')->fragment('draft-images'); @endphp
                 <a id="draft-images"></a>
-                @include('partials.history-count', ['paginator' => $imagePage, 'order' => '目印の順'])
-                <table class="data">
+                @include('partials.list.count', ['total' => $imagePage->total()])
+                <div class="list-table-scroll" data-list-scroll>
+                <table class="data list-table" style="width:100%;">
                     <thead><tr><th>目印</th><th>種類</th><th>名前・依頼の内容</th><th>状態</th></tr></thead>
                     <tbody>
                         @foreach ($imagePage as $image)
@@ -133,7 +134,9 @@
                         @endforeach
                     </tbody>
                 </table>
-                {{ $imagePage->links() }}
+                </div>
+                {{ $imagePage->links('partials.list.pager') }}
+                @include('partials.list.fit-script')
             @endif
 
             @if ($draft->finish_notes)

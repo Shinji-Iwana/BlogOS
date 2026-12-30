@@ -64,8 +64,9 @@
     @else
         @php $queryPage = \App\Support\ListPage::of($queries, 'query_page')->fragment('queries'); @endphp
         <a id="queries"></a>
-        @include('partials.history-count', ['paginator' => $queryPage, 'order' => '表示回数の多い順'])
-        <table class="data">
+        @include('partials.list.count', ['total' => $queryPage->total()])
+        <div class="list-table-scroll" data-list-scroll>
+        <table class="data list-table" style="width:100%;">
             <thead><tr><th>検索語句</th><th>表示回数</th><th>クリック</th><th>平均順位</th><th>表示された記事</th></tr></thead>
             <tbody>
                 @foreach ($queryPage as $query)
@@ -73,7 +74,9 @@
                 @endforeach
             </tbody>
         </table>
-        {{ $queryPage->links() }}
+        </div>
+        {{ $queryPage->links('partials.list.pager') }}
+        @include('partials.list.fit-script')
     @endif
     </section>
 

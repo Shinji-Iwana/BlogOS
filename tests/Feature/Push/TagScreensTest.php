@@ -134,17 +134,17 @@ class TagScreensTest extends TestCase
         $this->assertStringContainsString('関連している投稿：2件', $html);
         $this->assertStringContainsString('action="' . route('tags.destroy', ['id' => $react->id]) . '"', $html);
 
-        // 関連記事：一覧パネルと同じ部品。検索条件は「タグ：React」、全2件。右端は DB → 設定（D-160-03）
+        // 関連記事：一覧パネルと同じ部品。検索条件は「タグ：React」、全 2<span class="num-unit">件</span>。右端は DB → 設定（D-160-03）
         $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>\s*<span class="panel-title-icons">\s*<a href="[^"]*" class="btn-secondary panel-icon-button panel-icon-link" title="DB（投稿一覧）".*?title="表示項目"#su', $html);
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<tr><th>タグ</th><td>React</td></tr>\s*</table>\s*<p class="list-count">全2件</p>#su', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<tr><th>タグ</th><td>React</td></tr>\s*</table>\s*<p class="list-count">全 2<span class="num-unit">件</span></p>#su', $html);
         $this->assertStringContainsString('<span class="modal-title-text">タグ詳細関連記事表示項目</span>', $html);
         $this->assertStringNotContainsString('<span class="panel-title-text">履歴</span>', $html);
         // DB のアイコンは、関連記事の投稿の ID の集まりで、BlogOS の DB の投稿の一覧を開く
         preg_match('#<a href="([^"]+)" class="btn-secondary panel-icon-button panel-icon-link" title="DB（投稿一覧）"#', $html, $db);
         $dbHtml = $this->get(html_entity_decode($db[1]))->assertOk()->getContent();
-        $this->assertStringContainsString('全2件', $dbHtml);
+        $this->assertStringContainsString('全 2<span class="num-unit">件</span>', $dbHtml);
         $vue = Tag::where('wordpress_id', 21)->sole();
-        $this->get(route('tags.show', ['id' => $vue->id]))->assertOk()->assertSee('<p class="list-count">全1件</p>', false);
+        $this->get(route('tags.show', ['id' => $vue->id]))->assertOk()->assertSee('<p class="list-count">全 1<span class="num-unit">件</span></p>', false);
     }
 
     /**

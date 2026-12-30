@@ -160,7 +160,7 @@ class ScheduledTaskTest extends TestCase
         $this->assertGreaterThan(strpos($html, '<span class="panel-title-text">詳細</span>'), strpos($html, 'id="list-scheduled-task-detail-runs-panel"'));
         $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $panel[0]);
         $this->assertStringContainsString('<tr><th>定期実行</th><td>WordPressとの同期</td></tr>', $panel[0]);
-        $this->assertStringContainsString('<p class="list-count">全2件</p>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全 2<span class="num-unit">件</span></p>', $panel[0]);
         $this->assertStringContainsString('<td data-label="処理" class="cell-num">222</td>', $panel[0]);
         $this->assertStringContainsString('同期の失敗', $panel[0]);
         $this->assertStringNotContainsString('>777</td>', $panel[0]);
@@ -389,7 +389,7 @@ class ScheduledTaskTest extends TestCase
         // 一覧：13個を、メニューの以前の順（ScheduledTasks::MENU）で、共通の一覧の表に出す（全○件・見出しで並べ替え。D-177-01）
         $html = $this->get(route('scheduled-tasks.index'))->assertOk()->getContent();
         $this->assertStringContainsString('<h1>定期実行 ', $html);
-        $this->assertStringContainsString('全13件', $html);
+        $this->assertStringContainsString('全 13<span class="num-unit">件</span>', $html);
         preg_match_all('/<td data-label="定期実行" class="[^"]*"><a href="[^"]+">([^<]+)<\/a><\/td>/', $html, $labels);
         $this->assertSame($all, $labels[1]);
         $this->assertStringContainsString('<a href="' . route('scheduled-tasks.show', ['key' => 'blogs:sync']) . '">WordPressとの同期</a>', $html);

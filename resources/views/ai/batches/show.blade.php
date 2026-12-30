@@ -73,9 +73,9 @@
 
     <section class="panel">
     <h2>記事ごとの結果</h2>
-    @include('partials.history-count', ['paginator' => $items, 'order' => '実行する順'])
-    <div style="overflow-x:auto;">
-        <table class="data">
+    @include('partials.list.count', ['total' => $items->total()])
+    <div class="list-table-scroll" data-list-scroll>
+        <table class="data list-table" style="width:100%;">
             @php $isRevision = $batch->purpose === \App\Enums\AiMode::Revision; @endphp
             <thead><tr><th>記事</th>@if ($batch->trigger === \App\Enums\AiBatchTrigger::Auto && ! $isRevision)<th>理由</th>@endif<th>状態</th>@if ($isRevision)<th>改修範囲</th><th>点数（改修前→編集案）</th>@endif<th>結果</th><th>費用の目安</th><th>メッセージ</th></tr></thead>
             <tbody>
@@ -124,7 +124,8 @@
             </tbody>
         </table>
     </div>
-    {{ $items->links() }}
+    {{ $items->links('partials.list.pager') }}
+    @include('partials.list.fit-script')
     </section>
 
 @endsection

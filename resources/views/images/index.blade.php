@@ -92,7 +92,7 @@
                 @endforeach
             </table>
         @endif
-        <p class="list-count">全{{ number_format($images->total()) }}件</p>
+        @include('partials.list.count', ['total' => $images->total()])
         @if ($images->isEmpty())
             <p>ありません。</p>
         @else

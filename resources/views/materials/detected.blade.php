@@ -33,9 +33,9 @@
             </p>
 
             @php $detectedPage = \App\Support\ListPage::of($detected); @endphp
-            @include('partials.history-count', ['paginator' => $detectedPage, 'order' => '見つけた順'])
-            <div style="overflow-x:auto;">
-                <table class="data">
+            @include('partials.list.count', ['total' => $detectedPage->total()])
+            <div class="list-table-scroll" data-list-scroll>
+                <table class="data list-table" style="width:100%;">
                     <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.detected-check:not(:disabled)').forEach(c => c.checked = this.checked)" checked></th><th>名前</th><th>種類</th><th>リンク</th><th>使っている記事</th></tr></thead>
                     <tbody>
                         @foreach ($detectedPage as $index => $item)
@@ -80,7 +80,8 @@
                     </tbody>
                 </table>
             </div>
-            {{ $detectedPage->links() }}
+            {{ $detectedPage->links('partials.list.pager') }}
+            @include('partials.list.fit-script')
         </form>
     @endif
 

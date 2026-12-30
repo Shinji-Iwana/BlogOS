@@ -31,8 +31,9 @@
         <form method="POST" action="{{ route('drafts.link-switch.push') }}" onsubmit="return confirm('チェックした編集案を、WordPress に反映しますか？');">
             @csrf
             @include('partials.selected-blog-field')
-            @include('partials.history-count', ['paginator' => $drafts, 'order' => '作った順'])
-            <table class="data">
+            @include('partials.list.count', ['total' => $drafts->total()])
+            <div class="list-table-scroll" data-list-scroll>
+            <table class="data list-table" style="width:100%;">
                 <thead><tr><th><input type="checkbox" checked onclick="document.querySelectorAll('.switch-check').forEach(c => c.checked = this.checked)"></th><th>記事</th><th>切り替える・直すリンク</th><th></th></tr></thead>
                 <tbody>
                     @foreach ($drafts as $draft)
@@ -54,7 +55,9 @@
                     @endforeach
                 </tbody>
             </table>
-            {{ $drafts->links() }}
+            </div>
+            {{ $drafts->links('partials.list.pager') }}
+            @include('partials.list.fit-script')
             <p><button type="submit">@include('partials.button-icon', ['to' => 'wordpress'])チェックした編集案を反映する</button></p>
         </form>
     @endif

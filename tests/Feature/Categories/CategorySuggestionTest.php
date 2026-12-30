@@ -47,7 +47,7 @@ class CategorySuggestionTest extends TestCase
         // （正規表現の .*? の連なりは、大きな画面でバックトラックの上限を超えることがあるため、順の確認で見る）
         $this->assertSeeInOrderHtml($html, ['<span class="panel-title-text">条件</span>', '<span class="list-filter-label">親カテゴリ</span>', '<span class="list-filter-label">名前</span>',
             '<span class="list-filter-label">優先度</span>', '<span class="list-filter-label">状態</span>', 'name="f[base.status][]" value="pending" checked>']);
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?<tr><th>状態</th><td>確認待ち</td></tr>\s*</table>\s*<p class="list-count">全3件</p>#su', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?<tr><th>状態</th><td>確認待ち</td></tr>\s*</table>\s*<p class="list-count">全 3<span class="num-unit">件</span></p>#su', $html);
         // 一覧には「登録」「見送り」を出さない（詳細の画面に置く）。変更履歴のテーブルがないため、履歴パネルは出ない
         $this->assertStringNotContainsString('data-category-prefill', $html);
         $this->assertStringNotContainsString(route('topics.review', ['id' => $high->id]), $html);
@@ -58,7 +58,7 @@ class CategorySuggestionTest extends TestCase
         }
         // 状態の条件を外すと、採用・見送りにした案も出す（記事の案・ほかのブログの案は出さない）
         $html = $this->get(route('categories.suggestions.index', ['searched' => 1]))->assertOk()->getContent();
-        $this->assertStringContainsString('<p class="list-count">全5件</p>', $html);
+        $this->assertStringContainsString('<p class="list-count">全 5<span class="num-unit">件</span></p>', $html);
         $this->assertStringContainsString('採用した案', $html);
         $this->assertStringNotContainsString('最初の記事の案', $html);
 
@@ -92,7 +92,7 @@ class CategorySuggestionTest extends TestCase
         $html = $this->get(route('categories.suggestions.show', ['id' => $low->id]))->assertOk()->getContent();
         $this->assertStringNotContainsString('<div class="panel-actions">', $html);
         $this->assertMatchesRegularExpression('#<th>状態</th>\s*<td\s*>不採用</td>#u', $html);
-        $this->assertStringContainsString('<p class="list-count">全2件</p>', $this->get(route('categories.suggestions.index'))->getContent());
+        $this->assertStringContainsString('<p class="list-count">全 2<span class="num-unit">件</span></p>', $this->get(route('categories.suggestions.index'))->getContent());
 
         // カテゴリ一覧の上のリンクから開く（右に「カテゴリごとのアイキャッチ」。D-188-02）
         // カテゴリの立ち上げのリンクは、カテゴリ一覧の上からは外した（D-151-01）

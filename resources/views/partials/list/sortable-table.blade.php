@@ -11,7 +11,7 @@
     [$sortableKey, $sortableDir] = $list->sort();
 @endphp
 <a id="{{ $list->name() }}"></a>
-<p class="list-count">全{{ number_format($sortableRows->total()) }}件</p>
+@include('partials.list.count', ['total' => $sortableRows->total()])
 <div class="list-table-scroll" data-list-scroll>
     <table class="data list-table" style="width:100%;">
         <thead>

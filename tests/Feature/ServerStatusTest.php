@@ -85,8 +85,8 @@ class ServerStatusTest extends TestCase
             ->assertSee('うち ブログA')->assertSee('うち 共通（ブログに属さない）')
             // テーブルの表の列は、テーブル・件数・容量の3つ（ブログごとの件数／容量の列はなくした。D-178-01）
             ->assertDontSee('<span class="text-muted">件数／容量</span>', false)
-            // 新しいテーブルも、日本語名（テーブル名）で全テーブルの一覧へつなぐ
-            ->assertSee('DBの使用量の計算</a>（database_usage_measurements）', false);
+            // 新しいテーブルも、日本語名とテーブル名（括弧なしの薄い色。D-217-03）で全テーブルの一覧へつなぐ
+            ->assertSee('DBの使用量の計算</a> <span class="text-muted">database_usage_measurements</span>', false);
         $this->get(route('database.blogos-db.show', ['table' => 'database_usage_measurements', 'id' => $measurement->id]))->assertOk()
             ->assertSee('data-tip="計算にかかった時間（ミリ秒）。"', false)
             ->assertSeeInOrder(['<h2>関連', 'DBの使用量の内訳（database_usage_items）'], false);
@@ -145,12 +145,12 @@ class ServerStatusTest extends TestCase
             // 2列の表の先頭に、データベース（名前と版）。「/ ○テーブル」は出さない。テーブルの表は閉じた欄の外で、
             // 列はテーブル・件数・容量の3つ（WordPress側で削除済みの列はなくした）。最初は容量の大きい順（↓）（D-178-01）
             ->assertSeeInOrder(['<h2>DB（BlogOS）</h2>', '<tr><th>データベース</th><td>' . $database . '（', '使用率', '<p class="list-count">全',
-                '>テーブル</a></th>', '>件数</a></th>', '>容量（データと索引）<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', '件を表示'], false)
+                '>テーブル</a></th>', '>件数</a></th>', '>容量（データと索引）<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', '件</span> を表示'], false)
             ->assertDontSee('テーブルごとの件数と容量')->assertDontSee('うちWordPress側で削除済み')->assertDontSee('テーブル</p>', false);
         $this->serverPageWithAllTables()
-            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'tags']) . '">タグ</a>（tags）</td>', false)
-            // ほかのテーブルも「日本語名（テーブル名）」で、全テーブルの一覧へつなぐ（D-80）
-            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'scheduled_task_runs']) . '">定期実行の記録</a>（scheduled_task_runs）', false);
+            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'tags']) . '">タグ</a> <span class="text-muted">tags</span></td>', false)
+            // ほかのテーブルも「日本語名 テーブル名」（テーブル名は括弧なしの薄い色。D-217-03）で、全テーブルの一覧へつなぐ（D-80）
+            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'scheduled_task_runs']) . '">定期実行の記録</a> <span class="text-muted">scheduled_task_runs</span>', false);
     }
 
     public function test_prunable_counts_records_past_retention(): void
@@ -202,10 +202,10 @@ class ServerStatusTest extends TestCase
             // 読むだけで、WordPress の DB を変えない
             $this->actingAs(User::factory()->create())->get(route('server.index'))->assertOk()->assertSee('WordPress：' . $blog->display_name)
                 // 2列の表の先頭に、サイトの URL（リンク）→ データベース（名前と版）。以前の表の上の文は出さない（D-178-01）
-                ->assertSeeInOrder(['WordPress：' . $blog->display_name, '<tr><th>サイトの URL</th><td><a href="https://blog.example.test"', '<tr><th>データベース</th><td>' . $schema . '（', '使用率', '<p class="list-count">全1件</p>'], false)
+                ->assertSeeInOrder(['WordPress：' . $blog->display_name, '<tr><th>サイトの URL</th><td><a href="https://blog.example.test"', '<tr><th>データベース</th><td>' . $schema . '（', '使用率', '<p class="list-count">全 1<span class="num-unit">件</span></p>'], false)
                 ->assertDontSee('サイトの URL：')
                 // WordPress の DB のテーブルは、WordPress の DB の一覧へつなぐ（BlogOS の DB の一覧へのリンクにしない。D-81）
-                ->assertSee('<a href="' . route('database.wordpress-db.index', ['schema' => $schema, 'table' => 'wp_options']) . '">サイトの設定</a>（wp_options）', false)
+                ->assertSee('<a href="' . route('database.wordpress-db.index', ['schema' => $schema, 'table' => 'wp_options']) . '">サイトの設定</a> <span class="text-muted">wp_options</span>', false)
                 ->assertDontSee(route('database.blogos-db.index', ['table' => 'wp_options']), false);
             $this->assertSame(2, DB::table("{$schema}.wp_options")->count());
         } finally {

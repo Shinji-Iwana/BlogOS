@@ -11,6 +11,12 @@
 (function () {
     'use strict';
 
+    // 同じ画面で何度読んでも（一覧のパネルと、表だけの画面の部品の両方にあるとき）、動きを1回だけ付ける（D-216-01）
+    if (window.BlogOSListSettingsLoaded) {
+        return;
+    }
+    window.BlogOSListSettingsLoaded = true;
+
     const SEPARATOR = ' / ';
     // 一覧の表の高さ（折り返しのない1行の、この行数分。超える分は、表の中でスクロール）
     const ROWS = 15;

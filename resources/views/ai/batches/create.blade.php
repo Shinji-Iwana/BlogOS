@@ -152,9 +152,9 @@
         </form>
     @endif
 
-    @include('partials.history-count', ['paginator' => $targetPage, 'order' => '実行する順'])
-    <div style="overflow-x:auto;">
-        <table class="data">
+    @include('partials.list.count', ['total' => $targetPage->total()])
+    <div class="list-table-scroll" data-list-scroll>
+        <table class="data list-table" style="width:100%;">
             <thead><tr><th>記事</th><th>最新の評価</th><th>評価日</th>@if ($target === \App\Enums\AiBatchTarget::NeedsReevaluation)<th>理由</th>@endif</tr></thead>
             <tbody>
                 @forelse ($targetPage as $row)
@@ -170,7 +170,8 @@
             </tbody>
         </table>
     </div>
-    {{ $targetPage->links() }}
+    {{ $targetPage->links('partials.list.pager') }}
+    @include('partials.list.fit-script')
 
     </section>
 

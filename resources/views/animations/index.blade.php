@@ -43,7 +43,7 @@
 
     <section class="panel list-panel">
         @include('partials.panel-title', ['title' => '一覧'])
-        <p class="list-count">全{{ count($items) }}件</p>
+        @include('partials.list.count', ['total' => count($items)])
         <div class="list-table-scroll">
             <table class="data list-table" style="width:100%;">
                 <thead>

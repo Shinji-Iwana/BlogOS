@@ -40,7 +40,7 @@ class AnimationTest extends TestCase
         app(ThemeService::class)->select('ironman', null);
 
         $response = $this->get(route('animations.index'))->assertOk()
-            ->assertSee('全16件')
+            ->assertSee('全 16<span class="num-unit">件</span>', false)
             // ロード中の表示は、必ず開き終わってから出すため、設定に出さない
             ->assertDontSee('右パネルを開くときのロード中の表示')
             ->assertSee('全て動かす')->assertSee('全て止める')

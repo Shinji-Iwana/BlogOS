@@ -65,8 +65,9 @@
     @if ($pendingPrices->isNotEmpty())
         <p class="text-warn"><strong>値下がり（確認待ち）：{{ $pendingPrices->total() }}件</strong></p>
         <p class="text-muted">公式のページで値下がりを確かめてから、反映してください（ページの読み違いで料金が安くなると、使いすぎを止められなくなるため、自動では反映しません）。</p>
-        @include('partials.history-count', ['paginator' => $pendingPrices, 'order' => '見つけた順'])
-        <table class="data">
+        @include('partials.list.count', ['total' => $pendingPrices->total()])
+        <div class="list-table-scroll" data-list-scroll>
+        <table class="data list-table" style="width:100%;">
             <thead><tr><th>項目</th><th>今の料金表</th><th>公式のページ</th><th>見つけた日時</th><th></th></tr></thead>
             <tbody>
                 @foreach ($pendingPrices as $change)
@@ -91,7 +92,8 @@
                 @endforeach
             </tbody>
         </table>
-        {{ $pendingPrices->links() }}
+        </div>
+        {{ $pendingPrices->links('partials.list.pager') }}
     @else
         <p>確認待ちはありません。</p>
     @endif
@@ -165,9 +167,9 @@
             @if ($option === $days)<strong>直近{{ $option }}日</strong>@else<a href="{{ route('ai.credits.index', ['days' => $option]) }}">直近{{ $option }}日</a>@endif
         @endforeach
     </p>
-    @include('partials.history-count', ['paginator' => $usagePage, 'order' => '新しい日付順'])
-    <div style="overflow-x:auto;">
-        <table class="data">
+    @include('partials.list.count', ['total' => $usagePage->total()])
+    <div class="list-table-scroll" data-list-scroll>
+        <table class="data list-table" style="width:100%;">
             <thead><tr><th>日付（UTC）</th><th>モデル</th><th>Requests</th><th>Input tokens</th><th>うちキャッシュ済み</th><th>Output tokens</th><th>Web Searches</th><th>費用の目安</th></tr></thead>
             <tbody>
                 @forelse ($usagePage as $row)
@@ -198,7 +200,8 @@
             </tbody>
         </table>
     </div>
-    {{ $usagePage->links() }}
+    {{ $usagePage->links('partials.list.pager') }}
+    @include('partials.list.fit-script')
     </section>
 
     {{-- 登録の記録：共通の一覧パネル（全○件・見出しで並べ替え（最初は日時の新しい順で、見出しに ↓）・15行でスクロール・ページ送り・DB と表示項目のアイコン。

@@ -3798,6 +3798,48 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：public/js/blogos.js（initListPaging・loadListPage）、public/css/blogos.css（.list-loading）、public/js/list-settings.js、resources/views/layouts/header.blade.php、partials/list/list-panel（pageReload）、images/eyecatches、notices/index。
 * テスト：ListPagingTest（並び・アイキャッチの画面ごとの読み込み直し・ポップアップを画面全体で受ける・スクリプトと CSS）。画面の動きは Chrome で確かめた（投稿の一覧で、押した後のロード中の表示・入れ替わった後の URL とスクロールの位置）。
 
+### 項目216：古いページ送りの表も、共通の一覧の形にして、表だけを入れ替える（2026-12-30）
+
+利用者の指示：D-215-01 の対象外だった古いページ送り（partials/pagination）の15か所も、共通の部品に移し、ページを送るときは表だけを更新する。
+
+**D-216-01 古いページ送りと表示件数の行の表を、共通の一覧の形にする**（docs/BLOGOS_UI.md 3-1・3-2・3-8）
+* 対象（15か所）：AIのまとめて実行の作成（対象の記事）・詳細（記事ごとの結果）、AIの費用と残高（API実行の料金表の値下がり（確認待ち）・OpenAI の画面と比べる）、管理情報の案の確認、記事の詳細（この記事からのリンク・この記事へのリンク）、DB確認の詳細（履歴）、編集案の画面（画像）、リンクの切り替え、既存の記事のリンクから登録する、教材一覧（カテゴリごとの、記事で紹介に使える教材の数）、教材案一覧（教材の情報の案）、記事案一覧（記事が合っていない検索語句・カテゴリごとの記事種類）。
+* 表示件数の行「表示件数：○件（○の順、最大50件。…）」をやめ、表の上に「全○件」、表の下に「全○件を表示」（ページが複数なら「全○件中 a〜b件を表示」）と共通のページ送り（partials/list/pager）にした。表は15行分の高さで、超える分は表の中でスクロール（見出しは上に残る。D-192-01）。D-177-01 の画面で集めた行の表と同じ見た目。ページを送ると、D-215-01 のとおり、表の部分だけを入れ替える。
+* 並び順の説明（「実行する順」など）は、表示件数の行と一緒になくした（共通の形に並び順の行はないため。開発支援AIの判断）。表示項目の設定（歯車）・DB のアイコン・見出しでの並べ替えは、指示の対象外のため付けていない。
+* 高さを決めない（15行で切らない）表：管理情報の案の確認（1件が2行で、入力欄が並ぶ）、DB確認の詳細の履歴（表ではなく、押して開く行の並び）、カテゴリごとの記事種類（行を押すと下に表を開く）（開発支援AIの判断）。
+* カテゴリごとの記事種類の行を押して開く動きは、入れ替えた行でも開けるよう、画面全体で受ける形にした（D-215-02 と同じ考え）。
+* list-settings.js（15行の高さ）を、一覧パネルと表だけの画面の部品（partials/list/fit-script。新規）の両方で読んでも、動きを1回だけ付けるようにした。
+* パネルにまだ入れていない一覧（管理情報の案の確認・編集案の画面の画像・リンクの切り替え・既存の記事のリンクから登録する・教材一覧のカテゴリごとの数）は、D-142-01 の例外のまま（指示の対象外）。
+* partials/history-count と partials/pagination は、どの画面からも使わなくなった（部品は残す）。
+
+* 実装：resources/views の15か所（ai/batches/create・show、ai/credits/index、articles/management-suggestions/index、articles/show、database/blogos-db/show、drafts/edit・link-switch、materials/detected・index・suggestions/index、topics/index・partials/type-matrix）、partials/list/fit-script（新規）、public/js/list-settings.js、app/Support/ListPage.php（コメント）。
+* テスト：ListPagingTest（古いページ送り・表示件数の行が残っていない・移した表の並び・記事種類の行を画面全体で受ける）、ListPanelTest（「全○件」もパネルの中か見る）、BlogOsDbTest（DB確認の詳細の履歴の件数の行）。画面の動きは Chrome で確かめた（AIのまとめて実行の作成で、押した後のロード中の表示・入れ替わった後の URL とスクロールの位置）。
+
+### 項目217：数字と単位の書き方をそろえる（AdSense・XServer情報・共通の一覧の件数）（2026-12-30）
+
+利用者の指示：D-213-04 で小さくした単位（¥・%・MB など）が、小さいものと小さくないものが混ざっている。小さい方にそろえ、容量は値と単位の間の空白をなくす。共通の一覧の件数の書き方も変える。
+
+**D-217-01 文の中の単位も小さくする**（docs/BLOGOS_UI.md 3-2）
+* D-213-04 は、文字の全体が「数字と単位」の値だけを小さくしていた（文の中の数字は変えない）。そのため、AdSense の増減（「▲ +¥12（+5%）」）・広告ユニットなどの行の値（「¥123（12.3%）」）・前回の支払い、XServer情報の DB の使用率の括弧の中などは、単位が小さくなっていなかった。
+* 出す画面で App\Support\NumUnit::html を通し、文の中でも数字のすぐ前後の単位（¥・$・%・件・位・B・KB・MB・GB。全角の ￥・＄・％ も）を小さくする。時間の単位（秒など）は変えない（利用者の指示）。
+* 対象：AdSense（推定収益額・増減・残高・前回の支払い・パフォーマンスの値・広告ユニット／国／入札方法／トラフィックソースの行の値）、XServer情報（バックアップ・DB・ファイル）。
+
+**D-217-02 容量は「値＋単位」（間に空白を入れない）**
+* XServer情報の容量（バックアップの合計とファイルごとの容量、DB の使用率・データと索引・ブログごとの内訳・テーブルの容量、ファイルの容量）を「143.3MB」の形にした（以前は「143.3 MB」）。単位は小さくする（D-217-01）。
+* 使用率は「2.9%（143.3MB ／ 上限 5,000MB）」（「／」の前後と「上限」の後の空白は残す）。ブログごとの内訳の割合は「（使用率 1.2% / 全体の 3.4%）」で、% を小さくする。
+* 部品は App\Support\NumUnit::bytes（XServer情報の画面の $size が使う）。トップページの DB のパネル・使用率の「?」の説明の文は、指示の対象外のため変えていない。
+
+**D-217-03 XServer情報の DB のテーブル名は、括弧を付けず薄い色で**
+* テーブルの表の「テーブル」の列は、「日本語名（テーブル名）」を「日本語名 テーブル名」にし、テーブル名はファイルの表のフォルダのパス（storage/logs など）と同じ薄い色（text-muted）にした。2行にはしない（同じ行）。
+
+**D-217-04 共通の一覧の件数の書き方**
+* 表の上：「全 ○件」（「全」と数字の間に半角の空白）。部品 partials/list/count（以前は画面ごとに書いていた）。
+* 表の下：「全 ○件 を表示」、ページが複数なら「全 ○件 中 a〜b件 を表示」（partials/list/pager）。
+* 「件」は数字より少し小さくする（num-unit。D-213-04 と同じ大きさ）。一覧パネル・画面で集めた行の表・アクティビティログ・D-216 で移した表など、共通の一覧の形の全ての表。
+
+* 実装：app/Support/NumUnit.php（新規）、resources/views/partials/list/count.blade.php（新規）・pager.blade.php、件数の行を出していた20の画面・部品（partials/list/list-panel・sortable-table、activities、ai/batches・credits・crew、animations、articles、database/blogos-db/show、drafts、images/index、materials、topics）、analytics/adsense、server/index・database・partials/table-row。
+* テスト：tests/Unit/NumUnitTest.php（新規）、ServerStatusTest（テーブル名）、件数の行・ページ送りの文を見ていたテスト（ListPageTest・ListPagingTest・ListPanelTest など26ファイル）。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |

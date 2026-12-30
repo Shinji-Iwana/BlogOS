@@ -39,10 +39,10 @@ class ListPageTest extends TestCase
         // 1ページ目は50件。件数は全件。2ページ目に残りの1件
         $this->get(route('materials.index'))->assertOk()
             ->assertSee('<h1>教材一覧</h1>', false)
-            ->assertSee('<p class="list-count">全51件</p>', false)->assertSee('全51件中 1〜50件を表示')
+            ->assertSee('<p class="list-count">全 51<span class="num-unit">件</span></p>', false)->assertSee('全 51<span class="num-unit">件</span> 中 1〜50<span class="num-unit">件</span> を表示', false)
             ->assertSee('教本50')->assertDontSee('教本51');
         $this->get(route('materials.index', ['page' => 2]))->assertOk()
-            ->assertSee('<p class="list-count">全51件</p>', false)->assertSee('全51件中 51〜51件を表示')
+            ->assertSee('<p class="list-count">全 51<span class="num-unit">件</span></p>', false)->assertSee('全 51<span class="num-unit">件</span> 中 51〜51<span class="num-unit">件</span> を表示', false)
             ->assertSee('教本51')->assertDontSee('教本50');
     }
 
@@ -58,10 +58,10 @@ class ListPageTest extends TestCase
         // 件数とページ送りは共通の一覧パネルと同じ形（D-174-03）
         $this->get(route('images.index'))->assertOk()
             ->assertSee('<h1>画像</h1>', false)
-            ->assertSee('<p class="list-count">全51件</p>', false)->assertSee('全51件中 1〜50件を表示')
+            ->assertSee('<p class="list-count">全 51<span class="num-unit">件</span></p>', false)->assertSee('全 51<span class="num-unit">件</span> 中 1〜50<span class="num-unit">件</span> を表示', false)
             ->assertSee('図51')->assertDontSee('図01');
         $this->get(route('images.index', ['page' => 2]))->assertOk()
-            ->assertSee('全51件中 51〜51件を表示')
+            ->assertSee('全 51<span class="num-unit">件</span> 中 51〜51<span class="num-unit">件</span> を表示', false)
             ->assertSee('図01')->assertDontSee('図02');
     }
 

@@ -438,16 +438,16 @@ class GoogleIntegrationTest extends TestCase
 
         $html = $this->actingAs($this->user)->get(route('analytics.adsense'))->assertOk()
             ->assertSee('推定収益額')
-            ->assertSee('¥3')                 // 本日
-            ->assertSee('¥602')               // 残高
-            ->assertSee('前回の支払い：¥8,040（2026-08-21）')
+            ->assertSee('<span class="num-unit">¥</span>3', false)               // 本日
+            ->assertSee('<span class="num-unit">¥</span>602', false)             // 残高
+            ->assertSee('前回の支払い：<span class="num-unit">¥</span>8,040（2026-08-21）', false)
             ->assertSee('rectangle-middle')
             ->assertSee('ページのインプレッション収益')
             ->getContent();
         // 昨日（9/14）¥12.5 と、先週の同じ曜日（9/7）¥5 の比較：+¥7.5（+150%）
-        $this->assertStringContainsString('▲ +¥8（+150%）', $html);
+        $this->assertStringContainsString('▲ +<span class="num-unit">¥</span>8（+150<span class="num-unit">%</span>）', $html);
         // 過去7日間（9/8〜9/14）¥12.5 と、その前の7日間（9/1〜9/7）¥13：-¥0.5（-4%）
-        $this->assertStringContainsString('▼ -¥1（-4%）', $html);
+        $this->assertStringContainsString('▼ -<span class="num-unit">¥</span>1（-4<span class="num-unit">%</span>）', $html);
 
         // 本日・残高は30分使い回す（2回目は問い合わせない）
         $before = collect($this->requests)->filter(fn ($r) => str_ends_with($r['url'], '/payments'))->count();

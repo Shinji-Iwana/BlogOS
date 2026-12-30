@@ -31,8 +31,8 @@ class AiCrewCatalogTest extends TestCase
             // 一覧パネルだけ（条件・履歴パネルと、題名の行のアイコンはなし）
             ->assertDontSee('list-filter-panel', false)
             ->assertDontSee('panel-title-icons', false)
-            ->assertSee('<p class="list-count">全9件</p>', false)
-            ->assertSee('全9件を表示')
+            ->assertSee('<p class="list-count">全 9<span class="num-unit">件</span></p>', false)
+            ->assertSee('全 9<span class="num-unit">件</span> を表示', false)
             ->assertSee('<strong aria-current="page">1</strong>', false);
 
         // 8つの役の、動いているときの画像と状態。押すと役の詳細を開く
@@ -51,7 +51,7 @@ class AiCrewCatalogTest extends TestCase
         $this->get(route('ai.crew.show', ['member' => 'rest']))->assertOk()
             ->assertSee('<h1>AI稼働状況：休憩中</h1>', false)
             ->assertSee('themes/ironman/images/crew/rest.png', false)
-            ->assertSee('<p class="list-count">全0件</p>', false)
+            ->assertSee('<p class="list-count">全 0<span class="num-unit">件</span></p>', false)
             ->assertSee('ありません（どの役も、動いていないときはこの画像になります）。')
             ->assertSee('<strong aria-current="page">1</strong>', false);
 
@@ -64,7 +64,7 @@ class AiCrewCatalogTest extends TestCase
             ->assertSee('<h1>AI稼働状況：立案中</h1>', false)
             ->assertSee('<a href="' . route('ai.crew.index') . '">AI稼働状況</a>', false)
             ->assertSeeInOrder(['<span class="panel-title-text">画像</span>', 'themes/ironman/images/crew/plan.png', '<span class="panel-title-text">実行元</span>'], false)
-            ->assertSee('<p class="list-count">全4件</p>', false)
+            ->assertSee('<p class="list-count">全 4<span class="num-unit">件</span></p>', false)
             ->assertSeeInOrder(['<th>実行モード</th>', '<th>どこから実行するか</th>', '<th>詳細</th>'], false)
             // 実行モードと「詳細」は、詳細仕様を開く
             ->assertSee('<a href="' . route('ai.crew.source', ['member' => 'plan', 'source' => 'topic_planning']) . '">記事の企画</a>', false)

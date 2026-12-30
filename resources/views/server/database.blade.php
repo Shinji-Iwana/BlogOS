@@ -35,7 +35,8 @@
             <th>使用率 @include('partials.tip', ['tip' => "データと索引の合計を上限で割って計算します（XServer のサーバーパネル（データベース → MySQL設定）の値とほぼ同じです）。\n上限は MySQL から読み取れないため、サーバーパネルの値（" . (config('blogos.server.db_capacity_mb') ?: '-') . " MB）を設定に入れています。\n記録を削除しても、MySQL の管理情報の容量はすぐには小さくならないことがあります。"])</th>
             <td>
                 @if ($database['usage_ratio'] !== null)
-                    <strong>{{ number_format($database['usage_ratio'] * 100, 1) }}%</strong>（{{ number_format($database['total_bytes'] / 1024 ** 2, 1) }} MB ／ 上限 {{ number_format($database['capacity_bytes'] / 1024 ** 2) }} MB）
+                    {{-- 値と単位の間に空白を入れず、単位は小さく（D-217-02） --}}
+                    <strong>{{ \App\Support\NumUnit::html(number_format($database['usage_ratio'] * 100, 1) . '%') }}</strong>（{{ \App\Support\NumUnit::html(number_format($database['total_bytes'] / 1024 ** 2, 1) . 'MB ／ 上限 ' . number_format($database['capacity_bytes'] / 1024 ** 2) . 'MB') }}）
                 @else
                     上限を設定していない（設定の BLOGOS_DB_CAPACITY_MB）
                 @endif
@@ -64,7 +65,7 @@
                     <th>うち {{ $bucket['label'] }}</th>
                     <td>
                         {{ $size($bytes) }}
-                        （@if ($measurement->capacity_bytes)使用率 {{ number_format($bytes / $measurement->capacity_bytes * 100, 1) }}% / @endif全体の {{ $measurement->total_bytes > 0 ? number_format($bytes / $measurement->total_bytes * 100, 1) : '0.0' }}%）
+                        （{{ \App\Support\NumUnit::html(($measurement->capacity_bytes ? '使用率 ' . number_format($bytes / $measurement->capacity_bytes * 100, 1) . '% / ' : '') . '全体の ' . ($measurement->total_bytes > 0 ? number_format($bytes / $measurement->total_bytes * 100, 1) : '0.0') . '%') }}）
                     </td>
                 </tr>
             @endforeach

@@ -148,7 +148,7 @@ class WordPressDbTest extends TestCase
         // 関連の件数から開く一覧は、その行に絞る
         $this->get(route('database.wordpress-db.index', ['schema' => $s, 'table' => 'wp_posts', 'column' => 'post_parent', 'value' => $postId]))->assertOk()
             // 最初の条件として、その列のつながる先の名前の項目の条件にし、「検索条件」の表に項目の名前と値を出す（D-153-16）。条件パネルの「検索」でも残す
-            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '<span class="panel-title-text">一覧</span>', '<p class="list-conditions-title">検索条件</p>', '<td>はじめての記事</td></tr>', '<p class="list-count">全1件</p>'], false)
+            ->assertSeeInOrder(['<span class="panel-title-text">条件</span>', '<span class="panel-title-text">一覧</span>', '<p class="list-conditions-title">検索条件</p>', '<td>はじめての記事</td></tr>', '<p class="list-count">全 1<span class="num-unit">件</span></p>'], false)
             ->assertSee('name="f[post_parent.post_title][0]" value="' . $postId . '"', false)
             ->assertSee('<input type="hidden" name="column" value="post_parent">', false)
             ->assertDontSee('<h2>レコード</h2>', false);

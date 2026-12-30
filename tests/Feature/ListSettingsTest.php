@@ -136,7 +136,7 @@ class ListSettingsTest extends TestCase
         // 子カテゴリの数の範囲で検索
         $html = $this->get(route('categories.index', ['f' => ['categories@parent_id.count' => ['from' => '1', 'to' => '']]]))->assertOk()->getContent();
         $this->assertStringContainsString('<tr><th>子カテゴリの数</th><td>1〜</td></tr>', $html);
-        $this->assertStringContainsString('<p class="list-count">全1件</p>', $html);
+        $this->assertStringContainsString('<p class="list-count">全 1<span class="num-unit">件</span></p>', $html);
 
         // 検索可を全て外すと、条件パネルを出さない
         $this->save([['key' => 'base.id'], ['key' => 'base.name']]);
@@ -199,8 +199,8 @@ class ListSettingsTest extends TestCase
             Category::create(['blog_id' => $this->blog->id, 'wordpress_id' => 100 + $n, 'name' => "カテゴリ{$n}", 'slug' => "c{$n}"]);
         }
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('<p class="list-count">全55件</p>', $html);
-        $this->assertStringContainsString('<p>全55件中 1〜50件を表示</p>', $html);
+        $this->assertStringContainsString('<p class="list-count">全 55<span class="num-unit">件</span></p>', $html);
+        $this->assertStringContainsString('<p>全 55<span class="num-unit">件</span> 中 1〜50<span class="num-unit">件</span> を表示</p>', $html);
         $this->assertMatchesRegularExpression('#<p class="list-pages">.*?<strong aria-current="page">1</strong>.*?次へ »</a>#s', $html);
         $this->assertSame(50, substr_count(substr($html, strpos($html, '<tbody>', strpos($html, 'list-table'))), '<td data-label="ID"'));
 

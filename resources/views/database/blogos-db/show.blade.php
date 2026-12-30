@@ -89,7 +89,8 @@
     @if ($histories !== null)
         <section class="panel">
         @include('partials.panel-title', ['title' => '履歴', 'dbUrl' => $historyListUrl, 'dbTitle' => '変更履歴一覧'])
-        @include('partials.history-count', ['paginator' => $histories])
+        {{-- 履歴は表ではなく、押して開く行の並びのため、高さは決めない（D-216-01） --}}
+        @include('partials.list.count', ['total' => $histories->total()])
 
         @forelse ($histories as $history)
             <details class="record-history">
@@ -142,7 +143,7 @@
             <p>履歴はありません。</p>
         @endforelse
 
-        {{ $histories->links() }}
+        {{ $histories->links('partials.list.pager') }}
         </section>
     @endif
 

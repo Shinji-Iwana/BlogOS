@@ -225,10 +225,10 @@
     {{-- 列名で、どちらが何かを分かるようにする（以前は「リンクの文字 → リンク先」の1行。D-82-01） --}}
     @php $outboundPage = \App\Support\ListPage::of($outbound, 'out_page')->fragment('links-out'); @endphp
     <a id="links-out"></a>
-    @include('partials.history-count', ['paginator' => $outboundPage, 'order' => '本文の順'])
-    <div style="overflow-x:auto;">
+    @include('partials.list.count', ['total' => $outboundPage->total()])
+    <div class="list-table-scroll" data-list-scroll>
         {{-- パネルの幅いっぱいで、2つの列を同じ幅にする（D-82-05） --}}
-        <table class="data" style="width:100%; table-layout:fixed; overflow-wrap:anywhere;">
+        <table class="data list-table" style="width:100%; table-layout:fixed; overflow-wrap:anywhere;">
             <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
             <thead>
                 <tr>
@@ -254,7 +254,7 @@
             </tbody>
         </table>
     </div>
-    {{ $outboundPage->links() }}
+    {{ $outboundPage->links('partials.list.pager') }}
     </section>
 
     <section class="panel">
@@ -262,10 +262,10 @@
     {{-- 列名で、どちらが何かを分かるようにする（以前は「リンク元の記事（リンクの文字）」の1行。D-82-01） --}}
     @php $inboundPage = \App\Support\ListPage::of($inbound, 'in_page')->fragment('links-in'); @endphp
     <a id="links-in"></a>
-    @include('partials.history-count', ['paginator' => $inboundPage, 'order' => 'リンク元の記事の順'])
-    <div style="overflow-x:auto;">
+    @include('partials.list.count', ['total' => $inboundPage->total()])
+    <div class="list-table-scroll" data-list-scroll>
         {{-- パネルの幅いっぱいで、2つの列を同じ幅にする（D-82-05） --}}
-        <table class="data" style="width:100%; table-layout:fixed; overflow-wrap:anywhere;">
+        <table class="data list-table" style="width:100%; table-layout:fixed; overflow-wrap:anywhere;">
             <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
             <thead>
                 <tr>
@@ -292,7 +292,7 @@
             </tbody>
         </table>
     </div>
-    {{ $inboundPage->links() }}
+    {{ $inboundPage->links('partials.list.pager') }}
     </section>
 
     <section class="panel">

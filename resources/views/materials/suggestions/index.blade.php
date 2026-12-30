@@ -36,9 +36,9 @@
             <section class="panel" id="{{ $type->value }}">
             @include('partials.panel-title', ['title' => $type->label() . '：' . $rows->count() . '件'])
             @php $rowPage = \App\Support\ListPage::of($rows->values(), $type->value . '_page')->fragment($type->value); @endphp
-            @include('partials.history-count', ['paginator' => $rowPage, 'order' => '作った順'])
-            <div style="overflow-x:auto;">
-                <table class="data">
+            @include('partials.list.count', ['total' => $rowPage->total()])
+            <div class="list-table-scroll" data-list-scroll>
+                <table class="data list-table" style="width:100%;">
                     <thead><tr><th>名前</th><th>種類</th><th>版・出版日</th><th>AIの理由</th><th>作った日時</th><th></th></tr></thead>
                     <tbody>
                         @forelse ($rowPage as $suggestion)
@@ -64,7 +64,8 @@
                     </tbody>
                 </table>
             </div>
-            {{ $rowPage->links() }}
+            {{ $rowPage->links('partials.list.pager') }}
+            @include('partials.list.fit-script')
             </section>
         @endforeach
 

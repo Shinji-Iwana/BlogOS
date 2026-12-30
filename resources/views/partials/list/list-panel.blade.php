@@ -43,7 +43,7 @@
     @isset($before)
         @include($before)
     @endisset
-    <p class="list-count">全{{ number_format($listRows->total()) }}件</p>
+    @include('partials.list.count', ['total' => $listRows->total()])
     <div class="list-table-scroll" data-list-scroll>
         <table class="data list-table" style="width:100%;">
             <thead>

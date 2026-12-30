@@ -225,7 +225,7 @@ class AffiliateProgramTest extends TestCase
         Post::create(['blog_id' => $this->blog->id, 'wordpress_id' => 201, 'title_raw' => 'リンクのない記事', 'status' => 'publish', 'content_raw' => '<p>なし</p>', 'link' => 'https://blog.example.test/aws/201.html', 'normalized_path' => '/aws/201.html', 'wordpress_modified_gmt' => '2026-09-01 00:00:00']);
         $dbHtml = $this->get($dbUrl)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<table class="data detail-table list-conditions">\s*<tr><th>id<\/th><td>' . $this->post->id . '<\/td><\/tr>/', $dbHtml);
-        $this->assertStringContainsString('全1件', $dbHtml);
+        $this->assertStringContainsString('全 1<span class="num-unit">件</span>', $dbHtml);
         $this->assertMatchesRegularExpression('/id="affiliate-program-edit-modal"\s+class="[^"]*"\s+data-modal-mode="edit"/', $html);
         $this->assertMatchesRegularExpression('/id="affiliate-program-edit-modal".*?value="moshimo:1000" disabled.*?name="align_kind".*?name="name" value="DMM WEBCAMP（もしも）"/s', $html);
         // メニューの新規のポップアップも、そのまま残る

@@ -16,7 +16,7 @@
 
     <section class="panel list-panel" id="ai-crew-panel">
         @include('partials.panel-title', ['title' => '一覧'])
-        <p class="list-count">全{{ number_format($members->total()) }}件</p>
+        @include('partials.list.count', ['total' => $members->total()])
         <div class="crew-catalog-grid">
             @forelse ($members as $member)
                 <div class="crew-catalog-card bordered">

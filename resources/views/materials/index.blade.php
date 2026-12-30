@@ -48,8 +48,9 @@
             数は「このカテゴリに登録（＋親カテゴリに登録）」。記事があるのに0件の種類は赤字です（すべての種類が必要なわけではありません）。<br>
             「基礎の教材」は、向いている場面が「基礎から体系的に学びたい」の教材の数（親カテゴリの分を含む）です。集客記事は教材を必ず1件紹介し、記事に合う教材がなければ基礎の教材から選びます（D-91）。記事があるのに0件のカテゴリ（赤字）は、基礎の書籍を登録してください。
         </p>
-        @include('partials.history-count', ['paginator' => $coveragePage, 'order' => 'カテゴリの順'])
-        <table class="data data-compact" style="font-size:90%;">
+        @include('partials.list.count', ['total' => $coveragePage->total()])
+        <div class="list-table-scroll" data-list-scroll>
+        <table class="data data-compact list-table" style="width:100%; font-size:90%;">
             <thead><tr><th>カテゴリ</th><th>記事</th><th>基礎の教材</th>@foreach ($kinds as $option)<th>{{ $option->label() }}</th>@endforeach<th>使えない教材</th></tr></thead>
             <tbody>
                 @foreach ($coveragePage as $row)
@@ -67,7 +68,8 @@
                 @endforeach
             </tbody>
         </table>
-        {{ $coveragePage->links() }}
+        </div>
+        {{ $coveragePage->links('partials.list.pager') }}
     </details>
 
     @if ($category)
@@ -143,7 +145,7 @@
                     @endforeach
                 </table>
             @endif
-            <p class="list-count">全{{ number_format($materials->total()) }}件</p>
+            @include('partials.list.count', ['total' => $materials->total()])
             <div class="list-table-scroll" data-list-scroll>
                 <table class="data list-table">
                     <thead>

@@ -74,7 +74,8 @@ class ListPanelTest extends TestCase
     ];
 
     /**
-     * 表示件数の行（partials/history-count）は、パネルの中に置く
+     * 表示件数の行（partials/history-count）と、共通の一覧の形の「全○件」（list-count・partials/list/count。D-216-01・D-217-04）は、パネルの中に置く
+     * （共通の部品 partials/list/* の中の「全○件」は、部品を置く画面の側で見る）
      */
     public function test_every_list_is_in_a_panel(): void
     {
@@ -85,10 +86,12 @@ class ListPanelTest extends TestCase
                 continue;
             }
             $relative = str_replace('\\', '/', $file->getRelativePathname());
+            if (str_starts_with($relative, 'partials/list/')) {
+                continue;
+            }
             $source = $file->getContents();
-            $offset = 0;
-            while (($at = strpos($source, "@include('partials.history-count'", $offset)) !== false) {
-                $offset = $at + 1;
+            preg_match_all("/@include\\('partials\\.history-count'|<p class=\"list-count\">|@include\\('partials\\.list\\.count'/", $source, $marks, PREG_OFFSET_CAPTURE);
+            foreach ($marks[0] as [, $at]) {
                 $before = substr($source, 0, $at);
                 if (! $this->insidePanel($before)) {
                     $outside[$relative] = ($outside[$relative] ?? 0) + 1;
