@@ -645,12 +645,17 @@
 
 }
 
-/* iPad の横向きの幅（D-207-01）：左右の列が細くなるため、行の間を詰め、DB の使用率は円グラフの下に名前を出す（行・DB の使用率の基本の形より後に置く） */
+/* iPad の横向きの幅（D-207-01）：左右の列が細くなるため、行の間を詰め、DB の使用率は円グラフの下に名前を出す（行・DB の使用率の基本の形より後に置く）。
+   DB の使用率の円グラフは、パネルの大きさを変えずに、下の名前と容量の2行の分を除いた空きいっぱいまで大きくする（75px → 112px。D-212-02）。
+   円グラフの大きさは partials/score-gauge が style で書くため、!important で上書きする */
 @media (min-width: 1025px) and (max-width: 1279px) {
 
     .hud-rows li { gap: 6px; }
     .hud-row-name { font-size: 12px; }
-    .hud-db-item { flex-direction: column; gap: 4px; }
+    .hud-db-item { flex-direction: column; gap: 6px; }
     .hud-db-item > figcaption { justify-items: center; text-align: center; }
+    .hud-db-panel .score-gauge { --gauge-size: 112px !important; }
+    .hud-db-panel .score-gauge svg { width: 100%; height: 100%; }
+    .hud-db-panel .score-gauge .score-gauge-label { font-size: 13px; }
 
 }

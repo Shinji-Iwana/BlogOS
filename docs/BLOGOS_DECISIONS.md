@@ -3727,6 +3727,20 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Services/Dashboard/ScheduleRowsService（新規）、app/Http/Controllers/DashboardController・ReactorController（schedule）、resources/views/themes/ironman/components/dashboard/schedule-panel・schedule-panel-body（新規）、resources/views/themes/ironman/dashboard/index、resources/views/partials/sync-poll（D-210 の前に戻した）、public/themes/ironman/js/dashboard/schedule.js（新規）・crew.js・connectors.js、public/themes/ironman/css/components/dashboard-panels.css。
 * テスト：ScheduleRowsTest（新規。並び・失敗から成功に戻ること・10秒ごとの読み直しの schedule・並びの CSS）、DashboardStatusTest、AiCrewTest。
 
+### 項目212：DB の使用率のパネルの名前と容量の行をそろえ、iPad では円グラフを大きくする（2026-12-30）
+
+利用者の指示：DB の使用率のパネルは、iPad では円グラフと文字を縦に、PC・ワイドモニターでは横に並べている（並べ方はこのまま）。「ブログ」の下の「WordPress」を消して、BlogOS とブログを2行にそろえる。縦に並べる iPad では、それで空く分だけ、パネルの大きさを変えずに円グラフを大きくする。
+
+**D-212-01 名前と容量の2行にそろえる**
+* BlogOS とブログのどちらも、円グラフの横（iPad は下）は「名前・容量」の2行にする（全ての幅）。
+* ブログの「WordPress」は、マウスを乗せたときの説明（「ブログ（WordPress） の DB：…」）にだけ出す。
+
+**D-212-02 iPad の横向きの幅では円グラフを大きくする**
+* iPad の横向きの幅（1025〜1279px）では、パネルの大きさは今のまま、円グラフを 75px から 112px にし、中の状態の文字（余裕など）も少し大きくする。PC・ワイドモニター・スマホの円グラフの大きさは変えない。
+
+* 実装：resources/views/themes/ironman/components/dashboard/database-panel、public/themes/ironman/css/components/dashboard-panels.css。
+* テスト：DashboardStatusTest（「WordPress」の行を出さないこと）。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |

@@ -1,6 +1,6 @@
 {{--
     DB の使用率のパネル（ironman のトップページ。D-206-01）
-    BlogOS の DB と、ブログの WordPress の DB の使用率を、SEOスコアと同じ円グラフ（partials/score-gauge。単位は %）で横に2つ並べ、右に名前と容量。
+    BlogOS の DB と、ブログの WordPress の DB の使用率を、SEOスコアと同じ円グラフ（partials/score-gauge。単位は %）で横に2つ並べ、右に名前と容量の2行（BlogOS とブログでそろえる。ブログの「WordPress」は出さず、マウスを乗せたときの説明にだけ出す。D-212-01）。
     円グラフは小さいため、中は数字と % と状態（余裕・注意・逼迫）だけにする（ほかの文字は CSS で出さない）。
     使用率は、XServer情報と同じ計算（データと索引の合計 ÷ 上限の設定 BLOGOS_DB_CAPACITY_MB）。
     判定：2つのうち高いほうで、50% 未満 NORMAL・80% 未満 CAUTION・それ以上 ALERT（DashboardOverviewService）。下のリンクはない
@@ -21,9 +21,6 @@
                     @include('partials.score-gauge', ['score' => $item['percent'], 'decimals' => 1, 'size' => 75, 'unit' => 'percent', 'english' => strtoupper($item['key']) . ' DB', 'noneLabel' => '不明', 'grades' => $grades])
                     <figcaption>
                         {{ $item['label'] }}
-                        @if ($item['sub'] !== '')
-                            <small>{{ $item['sub'] }}</small>
-                        @endif
                         <small>{{ $item['bytes'] !== null ? number_format($item['bytes'] / 1048576, 1) . ' MB' : '-' }}</small>
                     </figcaption>
                 </figure>

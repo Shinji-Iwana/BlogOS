@@ -156,6 +156,9 @@ class DashboardStatusTest extends TestCase
             ->assertSeeInOrder(['アクセス解析（直近30日）', '収益サマリー', 'Google AdSense', 'A8.net', 'AI の残高', 'DB の使用率'])
             ->assertSee('images/revenue/adsense.svg', false)
             ->assertDontSee('内部リンクを確認する')
+            // DB の使用率：名前と容量の2行（ブログの「WordPress」は、マウスを乗せたときの説明だけ。D-212-01）
+            ->assertSee('title="ブログ（WordPress） の DB', false)
+            ->assertDontSee('<small>WordPress</small>', false)
             // 入口（ARTICLES など）は、ヘッダーのメニューバーに出す（D-167-01）
             ->assertSee('<span class="site-menu-code">ARTICLES</span>', false)
             ->assertDontSee('hud-link-panel', false)
