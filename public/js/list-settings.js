@@ -300,4 +300,6 @@
     // スマホの表のカード（public/js/blogos.js）は、読み込みの後に切り替わるため、高さを測り直す
     window.addEventListener('load', () => setTimeout(fitTables, 300));
     window.addEventListener('resize', fitTables);
+    // 一覧のページ送りで、表を入れ替えたとき（public/js/blogos.js。D-215-01）
+    document.addEventListener('blogos:list-replaced', fitTables);
 })();

@@ -38,6 +38,8 @@
         'dbTitle'    => 'カテゴリのアイキャッチ一覧',
         'dbCarry'    => false,
         'rowActions' => ['heading' => '操作', 'view' => 'images.partials.eyecatch-edit-button', 'with' => ['eyecatchUsed' => $eyecatchUsed]],
+        // 行の「編集」で開くポップアップの値（下のスクリプトの rows）は、このページの行の分だけのため、ページ送りは画面ごと読み込み直す（D-215-01）
+        'pageReload' => true,
     ])
 
     {{-- アイキャッチのポップアップ（編集のモード。行の「編集」で、そのカテゴリの値を入れて開く） --}}

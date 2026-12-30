@@ -9,7 +9,8 @@
     受け取る値：$list（App\Support\ListSettings\ListTable）、$title（任意。省略時は「一覧」）、
     $createModal・$dbUrl・$dbTitle・$aiModal・$aiTitle（任意。partials/panel-title と同じ）、$dbCarry（任意。省略時は true）、
     $rowActions（任意。['heading' => 見出し, 'view' => 行ごとの部品（$row を渡す。$row->__id は行の主キー）, 'with' => ほかに渡す値]）、
-    $before（任意。「全○件」の上に出す部品の名前。例：まとめて操作するフォーム）、$after（任意。ページ送りの下に出す部品の名前）。
+    $before（任意。「全○件」の上に出す部品の名前。例：まとめて操作するフォーム）、$after（任意。ページ送りの下に出す部品の名前）、
+    $pageReload（任意。true なら、ページ送りで画面ごと読み込み直す。ページの行のデータを画面のスクリプトが持つ一覧だけ。省略時は、表の中だけを入れ替える。D-215-01）。
     行の色は、定義の rowClasses（例：要対応の行は row-danger）。
     一覧の対象のテーブルに変更履歴のテーブルがあれば、このパネルの下に履歴パネル（partials/list/history-panel。題名は「履歴」。D-184-01）を出す（D-153-12）
 --}}
@@ -21,7 +22,7 @@
     $listSort = $list->sort();
     $listRowClasses = $list->rowClasses();
 @endphp
-<section class="panel list-panel" id="{{ $listDom }}-panel">
+<section class="panel list-panel" id="{{ $listDom }}-panel"{!! ($pageReload ?? false) ? ' data-list-reload' : '' !!}>
     @include('partials.panel-title', [
         'title'         => $title ?? '一覧',
         'createModal'   => $createModal ?? null,

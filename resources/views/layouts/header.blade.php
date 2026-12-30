@@ -660,34 +660,38 @@
             syncEnableSwitches(form);
         });
 
-        document.querySelectorAll('[data-modal-open]').forEach(function (opener) {
-            opener.addEventListener('click', function (event) {
-                const modal = document.getElementById(opener.dataset.modalOpen);
-                if (!modal) {
-                    return;
-                }
-                event.preventDefault();
-                // メニューから開いた場合は、メニューを閉じる（下の階層も）
-                const menu = opener.closest('.site-menu-group');
-                if (menu) {
-                    menu.querySelectorAll('details').forEach((details) => { details.open = false; });
-                    menu.open = false;
-                }
-                // 日時の欄に、開いた時刻を入れる（data-default-now="時間帯"。例：残高の登録。D-62）
-                modal.querySelectorAll('input[data-default-now]').forEach(function (input) {
-                    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-                        timeZone: input.dataset.defaultNow, hourCycle: 'h23',
-                        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-                    }).formatToParts(new Date()).map((part) => [part.type, part.value]));
-                    input.value = parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
-                });
-                // 開く要素がモードを決めているときは、そのモードにする（D-100-03）
-                if (opener.dataset.modalMode) {
-                    setModalMode(modal, opener.dataset.modalMode);
-                }
-                window.BlogOS.openModal(modal);
+        // ポップアップを開く要素（data-modal-open）。一覧のページ送りで入れ替えた行の中の要素でも開けるよう、要素ごとではなく画面全体で受ける（D-215-02）。
+        // ほかの処理（画面のパネルで開くリンクなど）より先に開いて止めるため、捕まえる段階（capture）で受ける
+        document.addEventListener('click', function (event) {
+            const opener = event.target instanceof Element ? event.target.closest('[data-modal-open]') : null;
+            if (!opener) {
+                return;
+            }
+            const modal = document.getElementById(opener.dataset.modalOpen);
+            if (!modal) {
+                return;
+            }
+            event.preventDefault();
+            // メニューから開いた場合は、メニューを閉じる（下の階層も）
+            const menu = opener.closest('.site-menu-group');
+            if (menu) {
+                menu.querySelectorAll('details').forEach((details) => { details.open = false; });
+                menu.open = false;
+            }
+            // 日時の欄に、開いた時刻を入れる（data-default-now="時間帯"。例：残高の登録。D-62）
+            modal.querySelectorAll('input[data-default-now]').forEach(function (input) {
+                const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+                    timeZone: input.dataset.defaultNow, hourCycle: 'h23',
+                    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+                }).formatToParts(new Date()).map((part) => [part.type, part.value]));
+                input.value = parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
             });
-        });
+            // 開く要素がモードを決めているときは、そのモードにする（D-100-03）
+            if (opener.dataset.modalMode) {
+                setModalMode(modal, opener.dataset.modalMode);
+            }
+            window.BlogOS.openModal(modal);
+        }, true);
 
         document.querySelectorAll('.site-modal[data-modal-autoopen]').forEach(function (modal) {
             window.BlogOS.openModal(modal);

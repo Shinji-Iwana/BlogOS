@@ -2024,6 +2024,27 @@ td.cell-empty::after {
     z-index: 2;
 }
 
+/* 一覧のページ送りで、表を入れ替える間だけ、入れ替える部分（「全○件」・表・ページ送り）の上に出す（D-215-01。public/js/blogos.js の「一覧のページ送り」）。
+   上の端と高さは JavaScript が入れ替える部分に合わせ、ロード中の動き（中身は画面全体のロード中の表示と同じ）は、見えている所の真ん中に置く。
+   .page-loading とは別の名前にする（右パネルの中の画面では、画面を移る動きのとき .page-loading を出さないため） */
+.list-loading {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    cursor: progress;
+}
+
+.list-loading.is-active {
+    opacity: 1;
+}
+
 .page-loading-spinner {
     width: 76px;
     height: 76px;

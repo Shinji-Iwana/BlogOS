@@ -65,6 +65,8 @@
         document.querySelectorAll('.notice-check-all').forEach((all) => all.addEventListener('change', () => {
             document.querySelectorAll('input[name="ids[]"][form="notice-confirm-form"]').forEach((box) => { box.checked = all.checked; });
         }));
+        // 一覧のページ送りで表を入れ替えたら（D-215-01）、「このページを全て選ぶ」を外す（入れ替えた行は、選んでいない）
+        document.addEventListener('blogos:list-replaced', () => document.querySelectorAll('.notice-check-all').forEach((all) => { all.checked = false; }));
     </script>
 
 @endsection

@@ -23,6 +23,9 @@
  * ■ 数字と単位（D-213-04）
  * ・数字と単位だけの文字（143.3 MB・¥87・45件など）は、単位を少し小さくする（下の「数字と単位」）。
  *
+ * ■ 一覧のページ送り（D-215）
+ * ・共通の一覧のページ送り（partials/list/pager）は、画面全体を読み込み直さず、一覧の「全○件」・表・ページ送りだけを入れ替える（下の「一覧のページ送り」）。
+ *
  * ■ 表の値がないセル（D-153-13）
  * ・全ての表で、空白だけのセルに cell-empty を付ける（CSS が薄い「-」を出す。中が全く空のセルは CSS の :empty で出す）。
  * ==========================================================
@@ -936,16 +939,143 @@
         window.addEventListener('pageshow', hidePageLoading);
     }
 
+    // ==========================================================
+    // 一覧のページ送り（D-215）
+    // ----------------------------------------------------------
+    // ・共通の一覧のページ送り（partials/list/pager。.list-pager）のリンクを押すと、画面全体を読み込み直さず、
+    //   次のページの画面をサーバーから読み、その一覧の「全○件」（.list-count）からページ送りまで（表・カードの並び）だけを入れ替える。
+    //   ヘッダー・検索条件・ほかのパネルはそのまま。画面のスクロールの位置も動かさない（表の中のスクロールは1行目に戻す）。
+    // ・読む間は、入れ替える部分の上にだけロード中の表示を出す（中身はテーマの BlogOS.loadingMarkup()。なければ回る輪）。
+    //   ロード中の動きは、入れ替える部分の見えている所の真ん中に出す。
+    // ・開いている画面の URL も、次のページの URL に変える（読み込み直す・パネルの「読み込み直す」でも同じページを開く）。
+    //   ブラウザの履歴は増やさない（「戻る」は、今までどおり前の画面に戻る）。
+    // ・入れ替えた後は、表の形を整え直し（日時・ID などを折り返さない・カードの形。上の layout）、知らせ blogos:list-replaced を出す
+    //   （public/js/list-settings.js が表の高さ〈15行〉を測り直す）。
+    // ・同じ画面の中の何番目のページ送りかで、読んだ画面の中の同じ一覧を探す。見つからない（ログインが切れた・エラーなど）・読めないときは、
+    //   今までどおり画面ごと開く。data-list-reload を付けた一覧（ページの行のデータを画面のスクリプトが持つもの）も、画面ごと開く。
+    // ==========================================================
+    let listLoading = false;
+
+    // ページ送りの一覧の、入れ替える部分（「全○件」からページ送りまでの、並んだ要素）。「全○件」がなければ null
+    function listBlock(pager) {
+        const block = [pager];
+        let node = pager.previousElementSibling;
+        while (node) {
+            block.unshift(node);
+            if (node.classList.contains('list-count')) {
+                return block;
+            }
+            node = node.previousElementSibling;
+        }
+
+        return null;
+    }
+
+    // 入れ替える部分の上にだけ出すロード中の表示
+    function showListLoading(block) {
+        const parent = block[0].parentElement;
+        if (window.getComputedStyle(parent).position === 'static') {
+            parent.style.position = 'relative';
+        }
+        const first = block[0];
+        const last = block[block.length - 1];
+        const cover = document.createElement('div');
+        cover.className = 'list-loading';
+        cover.setAttribute('role', 'status');
+        cover.setAttribute('aria-label', '読み込み中');
+        cover.innerHTML = typeof BlogOS.loadingMarkup === 'function' ? BlogOS.loadingMarkup() : BlogOS.loadingSpinner;
+        cover.style.top = first.offsetTop + 'px';
+        cover.style.height = (last.offsetTop + last.offsetHeight - first.offsetTop) + 'px';
+        parent.appendChild(cover);
+        // ロード中の動きを、見えている所の真ん中に（上がヘッダーに隠れている・下が画面の外のときも）
+        const box = cover.getBoundingClientRect();
+        const top = document.querySelector('.site-top');
+        const seenTop = Math.max(box.top, top && window.getComputedStyle(top).position !== 'static' ? top.getBoundingClientRect().bottom : 0);
+        const seenBottom = Math.min(box.bottom, window.innerHeight);
+        const mark = cover.firstElementChild;
+        if (mark) {
+            mark.style.marginTop = Math.max(0, (seenTop + seenBottom) / 2 - box.top - mark.getBoundingClientRect().height / 2) + 'px';
+        }
+        window.requestAnimationFrame(() => cover.classList.add('is-active'));
+
+        return cover;
+    }
+
+    async function loadListPage(pager, block, url) {
+        listLoading = true;
+        const index = Array.from(document.querySelectorAll('.list-pager')).indexOf(pager);
+        const cover = showListLoading(block);
+        url.hash = '';
+        let next = null;
+        try {
+            const response = await fetch(url.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+            const landed = new URL(response.url || url.href);
+            if (response.ok && landed.pathname === url.pathname) {
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const nextPager = page.querySelectorAll('.list-pager')[index];
+                next = nextPager ? listBlock(nextPager) : null;
+            }
+        } catch (e) {
+            next = null;
+        }
+        if (!next) {
+            // 読めない・同じ一覧が見つからない：今までどおり、画面ごと開く
+            showPageLoading();
+            window.location.href = url.href;
+            return;
+        }
+
+        const parent = block[0].parentElement;
+        next.forEach((node) => parent.insertBefore(document.importNode(node, true), block[0]));
+        block.forEach((node) => node.remove());
+        parent.querySelectorAll('[data-list-scroll]').forEach((scroll) => { scroll.scrollTop = 0; });
+        try {
+            window.history.replaceState(window.history.state, '', url.href);
+        } catch (e) {
+            // URL を変えられないとき（念のため）は、そのまま
+        }
+        layout();
+        notify('blogos:list-replaced', { container: parent });
+        cover.classList.remove('is-active');
+        window.setTimeout(() => cover.remove(), 200);
+        listLoading = false;
+    }
+
+    function initListPaging() {
+        document.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('.list-pager a[href]') : null;
+            if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            const pager = link.closest('.list-pager');
+            // 画面の中の表のページ送り（partials/list/sortable-table）は、URL の後ろに表の位置（#…）が付くため、sameSiteUrl ではなくここで見る
+            const url = link.target || link.hasAttribute('download') ? null : new URL(link.href, window.location.href);
+            if (url && url.origin !== window.location.origin) {
+                return;
+            }
+            const block = url && !pager.closest('[data-list-reload]') ? listBlock(pager) : null;
+            if (!block) {
+                return;
+            }
+            event.preventDefault();
+            if (!listLoading) {
+                loadListPage(pager, block, url);
+            }
+        });
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initMenu);
         document.addEventListener('DOMContentLoaded', initScreens);
         document.addEventListener('DOMContentLoaded', initTips);
         document.addEventListener('DOMContentLoaded', initPageLoading);
+        document.addEventListener('DOMContentLoaded', initListPaging);
     } else {
         initMenu();
         initScreens();
         initTips();
         initPageLoading();
+        initListPaging();
     }
 
     if (document.readyState === 'loading') {
