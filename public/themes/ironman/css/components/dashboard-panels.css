@@ -373,6 +373,12 @@
 
 .hud-row-delta:empty { background: none; }
 
+/* 減ったとき（収益サマリーの先月の同じ日まで比など）は赤（D-213-02） */
+.hud-row-delta.is-down {
+    color: var(--im-red);
+    background: color-mix(in srgb, var(--im-red) 14%, transparent);
+}
+
 /* 状態の色（記事ステータスの内部リンク切れ・定期実行の行） */
 .hud-rows li[data-state="warn"] :is(.hud-row-icon, .hud-row-num) { color: var(--im-gold); }
 .hud-rows li[data-state="error"] :is(.hud-row-icon, .hud-row-num) { color: var(--im-red); }

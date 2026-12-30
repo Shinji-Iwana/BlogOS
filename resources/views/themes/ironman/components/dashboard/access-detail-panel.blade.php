@@ -25,7 +25,7 @@
                 <li title="{{ $page['title'] }}">
                     <span class="hud-rank">{{ $rank + 1 }}</span>
                     <span class="hud-row-name">{{ $page['title'] }}</span>
-                    <span class="hud-detail-num">{{ number_format($page['pv']) }}<small>PV</small></span>
+                    <span class="hud-detail-num">{{ number_format($page['pv']) }}<small class="hud-detail-pv">PV</small></span>
                 </li>
             @endforeach
         </ol>

@@ -244,8 +244,9 @@
      * 秒数は、CSS の animation の長さと同じにする。ここにない種類（スライド・フェード・無効）は、足すものがない
      */
     const DRAWER_OPEN_SECONDS = { slide: 0.25, hud: 0.6, holo: 0.75, scan: 0.75, boot: 0.85 };
-    // 開き終わってから、左に残ったトップページの中身が消えるまで（css の drawerHomeOut）
-    const DRAWER_HOME_OUT_SECONDS = 0.2;
+    // 右パネルを開き始めると同時にトップページの中身（アークリアクター以外）をフェードアウトし、閉じたらフェードインする秒数
+    // （css/animation/transitions.css の drawerHomeOut・drawerHomeIn と同じにする。D-214）
+    const DRAWER_HOME_FADE_SECONDS = 1.0;
     const DRAWER_CLOSE_SECONDS = { hud: 0.45, holo: 0.5, scan: 0.5, boot: 0.6 };
     const REACTOR_MOVE_SECONDS = 0.75;
     const REACTOR_BACK_SECONDS = { spin: 0.7, move: 0.6, ignite: 0.85, shock: 0.75, iris: 0.7 };
@@ -316,7 +317,6 @@
             }
         };
         const startCovering = (seconds) => {
-            body.style.setProperty('--drawer-open-time', seconds + 's');
             body.classList.add('drawer-covering');
             if (REACTOR_BACK_SECONDS[effectValue('drawer-reactor')]) {
                 keepSpace();
@@ -328,12 +328,19 @@
                     body.classList.remove('reactor-waiting');
                 }, seconds * 1000));
             }
-            coverTimers.push(setTimeout(endCovering, (seconds + DRAWER_HOME_OUT_SECONDS) * 1000));
+            // パネルが開き終わり、トップページの中身が消え終わったら、重ねるのをやめる
+            coverTimers.push(setTimeout(endCovering, Math.max(seconds, DRAWER_HOME_FADE_SECONDS) * 1000));
         };
         const endClosing = () => {
             clearTimeout(closeTimer);
             drawer.classList.remove('is-closing');
             body.classList.remove('drawer-closing');
+        };
+        // ---- 閉じたら、トップページの中身をフェードインする（D-214） ----
+        let fadeInTimer = null;
+        const endFadeIn = () => {
+            clearTimeout(fadeInTimer);
+            body.classList.remove('home-fading-in');
         };
 
         // ---- アークリアクター：閉じると、左の場所で消えて（移動は、そのまま動いて）真ん中に戻る ----
@@ -398,13 +405,15 @@
             stopBack();
             reactorFrom = reactor && wide.matches ? reactor.getBoundingClientRect() : null;
             frame.classList.remove('is-loaded');
-            const seconds = DRAWER_OPEN_SECONDS[effectValue('drawer')];
+            endFadeIn();
+            const seconds = DRAWER_OPEN_SECONDS[effectValue('drawer')] || 0;
             if (seconds) {
                 drawer.classList.add('is-opening');
                 openTimer = setTimeout(endOpening, seconds * 1000);
-                if (reactorFrom) {
-                    startCovering(seconds);
-                }
+            }
+            // 開き方が無効のときは、フェードもしない（すぐに切り替える）
+            if (reactorFrom && effectValue('drawer') !== 'off') {
+                startCovering(seconds);
             }
         });
         document.addEventListener('blogos:screen-opened', () => {
@@ -436,6 +445,13 @@
                 reactorFrom = null;
             }
             endCovering();
+            endFadeIn();
+            if (wide.matches && effectValue('drawer') !== 'off') {
+                // class を付け直して、フェードインを始めから動かす
+                void body.offsetWidth;
+                body.classList.add('home-fading-in');
+                fadeInTimer = setTimeout(endFadeIn, DRAWER_HOME_FADE_SECONDS * 1000);
+            }
             if (reactorFrom) {
                 stopBack();
                 // 開く途中で閉じたとき：「移動」の動きをやめる

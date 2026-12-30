@@ -320,4 +320,30 @@ class DashboardStatusTest extends TestCase
         $this->assertSame(0.25, $revenue['ctr']);
         $this->assertSame(10.0, $revenue['cpc']);
     }
+
+    public function test_ironman_revenue_total_label_and_down_color(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $blog = Blog::create(['home' => 'https://blog.example.test', 'display_name' => 'Example Blog', 'is_selected' => true]);
+        app(ThemeService::class)->select('ironman', null);
+        $day = now()->startOfMonth()->addDays(1);
+        DB::table('google_adsense_site_daily')->insert([
+            ['blog_id' => $blog->id, 'date' => $day->toDateString(), 'estimated_earnings' => 80],
+            ['blog_id' => $blog->id, 'date' => $day->copy()->subMonthNoOverflow()->toDateString(), 'estimated_earnings' => 100],
+        ]);
+
+        // 収益サマリー：「合計」は金額の左。先月の同じ日まで比が減ったら、行の増減は赤（is-down。D-213-02）
+        $this->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['<span class="hud-hero-unit">合計</span>', '<span class="hud-hero-value">¥80</span>'], false)
+            ->assertSee('<span class="hud-row-delta is-down">-20%</span>', false)
+            // 数字と単位を出す共通の部品（D-213-04）
+            ->assertSee('js/blogos.js', false);
+
+        // 時計の日付は時刻と同じ色（D-213-01）・よく読まれた記事の PV は青（D-213-03）・単位は少し小さく（D-213-04）
+        $header = file_get_contents(public_path('themes/ironman/css/components/header.css'));
+        $this->assertMatchesRegularExpression('/\.site-clock-date \{[^}]*color: var\(--im-cyan-bright\)/', $header);
+        $this->assertStringContainsString('.hud-detail-num small.hud-detail-pv { color: var(--im-cyan); }', file_get_contents(public_path('themes/ironman/css/components/dashboard-wide.css')));
+        $this->assertStringContainsString('.num-unit {', file_get_contents(public_path('css/blogos.css')));
+        $this->assertStringContainsString('function initUnits()', file_get_contents(public_path('js/blogos.js')));
+    }
 }

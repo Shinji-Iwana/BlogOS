@@ -312,11 +312,13 @@
     color: var(--im-cyan);
 }
 
+/* 日付は、時刻と同じ色と光にする（D-213-01） */
 .site-clock-date {
     font-family: var(--im-font-hud);
     font-size: 12px;
     letter-spacing: 0.08em;
-    color: var(--im-text-dim, var(--im-text));
+    color: var(--im-cyan-bright);
+    text-shadow: var(--im-glow-text);
 }
 
 .site-clock-time {

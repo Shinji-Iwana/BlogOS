@@ -1897,6 +1897,11 @@ table.data.type-matrix-detail > thead > tr > th {
     white-space: nowrap;
 }
 
+/* 数字と単位：数字と単位だけの文字の単位（%・¥・$・件・位・MB など）は、数字より少し小さくする（全ての画面。public/js/blogos.js が span.num-unit に入れる。D-213-04） */
+.num-unit {
+    font-size: 0.75em;
+}
+
 /* 表の値がないセル：薄い「-」を出す（全ての表。表の見た目だけで、値は変えない。D-153-13）。
    中が空のセルは :empty で、空白だけのセルは public/js/blogos.js が付ける cell-empty で。色は入力欄の薄い文字（placeholder）と同じくらい */
 td:empty::after,

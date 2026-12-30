@@ -20,6 +20,9 @@
  *   行ごとのカードの形（table.data.stacked。各セルの前に列の見出しを出す）に切り替える。
  * ・表示した後に測り、画面の大きさが変わったとき・折りたたみ（details）を開いたときに測り直す。
  *
+ * ■ 数字と単位（D-213-04）
+ * ・数字と単位だけの文字（143.3 MB・¥87・45件など）は、単位を少し小さくする（下の「数字と単位」）。
+ *
  * ■ 表の値がないセル（D-153-13）
  * ・全ての表で、空白だけのセルに cell-empty を付ける（CSS が薄い「-」を出す。中が全く空のセルは CSS の :empty で出す）。
  * ==========================================================
@@ -272,7 +275,70 @@
         timer = window.setTimeout(() => window.requestAnimationFrame(layout), 100);
     }
 
+    /**
+     * 数字と単位（D-213-04）：数字と単位だけの文字（例：143.3 MB・¥87・$2.17・45件・11位・1.72%）は、
+     * 単位を span.num-unit に入れて、数字より少し小さくする（public/css/blogos.css）。全ての画面（どのテーマでも）。
+     * ・文の中の数字（例：「全13件」「（143.3 MB ／ 上限 5,000 MB）」）は変えない（文字の全体が「数字と単位」のときだけ）。
+     * ・SVG の中・入力欄・コードは変えない。後から差し込まれた部分（パネルの読み直し・10秒ごとの読み直しなど）も変える。
+     * ・文字（textContent）は変えないため、表の並べ替えなどで読む値はそのまま
+     */
+    const UNIT_PREFIX = /^(\s*(?:[▲▼]\s?)?[+\-−]?)([¥￥$＄])(\s?-?\d[\d,]*(?:\.\d+)?\s*)$/;
+    const UNIT_SUFFIX = /^(\s*(?:[▲▼]\s?)?[+\-−]?\d[\d,]*(?:\.\d+)?\s?)(%|％|件|位|KB|MB|GB)(\s*)$/;
+    const UNIT_SKIP = 'script, style, textarea, option, title, code, pre, svg, [contenteditable], .num-unit';
+
+    function unitText(node) {
+        const parent = node.parentElement;
+        if (!parent || parent.closest(UNIT_SKIP)) {
+            return;
+        }
+        const text = node.nodeValue;
+        const prefix = text.match(UNIT_PREFIX);
+        const suffix = prefix ? null : text.match(UNIT_SUFFIX);
+        const match = prefix || suffix;
+        if (!match) {
+            return;
+        }
+        const unit = document.createElement('span');
+        unit.className = 'num-unit';
+        unit.textContent = match[2];
+        const fragment = document.createDocumentFragment();
+        if (match[1] !== '') {
+            fragment.appendChild(document.createTextNode(match[1]));
+        }
+        fragment.appendChild(unit);
+        if (match[3] !== '') {
+            fragment.appendChild(document.createTextNode(match[3]));
+        }
+        parent.replaceChild(fragment, node);
+    }
+
+    function units(root) {
+        if (root.nodeType === Node.TEXT_NODE) {
+            unitText(root);
+            return;
+        }
+        if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) {
+            return;
+        }
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: (node) => /\d/.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+        });
+        const nodes = [];
+        while (walker.nextNode()) {
+            nodes.push(walker.currentNode);
+        }
+        nodes.forEach(unitText);
+    }
+
+    function initUnits() {
+        units(document.body);
+        new MutationObserver((records) => {
+            records.forEach((record) => record.addedNodes.forEach(units));
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
     function init() {
+        initUnits();
         layout();
         window.addEventListener('resize', relayout);
         // 折りたたみを開いたとき（中の表を測る）

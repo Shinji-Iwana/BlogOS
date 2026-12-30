@@ -30,11 +30,14 @@ html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"]
 html:is([data-fx-drawer="hud"], [data-fx-drawer="holo"], [data-fx-drawer="scan"], [data-fx-drawer="boot"]) .screen-drawer.is-closing { visibility: visible; opacity: 1; }
 body.drawer-closing .drawer-fx { display: block; }
 @keyframes fxContent { from { opacity: 0; } }
-/* 開く間は、閉じるときと同じく、トップページの上にパネルを重ねる。開き終わったら、左に残った中身を消す（--drawer-open-time は js/script.js が入れる。D-199） */
+/* 開く間は、閉じるときと同じく、トップページの上にパネルを重ねる（D-199）。
+   トップページの中身（アークリアクター以外）は、開き始めと同時に 1 秒でフェードアウトし、閉じたら 1 秒でフェードインする（秒数は js/script.js の DRAWER_HOME_FADE_SECONDS と同じ。D-214） */
 @media (min-width: 769px) {
-  body.drawer-covering :is(.hud-statusbar, .hud-messages, .hud-crew, .hud-panels) { animation: drawerHomeOut 0.2s ease var(--drawer-open-time, 0s) both; }
+  body.drawer-covering :is(.hud-statusbar, .hud-messages, .hud-crew, .hud-panels, .hud-schedule-slot, .hud-wide-side, .hud-connectors) { animation: drawerHomeOut 1s ease both; }
+  body.home-fading-in :is(.hud-statusbar, .hud-messages, .hud-crew, .hud-panels, .hud-schedule-slot, .hud-wide-side, .hud-connectors) { animation: drawerHomeIn 1s ease both; }
 }
 @keyframes drawerHomeOut { to { opacity: 0; } }
+@keyframes drawerHomeIn { from { opacity: 0; } }
 
 /* ---- A. HUD展開 ---- */
 html[data-fx-drawer="hud"] .screen-drawer.is-open { animation: hudOpen 0.6s cubic-bezier(.2,.8,.2,1) both; }

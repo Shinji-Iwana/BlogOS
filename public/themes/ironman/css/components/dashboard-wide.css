@@ -130,6 +130,9 @@
     color: var(--im-text-muted);
 }
 
+/* よく読まれた記事の「PV」は、アクセス解析のパネルの「PV」と同じ色（D-213-03） */
+.hud-detail-num small.hud-detail-pv { color: var(--im-cyan); }
+
 /* 英字は日本語の右に小さく（1行に収める） */
 .hud-detail-panel .hud-row-name small {
     display: inline;
