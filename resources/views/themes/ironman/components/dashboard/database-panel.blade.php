@@ -17,11 +17,11 @@
     @else
         <div class="hud-db-body">
             @foreach ($database['items'] as $item)
-                <figure class="hud-db-item" title="{{ $item['label'] }}{{ $item['sub'] !== '' ? '（' . $item['sub'] . '）' : '' }} の DB：{{ $item['bytes'] !== null ? number_format($item['bytes'] / 1048576, 1) . ' MB' : '見つからない' }}{{ $database['capacity_bytes'] ? ' / 上限 ' . number_format($database['capacity_bytes'] / 1048576) . ' MB' : '' }}">
+                <figure class="hud-db-item" title="{{ $item['label'] }}{{ $item['sub'] !== '' ? '（' . $item['sub'] . '）' : '' }} の DB：{{ $item['bytes'] !== null ? number_format($item['bytes'] / 1048576, 1) . 'MB' : '見つからない' }}{{ $database['capacity_bytes'] ? ' / 上限 ' . number_format($database['capacity_bytes'] / 1048576) . 'MB' : '' }}">
                     @include('partials.score-gauge', ['score' => $item['percent'], 'decimals' => 1, 'size' => 75, 'unit' => 'percent', 'english' => strtoupper($item['key']) . ' DB', 'noneLabel' => '不明', 'grades' => $grades])
                     <figcaption>
                         {{ $item['label'] }}
-                        <small>{{ $item['bytes'] !== null ? number_format($item['bytes'] / 1048576, 1) . ' MB' : '-' }}</small>
+                        <small>{{ $item['bytes'] !== null ? number_format($item['bytes'] / 1048576, 1) . 'MB' : '-' }}</small>
                     </figcaption>
                 </figure>
             @endforeach

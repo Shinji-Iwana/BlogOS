@@ -23,7 +23,7 @@
             $chart['bars'][] = [
                 'x' => round($x, 1), 'w' => $barWidth, 'y' => round($height - $barHeight, 1), 'h' => round($barHeight, 1),
                 'fy' => round($height - $forecastHeight, 1), 'fh' => round($forecastHeight, 1), 'current' => $current,
-                'label' => $month['month']->format('n月'), 'value' => '¥' . number_format($month['earnings']),
+                'label' => $month['month']->format('n月'), 'value' => '¥' . number_format($month['earnings']), 'amount' => number_format($month['earnings']),
                 'ty' => round($height - max($barHeight, $forecastHeight) - 5, 1), 'cx' => round($x + $barWidth / 2, 1),
             ];
         }
@@ -47,7 +47,8 @@
                     <rect class="hud-rev-forecast" x="{{ $bar['x'] }}" y="{{ $bar['fy'] }}" width="{{ $bar['w'] }}" height="{{ $bar['fh'] }}" rx="3"><title>月末の見込み ¥{{ number_format($detail['forecast']) }}</title></rect>
                 @endif
                 <rect class="hud-rev-bar{{ $bar['current'] ? ' is-current' : '' }}" x="{{ $bar['x'] }}" y="{{ $bar['y'] }}" width="{{ $bar['w'] }}" height="{{ $bar['h'] }}" rx="3"><title>{{ $bar['label'] }} {{ $bar['value'] }}</title></rect>
-                <text class="hud-rev-value" x="{{ $bar['cx'] }}" y="{{ $bar['ty'] }}">{{ $bar['value'] }}</text>
+                {{-- ¥ は数字より少し小さく（D-213-04。SVG の中は共通の処理（blogos.js）が変えないため、ここで tspan に入れる。D-222-02） --}}
+                <text class="hud-rev-value" x="{{ $bar['cx'] }}" y="{{ $bar['ty'] }}"><tspan class="num-unit">¥</tspan>{{ $bar['amount'] }}</text>
                 <text class="hud-rev-label" x="{{ $bar['cx'] }}" y="{{ $chart['height'] + 14 }}">{{ $bar['label'] }}</text>
             @endforeach
         </svg>

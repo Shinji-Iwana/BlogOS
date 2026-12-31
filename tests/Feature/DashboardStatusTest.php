@@ -339,10 +339,10 @@ class DashboardStatusTest extends TestCase
             // 数字と単位を出す共通の部品（D-213-04）
             ->assertSee('js/blogos.js', false);
 
-        // 時計の日付は時刻と同じ色（D-213-01）・よく読まれた記事の PV は青（D-213-03）・単位は少し小さく（D-213-04）
+        // 時計の日付は時刻と同じ色（D-213-01）・流入元の % とよく読まれた記事の PV は値と同じ白（D-222-01）・単位は少し小さく（D-213-04）
         $header = file_get_contents(public_path('themes/ironman/css/components/header.css'));
         $this->assertMatchesRegularExpression('/\.site-clock-date \{[^}]*color: var\(--im-cyan-bright\)/', $header);
-        $this->assertStringContainsString('.hud-detail-num small.hud-detail-pv { color: var(--im-cyan); }', file_get_contents(public_path('themes/ironman/css/components/dashboard-wide.css')));
+        $this->assertStringContainsString('.hud-detail-num small.hud-detail-unit { color: #fff; }', file_get_contents(public_path('themes/ironman/css/components/dashboard-wide.css')));
         $this->assertStringContainsString('.num-unit {', file_get_contents(public_path('css/blogos.css')));
         $this->assertStringContainsString('function initUnits()', file_get_contents(public_path('js/blogos.js')));
     }

@@ -310,7 +310,7 @@ class BlogOsDbTest extends TestCase
 
         // テーブルの一覧は50件ずつのため、全ページをつないで見る（D-98-01）
         $html = $this->serverPageWithAllTables()
-            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'sync_runs']) . '">WordPressとの同期の記録</a> <span class="text-muted">sync_runs</span>', false)
+            ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'sync_runs']) . '">WordPressとの同期の記録</a><br><span class="text-muted">sync_runs</span>', false)
             ->getContent();
 
         // 全てのテーブルの一覧に、XServer情報から行ける（D-110-01）。取り込んだ WordPress のデータの11テーブルも、BlogOS の DB のテーブルの一覧を開く（D-131-01）

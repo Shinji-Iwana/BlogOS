@@ -30,6 +30,17 @@ class EnvironmentCheck extends Model
     // 画面の並び
     public const TARGETS = ['php_web', 'php_cli', 'packages', 'laravel', 'database'];
 
+    /**
+     * 画面（XServer情報の環境点検の表）に出す、対象の短い名前と「?」の説明（D-222-06）。保存する名前（label）は今までどおり
+     */
+    public const TARGET_NAMES = [
+        'php_web'  => ['PHP（Web 側）', 'BlogOS の画面・WordPress'],
+        'php_cli'  => ['PHP（コマンド側）', '定期実行・キュー'],
+        'packages' => ['BlogOS の部品', 'Laravel など'],
+        'laravel'  => ['Laravel', 'BlogOS の土台'],
+        'database' => ['DB', 'MySQL・MariaDB'],
+    ];
+
     protected $fillable = ['target', 'label', 'current_version', 'latest_version', 'support_until', 'level', 'message', 'details', 'checked_at'];
 
     protected function casts(): array

@@ -36,12 +36,13 @@
     @else
         <div class="hud-hero">
             <span class="hud-hero-value">{{ number_format($access['pv']) }}</span>
-            <span class="hud-hero-unit">PV</span>
+            <span class="hud-hero-unit hud-hero-unit-value">PV</span>
             @if ($access['change'] !== null)
                 <span class="hud-hero-change {{ $access['change'] >= 0 ? 'is-up' : 'is-down' }}">{{ $access['change'] >= 0 ? '▲ +' : '▼ ' }}{{ $access['change'] }}%<small>前の30日比</small></span>
             @endif
         </div>
-        <p class="hud-hero-sub">ユーザー {{ number_format($access['users']) }}人 / 1日平均 {{ number_format($access['pv'] / count($access['days'])) }} PV（{{ \App\Support\DisplayTime::monthDay($access['from']) }}〜{{ \App\Support\DisplayTime::monthDay($access['to']) }}）</p>
+        {{-- iPad の横向きの幅では、途中で折り返さないよう「ユーザー ○人」と「1日平均 ○ PV（期間）」の2行にする（「 / 」は出さない。D-222-03） --}}
+        <p class="hud-hero-sub"><span class="hud-hero-sub-part">ユーザー {{ number_format($access['users']) }}人</span><span class="hud-hero-sub-sep"> / </span><span class="hud-hero-sub-part">1日平均 {{ number_format($access['pv'] / count($access['days'])) }} PV（{{ \App\Support\DisplayTime::monthDay($access['from']) }}〜{{ \App\Support\DisplayTime::monthDay($access['to']) }}）</span></p>
         <svg class="hud-access-chart" viewBox="0 0 330 {{ $chart['height'] + 26 }}" role="img" aria-label="日ごとの PV">
             <defs>
                 <linearGradient id="hud-access-bar" x1="0" y1="0" x2="0" y2="1">

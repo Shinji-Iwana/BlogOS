@@ -15,7 +15,7 @@
                 <li title="{{ $channel['english'] }}">
                     <span class="hud-row-name">{{ $channel['name'] }}<small>{{ $channel['english'] }}</small></span>
                     <span class="hud-meter"><span style="width: {{ max(1, (int) round($channel['percent'])) }}%"></span></span>
-                    <span class="hud-detail-num">{{ $channel['percent'] }}<small>%</small></span>
+                    <span class="hud-detail-num">{{ $channel['percent'] }}<small class="hud-detail-unit">%</small></span>
                 </li>
             @endforeach
         </ul>
@@ -25,7 +25,7 @@
                 <li title="{{ $page['title'] }}">
                     <span class="hud-rank">{{ $rank + 1 }}</span>
                     <span class="hud-row-name">{{ $page['title'] }}</span>
-                    <span class="hud-detail-num">{{ number_format($page['pv']) }}<small class="hud-detail-pv">PV</small></span>
+                    <span class="hud-detail-num">{{ number_format($page['pv']) }}<small class="hud-detail-unit">PV</small></span>
                 </li>
             @endforeach
         </ol>

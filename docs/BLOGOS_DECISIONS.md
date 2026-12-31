@@ -3913,6 +3913,33 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：App\Support\DisplayTime（DATE_TIME・DATE・MONTH_DAY の形、date・monthDay・dateRange・dates、value の形をそろえる）、Services（EnvironmentCheckService・Dashboard\DashboardStatusService・Dashboard\ScheduleRowsService）、ScheduledTaskController・Materials\MaterialSuggestionController、ListSettings（ListTable の検索条件、Definitions の ArticleList・IndexStatusList・GoogleFetchRunList・MaterialCandidateList・HistoryList・DetailHistoryList）、resources/views（analytics・articles・google/modals・activities・layouts/header・materials・notices/popup・pagespeed・partials/sync-status・scheduled-tasks・server・wordpress-updates・themes/ironman/components/dashboard）、public/themes/ironman/js/script.js（ヘッダーの時計）。
 * テスト：DisplayTimeTest ほか、表示の変わったテスト。
 
+### 項目222：トップページの単位の色と大きさ・アクセス解析の行の分け方、XServer情報の表の出し方（2026-12-31）
+
+利用者の指示：トップページの DB の使用率の「○○ MB」の空白をなくす。収益の推移のグラフの上の「¥」を小さくする。アクセス解析の「PV」、流入元の「%」、よく読まれた記事の「PV」を値と同じ白にする。iPad で見たときだけ、アクセス解析の「ユーザー ○人 / 1日平均 ○ PV（期間）」が途中で折り返されるため、「ユーザー ○人」と「1日平均 ○ PV（期間）」の2行にする。XServer情報の DB のテーブルの列を、ファイルのフォルダの列のように日本語の行と英語の行の2行にする。バックアップの最後の作成と次回の作成の間を、表のセルの中の行の間隔にする。環境点検の「サポートの終わり」を「サポート終了」にし、対象の括弧の中の説明を「?」のツールチップにする。
+
+**D-222-01 トップページの「PV」「%」は値と同じ白**（docs/BLOGOS_UI.md 2-4。D-213-03 を変える）
+* アクセス解析のパネルの「PV」（以前は青）、流入元と人気の記事のパネルの流入元の「%」（以前は灰色）とよく読まれた記事の「PV」（以前は青）を、値と同じ白にする。収益サマリーの「合計」は今までどおり青。
+
+**D-222-02 グラフ（SVG）の中の単位も小さくする**（docs/BLOGOS_UI.md 3-2。D-213-04 の対象のうち、直していなかったもの）
+* トップページの収益の推移の棒の上の金額の「¥」を、数字より少し小さくする。SVG の中は共通のスクリプト（public/js/blogos.js の initUnits）が変えないため、ビューで `<tspan class="num-unit">` に入れる。
+* DB の使用率のパネルの容量（「143.3 MB」）の空白は、今のルール（容量は値と単位の間に空白を入れない。D-217-02）に合わせてなくした。
+
+**D-222-03 iPad の横向きの幅では、アクセス解析の補足を2行に分ける**（docs/BLOGOS_UI.md 2-4）
+* 幅 1025〜1279px（iPad の横向き。D-207-01）では、「ユーザー ○人」と「1日平均 ○ PV（期間）」を、それぞれ折り返さない1行にし、「 / 」は出さない。ほかの幅は今までどおり1行で「 / 」でつなぐ。
+
+**D-222-04 XServer情報の DB のテーブルは、日本語名とテーブル名の2行**（docs/BLOGOS_UI.md 3-2。D-217-03 を変える）
+* 「テーブル」の列を、ファイルの表の「フォルダ」の列と同じく、日本語名（リンク）の行と、テーブル名（括弧なし・薄い色）の行の2行にする（BlogOS の DB・WordPress の DB とも）。
+
+**D-222-05 バックアップの最後の作成・次回の作成は、1つの段落の2行**（docs/BLOGOS_UI.md 3-2）
+* 以前は2つの段落で、間が広かった。表のセルの中の行（状態・ファイルの列）と同じ間隔にする。最後の作成がなければ、次回の作成だけ。
+
+**D-222-06 環境点検の対象は短い名前と「?」、列の名前は「サポート終了」**（docs/BLOGOS_UI.md 3-2）
+* 対象の名前の括弧の中の説明を「?」のツールチップにする：PHP（Web 側）＝BlogOS の画面・WordPress、PHP（コマンド側）＝定期実行・キュー、BlogOS の部品＝Laravel など、Laravel＝BlogOS の土台、DB＝MySQL・MariaDB。名前と説明は App\Models\EnvironmentCheck::TARGET_NAMES に置き、画面で対象（target）から引く。保存する名前（environment_checks.label。知らせの文などに使う）は今までどおり。
+* 「サポートの終わり」の列の名前を「サポート終了」にする。
+
+* 実装：resources/views/themes/ironman/components/dashboard（database-panel・revenue-detail-panel・access-panel・access-detail-panel）、public/themes/ironman/css/components（dashboard-panels.css・dashboard-wide.css）、resources/views/server（index・partials/table-row・partials/environment-row）、App\Models\EnvironmentCheck。
+* テスト：表示の変わったテスト（BlogOsDbTest・ServerStatusTest・DashboardStatusTest）。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |
