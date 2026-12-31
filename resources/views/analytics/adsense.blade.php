@@ -54,8 +54,8 @@
         @endphp
 
         <p class="text-muted">
-            本日の数値と残高：{{ \App\Support\DisplayTime::format(\Illuminate\Support\Carbon::parse($live['fetchedAt']), 'm-d H:i') }} に AdSense から取得（{{ \App\Services\Google\AdsenseReportService::LIVE_MINUTES }}分は使い回します。<a href="{{ route('analytics.adsense', ['refresh' => 1]) }}">最新にする</a>）。
-            それ以外は、毎日の「Googleとの同期」で取った数値です（最後の日：{{ $report['lastDate'] ?? 'まだありません' }}）。
+            本日の数値と残高：{{ \App\Support\DisplayTime::format(\Illuminate\Support\Carbon::parse($live['fetchedAt'])) }} に AdSense から取得（{{ \App\Services\Google\AdsenseReportService::LIVE_MINUTES }}分は使い回します。<a href="{{ route('analytics.adsense', ['refresh' => 1]) }}">最新にする</a>）。
+            それ以外は、毎日の「Googleとの同期」で取った数値です（最後の日：{{ isset($report['lastDate']) ? \App\Support\DisplayTime::date($report['lastDate']) : 'まだありません' }}）。
             AdSense の数値は、Google 側の更新が数時間遅れます（本日は暫定の値）。
         </p>
         @if ($live['error'])
@@ -94,7 +94,7 @@
                 <h2>残高 @include('partials.tip', ['tip' => 'まだ支払われていない収益です。AdSense のアカウント全体の値で、ブログごとには分けられません。'])</h2>
                 <div class="adsense-figure-value">{{ \App\Support\NumUnit::html($live['balance'] ?? '-') }}</div>
                 @if ($live['lastPayment'])
-                    <p class="text-muted">前回の支払い：{{ \App\Support\NumUnit::html($live['lastPayment']['amount']) }}@if ($live['lastPayment']['date'])（{{ $live['lastPayment']['date'] }}）@endif</p>
+                    <p class="text-muted">前回の支払い：{{ \App\Support\NumUnit::html($live['lastPayment']['amount']) }}@if ($live['lastPayment']['date'])（{{ \App\Support\DisplayTime::date($live['lastPayment']['date']) }}）@endif</p>
                 @endif
             </section>
 

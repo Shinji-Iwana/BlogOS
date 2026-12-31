@@ -97,7 +97,7 @@ class ScheduleRowsService
         }
 
         if ($live !== null) {
-            $time = DisplayTime::format(Carbon::createFromTimestamp($live['at']), 'm/d H:i');
+            $time = DisplayTime::format(Carbon::createFromTimestamp($live['at']));
 
             return $base + [
                 'kind'  => $live['run'],
@@ -122,7 +122,7 @@ class ScheduleRowsService
             return $base + ['kind' => 'none', 'value' => '未実行', 'state' => 'ok', 'note' => 'まだ実行していません', 'sort' => 0];
         }
 
-        $notes = ['最後：' . DisplayTime::format($finishedAt, 'm/d H:i') . ($trigger ? "（{$trigger}）" : '')];
+        $notes = ['最後：' . DisplayTime::format($finishedAt) . ($trigger ? "（{$trigger}）" : '')];
         $state = $this->resultState($key, $result, $data);
         $value = $resultLabel;
         $kind = $result === 'failed' ? 'failed' : 'done';

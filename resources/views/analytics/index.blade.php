@@ -21,7 +21,7 @@
                 <a href="{{ request()->fullUrlWithQuery(['days' => $period, 'articles_page' => null, 'unresolved_page' => null]) }}">{{ $period }}日</a>
             @endif
         @endforeach
-        （{{ $from->toDateString() }}〜{{ $to->toDateString() }}）
+        （{{ \App\Support\DisplayTime::dateRange($from, $to) }}）
     </p>
 
     <section class="panel">

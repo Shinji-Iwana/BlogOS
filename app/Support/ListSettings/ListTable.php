@@ -2,6 +2,7 @@
 
 namespace App\Support\ListSettings;
 
+use App\Support\DisplayTime;
 use App\Support\ListPage;
 use App\Support\Slug;
 use App\Support\UrlLink;
@@ -757,6 +758,14 @@ final class ListTable
     }
 
     /**
+     * 「検索条件」の表に出す範囲の端の値。日付・日時の項目は yyyy/MM/dd（D-221-01）
+     */
+    protected function rangeText(ListItem $item, string $value): string
+    {
+        return $value !== '' && in_array($item->type, ['date', 'datetime'], true) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? DisplayTime::date($value) : $value;
+    }
+
+    /**
      * セルに出す値（HtmlString か、そのまま出す文字）
      */
     public function cell(int $index, object $row): HtmlString|string
@@ -896,7 +905,7 @@ final class ListTable
                 // ID の集まり（D-160-03）は、ID を全部並べる。範囲の両端が同じ値なら、その値だけ
                 'range'  => isset($filter['values'])
                     ? (($ids = array_values(array_diff($filter['values'], [self::NULL]))) !== [] ? implode(self::SEPARATOR, $ids) : '（なし）')
-                    : ($filter['from'] === $filter['to'] ? $filter['from'] : $filter['from'] . '〜' . $filter['to']),
+                    : ($filter['from'] === $filter['to'] ? $this->rangeText($item, $filter['from']) : $this->rangeText($item, $filter['from']) . '〜' . $this->rangeText($item, $filter['to'])),
                 default  => implode(self::SEPARATOR, $this->optionNames($item, $filter['values'])),
             };
         }

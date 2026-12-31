@@ -16,7 +16,7 @@
         <p>Google のデータがまだありません。メニューの「設定 → Google」で対応先を選ぶと、毎日の定期実行で取得します（すぐ取得するときは、メニューの「設定 → 定期実行」の「Googleとの同期」の「即時実行」）。</p>
     @else
         <p class="text-muted">
-            Search Console・GA4 の数字（{{ $period['from']->toDateString() }}〜{{ $period['to']->toDateString() }}。前の期間 {{ $period['previous_from']->toDateString() }}〜{{ $period['previous_to']->toDateString() }} と比べる）と、品質評価を並べ、決まった規則で次にやることを出します。
+            Search Console・GA4 の数字（{{ \App\Support\DisplayTime::dateRange($period['from'], $period['to']) }}。前の期間 {{ \App\Support\DisplayTime::dateRange($period['previous_from'], $period['previous_to']) }} と比べる）と、品質評価を並べ、決まった規則で次にやることを出します。
             実績は点数にしません。クリック率の目安は、掲載順位ごとの一般的な傾向から置いたもので{{ \App\Support\NumUnit::html('（例：1位 28%・3位 11%・10位 2.5%）') }}、その半分より低いと「クリック率が低い」とします。
             表示回数が少ない記事のクリック率は、たまたまの差が大きいため判断しません（{{ \App\Services\Google\ArticlePerformanceService::MIN_IMPRESSIONS }}回以上だけ）。
         </p>
@@ -27,7 +27,7 @@
             @endforeach
         </p>
         <p class="text-muted">
-            アフィリエイトのクリック：期間の合計 {{ number_format($affiliateTotal) }}回。GA4 の拡張計測（離脱クリック）で記録した、アフィリエイトのリンク（もしも・Udemy・楽天・Amazon）が押された回数です（購入された数ではありません。この数は、2026年11月20日の更新の後に Google から取り込んだ日の分だけです）。
+            アフィリエイトのクリック：期間の合計 {{ number_format($affiliateTotal) }}回。GA4 の拡張計測（離脱クリック）で記録した、アフィリエイトのリンク（もしも・Udemy・楽天・Amazon）が押された回数です（購入された数ではありません。この数は、2026/11/20 の更新の後に Google から取り込んだ日の分だけです）。
             一覧の「クリック率」の下の（）は掲載順位ごとのクリック率の目安、「アフィリエイト」はアフィリエイトのクリック（下はページビューに対する割合）、「品質評価」の下の2つの数は、検索結果で選ばれるか / 検索意図の点の割合です。
         </p>
 

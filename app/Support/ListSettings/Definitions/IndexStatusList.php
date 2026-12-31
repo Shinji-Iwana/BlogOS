@@ -120,7 +120,7 @@ final class IndexStatusList extends ListDefinition
                     return null;
                 }
 
-                return $status->previous_category->label() . ($status->category_changed_at ? '（' . DisplayTime::format($status->category_changed_at, 'Y-m-d') . ' に変化）' : '');
+                return $status->previous_category->label() . ($status->category_changed_at ? '（' . DisplayTime::format($status->category_changed_at, DisplayTime::DATE) . ' に変化）' : '');
             },
         ];
     }

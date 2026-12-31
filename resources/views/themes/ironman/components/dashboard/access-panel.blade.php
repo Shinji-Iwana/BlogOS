@@ -22,7 +22,7 @@
             $bars[] = ['x' => 24 + $i * $barWidth + 1.6, 'y' => 6 + $height - $barHeight, 'w' => $barWidth - 3.2, 'h' => $barHeight, 'date' => \Carbon\Carbon::parse(array_keys($access['days'])[$i]), 'views' => $views];
         }
         $ticks = array_map(fn ($t) => ['y' => 6 + $height - $t / $top * $height, 'label' => number_format($t)], [0, $top / 2, $top]);
-        $labels = array_map(fn ($k) => ['x' => 24 + $k * $barWidth + $barWidth / 2, 'label' => $access['from']->copy()->addDays($k)->format('n/j')], [0, 7, 14, 21, count($access['days']) - 1]);
+        $labels = array_map(fn ($k) => ['x' => 24 + $k * $barWidth + $barWidth / 2, 'label' => \App\Support\DisplayTime::monthDay($access['from']->copy()->addDays($k))], [0, 7, 14, 21, count($access['days']) - 1]);
         $chart = compact('width', 'height', 'bars', 'ticks', 'labels');
     }
 @endphp
@@ -41,7 +41,7 @@
                 <span class="hud-hero-change {{ $access['change'] >= 0 ? 'is-up' : 'is-down' }}">{{ $access['change'] >= 0 ? '▲ +' : '▼ ' }}{{ $access['change'] }}%<small>前の30日比</small></span>
             @endif
         </div>
-        <p class="hud-hero-sub">ユーザー {{ number_format($access['users']) }}人 / 1日平均 {{ number_format($access['pv'] / count($access['days'])) }} PV（{{ $access['from']->format('n/j') }}〜{{ $access['to']->format('n/j') }}）</p>
+        <p class="hud-hero-sub">ユーザー {{ number_format($access['users']) }}人 / 1日平均 {{ number_format($access['pv'] / count($access['days'])) }} PV（{{ \App\Support\DisplayTime::monthDay($access['from']) }}〜{{ \App\Support\DisplayTime::monthDay($access['to']) }}）</p>
         <svg class="hud-access-chart" viewBox="0 0 330 {{ $chart['height'] + 26 }}" role="img" aria-label="日ごとの PV">
             <defs>
                 <linearGradient id="hud-access-bar" x1="0" y1="0" x2="0" y2="1">
@@ -60,7 +60,7 @@
             <g class="hud-access-bars">
                 @foreach ($chart['bars'] as $bar)
                     <g>
-                        <title>{{ $bar['date']->format('m/d') }}：{{ number_format($bar['views']) }} PV</title>
+                        <title>{{ \App\Support\DisplayTime::monthDay($bar['date']) }}：{{ number_format($bar['views']) }} PV</title>
                         <rect class="hud-access-bar" x="{{ round($bar['x'], 1) }}" y="{{ round($bar['y'], 1) }}" width="{{ round($bar['w'], 1) }}" height="{{ round($bar['h'], 1) }}"/>
                         <rect class="hud-access-cap" x="{{ round($bar['x'], 1) }}" y="{{ round($bar['y'], 1) }}" width="{{ round($bar['w'], 1) }}" height="1.4"/>
                     </g>

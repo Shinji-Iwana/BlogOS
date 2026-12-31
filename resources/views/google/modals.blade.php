@@ -180,7 +180,7 @@
                             <p>
                                 <span class="modal-info-label">最後の取得：</span><br>
                                 {{ \App\Support\DisplayTime::format($googleRun->started_at) }} / {{ $googleRun->status->label() }}@if ($googleRun->message)（{{ $googleRun->message }}）@endif<br>
-                                {{ $googleRun->date_from?->toDateString() }}〜{{ $googleRun->date_to?->toDateString() }} / {{ $googleRun->row_count }}行
+                                {{ \App\Support\DisplayTime::dateRange($googleRun->date_from, $googleRun->date_to) }} / {{ $googleRun->row_count }}行
                             </p>
                         @endif
 

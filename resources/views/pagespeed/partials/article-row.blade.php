@@ -16,4 +16,4 @@
 <td data-label="CLS" class="cell-num">{{ $row->cls !== null ? number_format($row->cls, 3) : '' }}</td>
 <td data-label="TBT" class="cell-num cell-nowrap">{{ $row->tbt_ms !== null ? number_format($row->tbt_ms) . 'ms' : '' }}</td>
 <td data-label="実際の利用者" style="white-space:nowrap;">{{ $row->field_category ? (\App\Models\PageSpeedRun::FIELD_CATEGORIES[$row->field_category] ?? $row->field_category) : '' }}</td>
-<td data-label="測定日時" style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($row->started_at, 'Y-m-d H:i') }}</td>
+<td data-label="測定日時" style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($row->started_at) }}</td>

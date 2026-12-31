@@ -825,7 +825,8 @@
                 return;
             }
             shown = text;
-            date.textContent = `${parts.year}-${parts.month}-${parts.day} ${String(parts.weekday).toUpperCase()}`;
+            // 日付は yyyy/MM/dd（D-221-01）
+            date.textContent = `${parts.year}/${parts.month}/${parts.day} ${String(parts.weekday).toUpperCase()}`;
             time.replaceChildren(...chars(text));
         };
         document.addEventListener('blogos:animations', tick);

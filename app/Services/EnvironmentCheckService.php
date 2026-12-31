@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EnvironmentCheck;
+use App\Support\DisplayTime;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -104,7 +105,7 @@ class EnvironmentCheckService
         if ($overdue !== []) {
             $level = EnvironmentCheck::SECURITY;
             $last = end($overdue);
-            $messages[] = "PHP {$branch} のセキュリティの修正版が " . count($overdue) . "件 入っていません（最新は {$last['version']}、{$last['date']} 公開）。"
+            $messages[] = "PHP {$branch} のセキュリティの修正版が " . count($overdue) . "件 入っていません（最新は {$last['version']}、" . DisplayTime::date($last['date']) . " 公開）。"
                 . '共用サーバーでは XServer が入れます。XServer のお知らせを確認し、入らないままならサポートに問い合わせてください。';
         } elseif ($missing !== []) {
             $messages[] = "セキュリティの修正版 {$missing[0]['version']} が出たばかりです（XServer の対応を待っています）。";
@@ -112,7 +113,7 @@ class EnvironmentCheckService
 
         if ($this->nearEnd($supportUntil)) {
             $level = $level === EnvironmentCheck::SECURITY ? $level : EnvironmentCheck::SUPPORT;
-            $messages[] = "PHP {$branch} のサポート（セキュリティの修正）は " . $supportUntil->toDateString() . ' に終わります。'
+            $messages[] = "PHP {$branch} のサポート（セキュリティの修正）は " . DisplayTime::date($supportUntil) . ' に終わります。'
                 . 'それまでに、サーバーパネルの「PHP Ver.切替」で新しい系列に切り替えてください（BlogOS のコマンドの php の指定も合わせて変えます）。';
         }
         if ($supportNote !== null) {
@@ -187,7 +188,7 @@ class EnvironmentCheckService
 
         if ($this->nearEnd($supportUntil)) {
             return $this->row($label, $version, EnvironmentCheck::SUPPORT,
-                "Laravel {$major} のセキュリティの修正は " . $supportUntil->toDateString() . ' に終わります。それまでに、次の大きな版へ上げる作業を計画してください（大きな作業のため、別の作業として行います）。',
+                "Laravel {$major} のセキュリティの修正は " . DisplayTime::date($supportUntil) . ' に終わります。それまでに、次の大きな版へ上げる作業を計画してください（大きな作業のため、別の作業として行います）。',
                 $latest, $supportUntil);
         }
 
@@ -214,7 +215,7 @@ class EnvironmentCheckService
         [$supportUntil, $supportNote] = $this->supportUntil($product, "{$m[1]}.{$m[2]}");
 
         $message = $supportUntil !== null && $supportUntil->isPast()
-            ? '開発元のサポートは ' . $supportUntil->toDateString() . ' に終わっています。XServer が管理しているため、こちらでは上げられません（XServer が新しい版を用意したら、移行を検討します）。'
+            ? '開発元のサポートは ' . DisplayTime::date($supportUntil) . ' に終わっています。XServer が管理しているため、こちらでは上げられません（XServer が新しい版を用意したら、移行を検討します）。'
             : ($supportNote ?? 'XServer が管理しています。');
 
         return $this->row($label, $version, EnvironmentCheck::INFO, $message, null, $supportUntil);

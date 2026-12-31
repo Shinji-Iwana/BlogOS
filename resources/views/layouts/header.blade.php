@@ -182,7 +182,7 @@
 @endphp
 <div class="site-clock" data-timezone="{{ config('blogos.display_timezone') }}" role="timer" aria-label="今の日時（日本時間）">
     <span class="site-clock-label">SYSTEM TIME</span>
-    <span class="site-clock-date">{{ $clockNow->format('Y-m-d') }} {{ strtoupper($clockNow->format('D')) }}</span>
+    <span class="site-clock-date">{{ $clockNow->format(\App\Support\DisplayTime::DATE) }} {{ strtoupper($clockNow->format('D')) }}</span>
     <span class="site-clock-time">{{ $clockNow->format('H:i:s') }}</span>
 </div>
 

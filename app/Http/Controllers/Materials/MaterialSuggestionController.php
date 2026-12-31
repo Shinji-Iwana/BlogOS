@@ -245,7 +245,8 @@ class MaterialSuggestionController extends Controller
             : ($field === 'category_ids' ? $source->categories->pluck('id')->all() : $source->getAttribute($field));
 
         return match (true) {
-            $value instanceof \DateTimeInterface => $value->format('Y-m-d'),
+            $value instanceof \DateTimeInterface => \App\Support\DisplayTime::date($value),
+            $field === 'published_on' && is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => \App\Support\DisplayTime::date($value),
             $field === 'category_ids'            => implode('、', array_map(fn ($id) => $names[$id] ?? "#{$id}", (array) $value)),
             $field === 'levels'                  => implode('、', array_map(fn ($v) => Material::LEVELS[$v] ?? $v, (array) $value)),
             $field === 'scenes'                  => implode('、', array_map(fn ($v) => Material::SCENES[$v] ?? $v, (array) $value)),

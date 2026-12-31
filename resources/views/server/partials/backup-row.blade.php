@@ -23,4 +23,4 @@
     @endif
 </td>
 <td data-label="合計" class="cell-num" style="white-space:nowrap;">{{ $row->total_bytes !== null ? $size($row->total_bytes) : '-' }}</td>
-<td data-label="作った日時" style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($row->finished_at ?? $row->started_at, 'Y-m-d H:i') }}</td>
+<td data-label="作った日時" style="white-space:nowrap;">{{ \App\Support\DisplayTime::format($row->finished_at ?? $row->started_at) }}</td>

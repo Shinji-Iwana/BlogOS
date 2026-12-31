@@ -13,7 +13,7 @@
             <ul class="notice-popup-list">
                 @foreach ($noticePopup['notices'] as $notice)
                     <li class="{{ $notice->level === 'error' ? 'text-error' : 'text-warn' }}">
-                        <span class="text-muted">{{ \App\Support\DisplayTime::format($notice->occurred_at, 'm-d H:i') }}</span>
+                        <span class="text-muted">{{ \App\Support\DisplayTime::format($notice->occurred_at) }}</span>
                         {{ $notice->message }}
                     </li>
                 @endforeach

@@ -6,7 +6,7 @@
 --}}
 <section class="panel">
 <h2>{{ $title }}</h2>
-<p class="text-muted">@if ($run)最新の測定（{{ \App\Support\DisplayTime::format($run->started_at, 'Y-m-d H:i') }}）の結果です。点数は 0〜100（90 以上で合格）。@else まだ測っていません。@endif</p>
+<p class="text-muted">@if ($run)最新の測定（{{ \App\Support\DisplayTime::format($run->started_at) }}）の結果です。点数は 0〜100（90 以上で合格）。@else まだ測っていません。@endif</p>
 @include('partials.list.sortable-table', [
     'list'    => $list,
     'columns' => [['heading' => '区分', 'key' => 'category'], ['heading' => '項目', 'key' => 'title'], ['heading' => '値', 'key' => 'value'], ['heading' => '点数', 'key' => 'score']],

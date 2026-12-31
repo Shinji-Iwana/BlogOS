@@ -14,7 +14,7 @@
         <strong class="text-error">更新があります。</strong>
     @endif
     @if ($row->wporg_state === 'closed')
-        <span class="text-error">WordPress.org で公開停止になっています（{{ $row->wporg_note }}）。今後、更新（安全上の修正を含む）は出ません。代わりの方法を検討してください。</span>
+        <span class="text-error">WordPress.org で公開停止になっています（{{ \App\Support\DisplayTime::dates($row->wporg_note) }}）。今後、更新（安全上の修正を含む）は出ません。代わりの方法を検討してください。</span>
     @elseif ($row->wporg_state === 'not_found')
         <span class="text-muted">WordPress.org にありません（自作・有料のものなど）。更新は、配布元で確認してください。</span>
     @endif

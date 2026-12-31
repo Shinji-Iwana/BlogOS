@@ -146,7 +146,7 @@ class ManagementScreensTest extends TestCase
         $list = $response->viewData('historyList');
         $this->assertSame([$newer, $older], collect($list->rows()->items())->pluck('__id')->all());
         $this->assertNotContains($old, collect($list->rows()->items())->pluck('__id')->all());
-        $this->assertSame(['管理情報' => '#' . $this->ids['m-post'], '更新日時' => '2026-11-29〜2026-12-05'], $list->conditions());
+        $this->assertSame(['管理情報' => '#' . $this->ids['m-post'], '更新日時' => '2026/11/29〜2026/12/05'], $list->conditions());
         $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $html);
         $this->assertStringContainsString('管理情報詳細履歴表示項目', $html);
         $this->assertStringContainsString('title="DB（変更履歴一覧）"', $html);

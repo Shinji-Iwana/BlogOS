@@ -165,7 +165,7 @@
                                     @if ($programProblems[$material->id] ?? [])<br><span class="text-error">提携中でないリンク：{{ implode(' / ', $programProblems[$material->id]) }}</span>@endif
                                 </td>
                                 <td style="white-space:nowrap;">{{ $material->kind->label() }}</td>
-                                <td>{{ $material->edition }} {{ $material->published_on?->format('Y-m-d') }}</td>
+                                <td>{{ $material->edition }} {{ \App\Support\DisplayTime::date($material->published_on) }}</td>
                                 <td style="max-width:260px;">
                                     {{ $material->categories->pluck('name')->implode('、') }}
                                     @if ($ancestorIds !== [] && $material->categories->pluck('id')->intersect($ancestorIds)->isNotEmpty() && ! $material->categories->contains('id', $category->id))

@@ -123,8 +123,8 @@
         <thead>
             <tr>
                 <th></th>
-                <th>直近28日<br><span class="text-muted">{{ $googlePeriod[0]->toDateString() }}〜{{ $googlePeriod[1]->toDateString() }}</span></th>
-                <th>その前の28日<br><span class="text-muted">{{ $googlePreviousPeriod[0]->toDateString() }}〜{{ $googlePreviousPeriod[1]->toDateString() }}</span></th>
+                <th>直近28日<br><span class="text-muted">{{ \App\Support\DisplayTime::dateRange($googlePeriod[0], $googlePeriod[1]) }}</span></th>
+                <th>その前の28日<br><span class="text-muted">{{ \App\Support\DisplayTime::dateRange($googlePreviousPeriod[0], $googlePreviousPeriod[1]) }}</span></th>
             </tr>
         </thead>
         <tbody>

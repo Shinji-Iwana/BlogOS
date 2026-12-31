@@ -3,7 +3,7 @@
     $lastRun = $row['lastRun'];
 @endphp
 @if ($lastRun)
-    <span @if ($lastRun->status === 'failed' || $lastRun->isStale()) class="schedule-run-failed" @endif>{{ $lastRun->statusLabel() }}</span><span class="text-muted">（{{ \App\Support\DisplayTime::format($lastRun->started_at, 'Y-m-d H:i') }} 開始 / {{ $lastRun->finished_at ? \App\Services\Schedule\ScheduledTaskService::duration($lastRun->duration_seconds) : '処理中' }}）</span>
+    <span @if ($lastRun->status === 'failed' || $lastRun->isStale()) class="schedule-run-failed" @endif>{{ $lastRun->statusLabel() }}</span><span class="text-muted">（{{ \App\Support\DisplayTime::format($lastRun->started_at) }} 開始 / {{ $lastRun->finished_at ? \App\Services\Schedule\ScheduledTaskService::duration($lastRun->duration_seconds) : '処理中' }}）</span>
 @else
     まだ実行していません
 @endif

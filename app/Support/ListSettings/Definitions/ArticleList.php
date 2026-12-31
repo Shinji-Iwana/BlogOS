@@ -161,7 +161,7 @@ abstract class ArticleList extends ListDefinition
                 : null,
             // 作業状態がない（記事の管理情報がない）記事は「未着手」（以前の画面と同じ）
             $this->management() . '.work_status' => fn ($value) => WorkStatus::tryFrom((string) $value)?->label() ?? '未着手',
-            'base.wordpress_date_gmt' => fn ($value) => $value !== null ? DisplayTime::format($value, 'Y-m-d') : null,
+            'base.wordpress_date_gmt' => fn ($value) => $value !== null ? DisplayTime::format($value, DisplayTime::DATE) : null,
         ];
     }
 

@@ -3897,6 +3897,22 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：App\Support\NumUnit、ListSettings\ListTable（choiceOptions）、ListSettings\Definitions\PageSpeedRunList、Services\Ai\AiApiPolicy、resources/views（wordpress-updates、ai/credits・prices・batches・generations・crew/show、partials/ai-cost-line・ai-credit-notice・ai-modal・list/filter-panel、materials（index・partials/method）、pagespeed（index・scores・partials）、images（show・partials/upload-modal）、drafts/edit、quality/evaluations/create、topics/partials/type-matrix、analytics（performance・partials/performance-row））、public/js/blogos.js・list-settings.js、public/css/blogos.css。
 * テスト：NumUnitTest（ms・KiB・空白）ほか、表示の変わったテスト。
 
+### 項目221：画面に出す日付・日時の形（2026-12-31）
+
+利用者の指示：日付の項目の表示に統一感がない。全画面で、日付（年なし）は MM/dd、日付（年あり）は yyyy/MM/dd、日時は yyyy/MM/dd HH:mm:ss の形にそろえる。日本時間で出す。
+
+**D-221-01 日付・日時は MM/dd・yyyy/MM/dd・yyyy/MM/dd HH:mm:ss にそろえる**（docs/BLOGOS_UI.md 3-3。D-19-03 の日本時間はそのまま）
+* 以前は、yyyy-MM-dd HH:mm:ss・yyyy-MM-dd HH:mm・MM-dd HH:mm・MM/dd HH:mm・n/j（例：8/27）・yyyy年n月j日 が混ざっていた。
+* 日時は、全て秒まで出し、年を省く形（MM/dd HH:mm・MM-dd HH:mm）をやめる（トップページのパネルの「最後：」・知らせのポップアップ・定期実行の「開始」なども）。
+* 日付（年なし）は、トップページのアクセス・収益のパネル（グラフの目盛り・期間）だけに使い、0 を付けて2桁にする（8/27 → 08/27）。
+* 期間は yyyy/MM/dd〜yyyy/MM/dd（操作履歴の期間の「 〜 」の空白もなくした）。一覧の「検索条件」の表の日付・日時の範囲も、この形にする。
+* DB確認・取り込んだデータの値の画面の日付・日時の値も、この形にする（_at・_gmt の UTC の値は日本時間にする。WordPress の date・modified など、サイトのタイムゾーンのまま保存した値は時刻を変えずに形だけ。D-72-04。「日時なし」の 0000-00-00 00:00:00 はそのまま）。
+* 対象外：入力欄の値（type="date" などはブラウザの決まりで yyyy-MM-dd）、URL・保存する値、AI に渡す文（品質評価の指摘・教材の説明など）、WordPress API の応答の本文（WordPress API情報の画面の生の値）、利用者が入れた文の中の日付、月だけ（「12月」）・時刻だけの値。
+* 定期実行の環境の確認のメッセージ（サポートの終わりの日など）は、確認したときに作って保存するため、次の確認から新しい形になる。
+* 探し方：レビュー画面の全画面の html を開き、決めた形でない日付・日時を書き出して直した（blogos-ui-review/date-scan.mjs）。
+* 実装：App\Support\DisplayTime（DATE_TIME・DATE・MONTH_DAY の形、date・monthDay・dateRange・dates、value の形をそろえる）、Services（EnvironmentCheckService・Dashboard\DashboardStatusService・Dashboard\ScheduleRowsService）、ScheduledTaskController・Materials\MaterialSuggestionController、ListSettings（ListTable の検索条件、Definitions の ArticleList・IndexStatusList・GoogleFetchRunList・MaterialCandidateList・HistoryList・DetailHistoryList）、resources/views（analytics・articles・google/modals・activities・layouts/header・materials・notices/popup・pagespeed・partials/sync-status・scheduled-tasks・server・wordpress-updates・themes/ironman/components/dashboard）、public/themes/ironman/js/script.js（ヘッダーの時計）。
+* テスト：DisplayTimeTest ほか、表示の変わったテスト。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |

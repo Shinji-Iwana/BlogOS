@@ -167,7 +167,7 @@ class ScheduledTaskController extends Controller
                 'when'        => self::when($task, $setting),
                 'warnings'    => $warnings[$key] ?? [],
                 'nextAt'      => $nextAt,
-                'next'        => $nextAt ? DisplayTime::format($nextAt, 'Y-m-d H:i')
+                'next'        => $nextAt ? DisplayTime::format($nextAt)
                     : ($enabled && ($task['after_all'] ?? false) ? 'その日の定期実行が全て終わった後' : '無効'),
                 'lastRun'     => $lastRuns->get($key),
             ];

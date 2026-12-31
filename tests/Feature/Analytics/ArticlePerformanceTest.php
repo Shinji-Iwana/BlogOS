@@ -82,7 +82,7 @@ class ArticlePerformanceTest extends TestCase
         $this->assertSame(['dropping'], $rows['順調な記事']['actions']);
         $this->assertSame(0.01, $rows['クリック率が低い記事']['metrics']['ctr']);
 
-        $this->get(route('analytics.performance'))->assertOk()->assertSee('2026-08-24〜2026-09-20')
+        $this->get(route('analytics.performance'))->assertOk()->assertSee('2026/08/24〜2026/09/20')
             ->assertSee('クリック率が低い記事')->assertSee('評価は高いのに選ばれない記事');
         $this->get(route('analytics.performance', ['action' => 'near_top']))->assertOk()->assertSee('15位の記事')->assertDontSee('順調な記事</a>', false);
     }

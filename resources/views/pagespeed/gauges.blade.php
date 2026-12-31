@@ -17,7 +17,7 @@
     $grades = [[90, 'good', '良好'], [50, 'mid', '改善が必要'], [-INF, 'bad', '不良']];
     $decimals ??= 0;
     $rows ??= collect($runs ?? [])->map(fn ($run) => [
-        'sub'    => $run ? \App\Support\DisplayTime::format($run->started_at, 'Y-m-d H:i') : null,
+        'sub'    => $run ? \App\Support\DisplayTime::format($run->started_at) : null,
         'scores' => collect($report::CATEGORIES)->mapWithKeys(fn ($label, $column) => [$column => $run?->{$column}])->all(),
         'none'   => $run ? 'データなし' : '未測定',
     ])->all();

@@ -440,7 +440,7 @@ class GoogleIntegrationTest extends TestCase
             ->assertSee('推定収益額')
             ->assertSee('<span class="num-unit">¥</span>3', false)               // 本日
             ->assertSee('<span class="num-unit">¥</span>602', false)             // 残高
-            ->assertSee('前回の支払い：<span class="num-unit">¥</span>8,040（2026-08-21）', false)
+            ->assertSee('前回の支払い：<span class="num-unit">¥</span>8,040（2026/08/21）', false)
             ->assertSee('rectangle-middle')
             ->assertSee('ページのインプレッション収益')
             ->getContent();

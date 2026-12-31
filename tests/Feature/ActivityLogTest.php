@@ -54,7 +54,7 @@ class ActivityLogTest extends TestCase
         $from = now('Asia/Tokyo')->subDays(6)->format('Y-m-d');
         $to = now('Asia/Tokyo')->format('Y-m-d');
         $response->assertSeeInOrder(['<span class="panel-title-text">条件</span>', 'name="from"', 'name="kind"', '>検索</button>', '<span class="panel-title-text">一覧</span>', '検索条件'], false)
-            ->assertSee("<tr><th>期間</th><td>{$from} 〜 {$to}（日本時間）</td></tr>", false)
+            ->assertSee('<tr><th>期間</th><td>' . str_replace('-', '/', $from) . '〜' . str_replace('-', '/', $to) . '（日本時間）</td></tr>', false)
             // 種類が指定なしなら、検索条件に種類を出さない。条件パネルの欄は「（指定なし）」（D-194-06）
             ->assertDontSee('<tr><th>種類</th>', false)
             ->assertSee('<option value="">（指定なし）</option>', false)

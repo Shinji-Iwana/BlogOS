@@ -51,7 +51,7 @@
                 <text class="hud-rev-label" x="{{ $bar['cx'] }}" y="{{ $chart['height'] + 14 }}">{{ $bar['label'] }}</text>
             @endforeach
         </svg>
-        <p class="hud-detail-sub">{{ $detail['to']->format('n月') }}の指標（{{ $detail['to']->format('n/j') }}まで）</p>
+        <p class="hud-detail-sub">{{ $detail['to']->format('n月') }}の指標（{{ \App\Support\DisplayTime::monthDay($detail['to']) }}まで）</p>
         <ul class="hud-detail-metrics">
             @foreach ($metrics as [$label, $english, $value, $tip])
                 <li title="{{ $tip }}">

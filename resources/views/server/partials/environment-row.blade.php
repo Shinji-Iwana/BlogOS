@@ -2,7 +2,7 @@
 <td data-label="対象">{{ $row->label }}</td>
 <td data-label="今の版">{{ $row->current_version ?? '-' }}</td>
 <td data-label="同じ系列の最新">{{ $row->latest_version ?? '-' }}</td>
-<td data-label="サポートの終わり" style="white-space:nowrap;">{{ $row->support_until?->format('Y-m-d') ?? '-' }}</td>
+<td data-label="サポートの終わり" style="white-space:nowrap;">{{ $row->support_until ? \App\Support\DisplayTime::date($row->support_until) : '-' }}</td>
 <td data-label="状態" style="white-space:nowrap;">
     <span class="{{ ['security' => 'text-error', 'support' => 'text-warn', 'unknown' => 'text-warn', 'info' => 'text-muted'][$row->level] ?? '' }}">{{ $row->levelLabel() }}</span>
 </td>

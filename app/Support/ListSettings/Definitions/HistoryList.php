@@ -3,6 +3,7 @@
 namespace App\Support\ListSettings\Definitions;
 
 use App\Support\DatabaseTables;
+use App\Support\DisplayTime;
 use App\Support\ListSettings\ListDefinition;
 use App\Support\ListSettings\ListTable;
 use App\Support\UrlLink;
@@ -202,7 +203,7 @@ final class HistoryList extends ListDefinition
     {
         $conditions = $this->parentList()->conditions();
         if (($recent = $this->recent()) !== null) {
-            $conditions[self::CHANGED_AT_LABEL] = $recent['from'] . '〜' . $recent['to'];
+            $conditions[self::CHANGED_AT_LABEL] = DisplayTime::dateRange($recent['from'], $recent['to']);
         }
 
         return $conditions;

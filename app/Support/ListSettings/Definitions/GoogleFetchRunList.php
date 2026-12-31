@@ -3,6 +3,7 @@
 namespace App\Support\ListSettings\Definitions;
 
 use App\Models\GoogleFetchRun;
+use App\Support\DisplayTime;
 use App\Support\ListSettings\ListDefinition;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\HtmlString;
@@ -55,6 +56,8 @@ final class GoogleFetchRunList extends ListDefinition
                 'name' => '期間',
                 'type' => 'text',
                 'sql'  => fn (string $alias) => "concat(coalesce({$alias}.date_from, ''), '〜', coalesce({$alias}.date_to, ''))",
+                // 日付は yyyy/MM/dd（D-221-01）
+                'format' => fn ($value) => is_string($value) ? DisplayTime::dates($value) : null,
             ],
             // メッセージと、失敗したときの応答本文（折りたたみ）
             'message' => [

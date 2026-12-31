@@ -315,8 +315,8 @@ class ScheduledTaskTest extends TestCase
         $popup = fn (string $id) => preg_match('/id="' . $id . '".*?<\/form>/s', $html, $m) ? $m[0] : '';
 
         $sync = $popup('scheduled-blogs-sync-modal');
-        $this->assertMatchesRegularExpression('/次回実行：<\/span>\d{4}-\d{2}-\d{2} 03:00/', $sync);
-        $this->assertMatchesRegularExpression('/前回実行：<\/span>\s*<span\s*>成功<\/span>\s*（\d{2}-\d{2} \d{2}:\d{2} 開始 \/ 1分35秒）/u', $sync);
+        $this->assertMatchesRegularExpression('/次回実行：<\/span>\d{4}\/\d{2}\/\d{2} 03:00:00/', $sync);
+        $this->assertMatchesRegularExpression('/前回実行：<\/span>\s*<span\s*>成功<\/span>\s*（\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2} 開始 \/ 1分35秒）/u', $sync);
         $this->assertStringNotContainsString('処理 120件', $sync);
         $this->assertStringNotContainsString('記録を見る', $sync);
 

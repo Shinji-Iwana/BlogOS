@@ -53,7 +53,7 @@
     <section class="panel" id="backup">
     <h2>バックアップ @include('partials.tip', ['tip' => "毎月、定期実行でサーバーの中（BlogOS の storage。ブラウザから直接は開けない場所）に作り、新しいものから" . config('blogos.backup.keep') . "回分を残します（すぐ作るときは、メニューの「設定 → 定期実行」の「バックアップの作成」の「即時実行」）。料金はかかりません。\nXServer に何かあったときのために、作ったらここからパソコンにダウンロードしてください（作ってから" . config('blogos.backup.download_days') . "日たってもダウンロードしていないと、お知らせが出ます）。\n秘密の情報（BlogOS の .env・WordPress の wp-config.php・Basic 認証のパスワードのファイル）は、パスワード付きの zip（AES-256）です。7-Zip などで、.env の BLOGOS_BACKUP_PASSPHRASE に決めたパスワード（パスワード管理アプリの控え）を入れて開きます。\n戻す手順は docs/BLOGOS_DEPLOYMENT.md の「バックアップから戻す」にあります。"])</h2>
     @include('partials.history-last', ['label' => '最後の作成', 'at' => $backupRun?->started_at ?? $backups->max('started_at'), 'result' => $backupRun?->statusLabel() ?? $backups->first()?->statusLabel()])
-    <p class="text-muted">次回の作成：{{ $backupNextRunAt ? \App\Support\DisplayTime::format($backupNextRunAt, 'Y-m-d H:i') : '定期実行が無効です' }}</p>
+    <p class="text-muted">次回の作成：{{ $backupNextRunAt ? \App\Support\DisplayTime::format($backupNextRunAt) : '定期実行が無効です' }}</p>
     {{-- 表は、共通の一覧パネルと同じ見た目。見出しで並べ替え、最初は作った日時の新しい順（D-177-01）。列の並び：作った日時（作成日に当たる）は右端（D-139-01） --}}
     @include('partials.list.sortable-table', [
         'list'    => $backupList,

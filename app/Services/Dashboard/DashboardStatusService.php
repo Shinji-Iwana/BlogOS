@@ -115,7 +115,7 @@ class DashboardStatusService
             return $panel + ['state' => self::WARN, 'value' => '未同期', 'lines' => $lines];
         }
 
-        $lines = array_merge(['最後：' . DisplayTime::format($run['finished_at'] ?? $run['started_at'], 'm/d H:i')], $lines);
+        $lines = array_merge(['最後：' . DisplayTime::format($run['finished_at'] ?? $run['started_at'])], $lines);
         $state = match (true) {
             $run['status'] !== 'succeeded' => self::ERROR,
             $issues > 0                    => self::WARN,

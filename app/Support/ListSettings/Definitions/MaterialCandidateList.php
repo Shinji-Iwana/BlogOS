@@ -6,6 +6,7 @@ use App\Enums\MaterialKind;
 use App\Enums\MaterialSuggestionType;
 use App\Enums\SuggestionStatus;
 use App\Models\MaterialSuggestion;
+use App\Support\DisplayTime;
 use App\Support\ListSettings\ListDefinition;
 use Illuminate\Database\Query\Builder;
 
@@ -93,11 +94,11 @@ final class MaterialCandidateList extends ListDefinition
     public function computed(): array
     {
         return [
-            // 版・出版日：AI が調べた値（data の edition・published_on）。以前の表と同じ
+            // 版・出版日：AI が調べた値（data の edition・published_on）。以前の表と同じ。日付は yyyy/MM/dd（D-221-01）
             'edition' => [
                 'name' => '版・出版日',
                 'type' => 'string',
-                'load' => $this->perModel(MaterialSuggestion::class, fn (MaterialSuggestion $suggestion) => trim(($suggestion->data['edition'] ?? '') . ' ' . ($suggestion->data['published_on'] ?? '')) ?: null),
+                'load' => $this->perModel(MaterialSuggestion::class, fn (MaterialSuggestion $suggestion) => trim(($suggestion->data['edition'] ?? '') . ' ' . DisplayTime::dates($suggestion->data['published_on'] ?? '')) ?: null),
             ],
         ];
     }

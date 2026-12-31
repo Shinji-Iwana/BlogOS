@@ -51,7 +51,7 @@
         @include('partials.panel-title', ['title' => '一覧'])
         <p class="list-conditions-title">検索条件</p>
         <table class="data detail-table list-conditions">
-            <tr><th>期間</th><td>{{ $filters['from'] }} 〜 {{ $filters['to'] }}（日本時間）</td></tr>
+            <tr><th>期間</th><td>{{ \App\Support\DisplayTime::dateRange($filters['from'], $filters['to']) }}（日本時間）</td></tr>
             {{-- 種類は、指定したときだけ出す（D-194-06） --}}
             @if (isset(\App\Services\Activity\ActivityLogService::KINDS[$filters['kind']]))
                 <tr><th>種類</th><td>{{ \App\Services\Activity\ActivityLogService::KINDS[$filters['kind']] }}</td></tr>

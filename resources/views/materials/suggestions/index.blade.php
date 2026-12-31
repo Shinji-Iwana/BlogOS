@@ -53,7 +53,7 @@
                                     @endif
                                 </td>
                                 <td>{{ $suggestion->kind->label() }}</td>
-                                <td>{{ $suggestion->data['edition'] ?? '' }} {{ $suggestion->data['published_on'] ?? '' }}</td>
+                                <td>{{ $suggestion->data['edition'] ?? '' }} {{ \App\Support\DisplayTime::date($suggestion->data['published_on'] ?? null) }}</td>
                                 <td style="max-width:420px; white-space:pre-wrap;">{{ $suggestion->reason }}</td>
                                 <td>{{ \App\Support\DisplayTime::format($suggestion->created_at) }}</td>
                                 <td><a href="{{ route('materials.suggestions.show', ['id' => $suggestion->id]) }}">確認する</a></td>

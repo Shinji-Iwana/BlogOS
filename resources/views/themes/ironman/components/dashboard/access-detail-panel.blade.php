@@ -9,7 +9,7 @@
     @if ($detail === null || $detail['to'] === null)
         <p class="hud-panel-value">{{ $detail === null ? 'ブログ未選択' : 'データなし' }}</p>
     @else
-        <p class="hud-detail-sub">流入元（{{ $detail['from']->format('n/j') }}〜{{ $detail['to']->format('n/j') }}・PV の割合）</p>
+        <p class="hud-detail-sub">流入元（{{ \App\Support\DisplayTime::monthDay($detail['from']) }}〜{{ \App\Support\DisplayTime::monthDay($detail['to']) }}・PV の割合）</p>
         <ul class="hud-meters hud-detail-meters">
             @foreach ($detail['channels'] as $channel)
                 <li title="{{ $channel['english'] }}">

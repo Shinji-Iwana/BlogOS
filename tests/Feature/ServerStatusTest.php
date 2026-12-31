@@ -81,7 +81,7 @@ class ServerStatusTest extends TestCase
 
         // テーブルの一覧は50件ずつのため、全ページをつないで見る（D-98-01）
         $this->serverPageWithAllTables()
-            ->assertSee(\App\Support\DisplayTime::format($measurement->measured_at, 'Y-m-d H:i') . ' 時点')
+            ->assertSee(\App\Support\DisplayTime::format($measurement->measured_at) . ' 時点')
             ->assertSee('うち ブログA')->assertSee('うち 共通（ブログに属さない）')
             // テーブルの表の列は、テーブル・件数・容量の3つ（ブログごとの件数／容量の列はなくした。D-178-01）
             ->assertDontSee('<span class="text-muted">件数／容量</span>', false)

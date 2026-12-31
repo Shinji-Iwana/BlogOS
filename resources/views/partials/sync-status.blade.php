@@ -29,7 +29,7 @@
                 @if ($latestRun === null)
                     まだ同期していません。
                 @else
-                    最後の同期：{{ \App\Support\DisplayTime::format($latestRun['finished_at'] ?? $latestRun['started_at'], 'Y-m-d H:i') }}
+                    最後の同期：{{ \App\Support\DisplayTime::format($latestRun['finished_at'] ?? $latestRun['started_at']) }}
                     （{{ $latestRun['trigger_label'] }}）
                     / 結果：
                     @if ($latestRun['status'] === 'succeeded')

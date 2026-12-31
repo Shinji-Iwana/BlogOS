@@ -8,7 +8,7 @@
         @if ($confirmed)
             <a href="{{ route('evaluations.show', ['id' => $confirmed->id]) }}"><strong>{{ number_format($confirmed->score, 1) }}点</strong></a>
             / {{ \App\Services\Quality\ScoreCalculator::verdict($confirmed->score, $confirmed->required_conditions_passed) }}
-            （{{ \App\Support\DisplayTime::format($confirmed->confirmed_at, 'Y-m-d') }}）
+            （{{ \App\Support\DisplayTime::format($confirmed->confirmed_at, \App\Support\DisplayTime::DATE) }}）
         @else
             なし
         @endif

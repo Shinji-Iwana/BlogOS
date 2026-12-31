@@ -54,7 +54,7 @@
             <td>
                 {{ $program->status->label() }}
                 @if (! $program->isUsable())<span class="text-error">（紹介に使わない）</span>@endif
-                @if ($program->status_changed_on)<br><span class="text-muted">{{ $program->status_changed_on->format('Y-m-d') }} に変更</span>@endif
+                @if ($program->status_changed_on)<br><span class="text-muted">{{ \App\Support\DisplayTime::date($program->status_changed_on) }} に変更</span>@endif
             </td>
         </tr>
         <tr><th>メモ</th><td style="white-space:pre-wrap;">@if (($program->memo ?? '') === '')<span class="text-muted">（なし）</span>@else{{ $program->memo }}@endif</td></tr>

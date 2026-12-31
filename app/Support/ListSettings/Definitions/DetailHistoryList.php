@@ -2,6 +2,7 @@
 
 namespace App\Support\ListSettings\Definitions;
 
+use App\Support\DisplayTime;
 use App\Support\ListSettings\ListDefinition;
 use App\Support\ListSettings\ListTable;
 use Illuminate\Database\Eloquent\Model;
@@ -136,7 +137,7 @@ abstract class DetailHistoryList extends ListDefinition
     {
         $recent = $this->base->recent();
 
-        return ($this->record !== null ? [$this->recordLabel() => '#' . $this->record->getKey()] : []) + [HistoryList::CHANGED_AT_LABEL => $recent['from'] . '〜' . $recent['to']];
+        return ($this->record !== null ? [$this->recordLabel() => '#' . $this->record->getKey()] : []) + [HistoryList::CHANGED_AT_LABEL => DisplayTime::dateRange($recent['from'], $recent['to'])];
     }
 
     /**

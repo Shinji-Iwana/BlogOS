@@ -19,7 +19,7 @@
             <tr>
                 <th></th>
                 @foreach ($runs as $label => $run)
-                    <th>{{ $label }}@if ($run)<br><span class="text-muted">{{ \App\Support\DisplayTime::format($run->started_at, 'Y-m-d H:i') }}</span>@endif</th>
+                    <th>{{ $label }}@if ($run)<br><span class="text-muted">{{ \App\Support\DisplayTime::format($run->started_at) }}</span>@endif</th>
                 @endforeach
             </tr>
         </thead>
