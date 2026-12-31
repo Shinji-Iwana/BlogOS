@@ -17,7 +17,7 @@ class NumUnitTest extends TestCase
         $this->assertSame('▲ +' . $u('¥') . '12（+5' . $u('%') . '）', (string) NumUnit::html('▲ +¥12（+5%）'));
         $this->assertSame($u('¥') . '1,234（12.3' . $u('%') . '）', (string) NumUnit::html('¥1,234（12.3%）'));
         // XServer情報の DB の使用率の括弧の中
-        $this->assertSame('143.3' . $u('MB') . ' ／ 上限 5,000' . $u('MB'), (string) NumUnit::html('143.3MB ／ 上限 5,000MB'));
+        $this->assertSame('143.3' . $u('MB') . ' / 上限 5,000' . $u('MB'), (string) NumUnit::html('143.3MB / 上限 5,000MB'));
         $this->assertSame('使用率 1.2' . $u('%') . ' / 全体の 3.4' . $u('%'), (string) NumUnit::html('使用率 1.2% / 全体の 3.4%'));
         $this->assertSame('512' . $u('B'), (string) NumUnit::html('512B'));
     }

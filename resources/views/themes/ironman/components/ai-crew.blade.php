@@ -41,7 +41,7 @@
                     @if ($key === 'talk')
                         &nbsp;
                     @else
-                        実行中 <strong>{{ $count['running'] }}</strong> ／ 待ち <strong>{{ $count['waiting'] }}</strong>
+                        実行中 <strong>{{ $count['running'] }}</strong> / 待ち <strong>{{ $count['waiting'] }}</strong>
                     @endif
                 </p>
             </section>

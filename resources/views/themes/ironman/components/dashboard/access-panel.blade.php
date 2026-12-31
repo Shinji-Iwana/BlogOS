@@ -41,7 +41,7 @@
                 <span class="hud-hero-change {{ $access['change'] >= 0 ? 'is-up' : 'is-down' }}">{{ $access['change'] >= 0 ? '▲ +' : '▼ ' }}{{ $access['change'] }}%<small>前の30日比</small></span>
             @endif
         </div>
-        <p class="hud-hero-sub">ユーザー {{ number_format($access['users']) }}人 ／ 1日平均 {{ number_format($access['pv'] / count($access['days'])) }} PV（{{ $access['from']->format('n/j') }}〜{{ $access['to']->format('n/j') }}）</p>
+        <p class="hud-hero-sub">ユーザー {{ number_format($access['users']) }}人 / 1日平均 {{ number_format($access['pv'] / count($access['days'])) }} PV（{{ $access['from']->format('n/j') }}〜{{ $access['to']->format('n/j') }}）</p>
         <svg class="hud-access-chart" viewBox="0 0 330 {{ $chart['height'] + 26 }}" role="img" aria-label="日ごとの PV">
             <defs>
                 <linearGradient id="hud-access-bar" x1="0" y1="0" x2="0" y2="1">

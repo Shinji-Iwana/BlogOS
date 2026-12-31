@@ -28,7 +28,7 @@
             @include('partials.selected-blog-field')
 
             <p>
-                未登録：{{ $unregistered }}件／検出：{{ count($detected) }}件
+                未登録：{{ $unregistered }}件 / 検出：{{ count($detected) }}件
                 <button type="submit" @disabled($unregistered === 0)>@include('partials.button-icon', ['to' => 'blogos'])チェックした教材を登録する</button>
             </p>
 
@@ -47,7 +47,7 @@
                                     @else
                                         <input type="text" name="items[{{ $index }}][name]" value="{{ $item['name'] }}" style="width:320px;">
                                         @if (count($item['names']) > 1)
-                                            <br><span class="text-muted">記事での表記：{{ implode('／', array_keys($item['names'])) }}</span>
+                                            <br><span class="text-muted">記事での表記：{{ implode(' / ', array_keys($item['names'])) }}</span>
                                         @endif
                                     @endif
                                 </td>

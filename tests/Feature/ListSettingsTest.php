@@ -185,7 +185,7 @@ class ListSettingsTest extends TestCase
         $html = $this->get(route('categories.index'))->assertOk()->getContent();
         $this->assertStringContainsString('<div id="list-categories-pick" class="blog-switch-modal site-modal list-pick-modal" data-modal-mode="select" data-list-pick-modal>', $html);
         $this->assertStringContainsString('<span data-modal-icon="select" title="選択">', $html);
-        $this->assertStringContainsString('<input type="checkbox" title="全てチェック／全て外す" aria-label="全てチェック／全て外す" data-pick-all>', $html);
+        $this->assertStringContainsString('<input type="checkbox" title="全てチェック / 全て外す" aria-label="全てチェック / 全て外す" data-pick-all>', $html);
         $this->assertStringContainsString('<input type="text" placeholder="含む" data-pick-filter>', $html);
         $this->assertStringContainsString('<button type="button" data-pick-apply>選択</button>', $html);
     }

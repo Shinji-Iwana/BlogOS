@@ -49,7 +49,7 @@
         <p>
             @if ($articleEvaluation)
                 改修前（記事の最新の評価）：<a href="{{ route('evaluations.show', ['id' => $articleEvaluation->id]) }}">{{ $articleEvaluation->evaluator_type->label() }} {{ $articleEvaluation->score !== null ? number_format($articleEvaluation->score, 1) . '点' : '-' }}</a>
-                @if ($evaluations->isNotEmpty()) ／ @endif
+                @if ($evaluations->isNotEmpty()) / @endif
             @endif
             @if ($evaluations->isNotEmpty())
                 この編集案の評価：

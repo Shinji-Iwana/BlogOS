@@ -149,7 +149,7 @@ class ImageService
     {
         $missing = $image->missingForReady();
         if ($missing !== []) {
-            throw new ImageException('確認済みにできません：' . implode('／', $missing));
+            throw new ImageException('確認済みにできません：' . implode(' / ', $missing));
         }
 
         $image->update(['status' => ImageStatus::Ready]);

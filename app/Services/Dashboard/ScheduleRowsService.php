@@ -142,7 +142,7 @@ class ScheduleRowsService
             }
         }
 
-        return $base + ['kind' => $kind, 'value' => $value, 'state' => $state, 'note' => implode(' ／ ', $notes), 'sort' => $finishedAt->getTimestamp()];
+        return $base + ['kind' => $kind, 'value' => $value, 'state' => $state, 'note' => implode(' / ', $notes), 'sort' => $finishedAt->getTimestamp()];
     }
 
     /**

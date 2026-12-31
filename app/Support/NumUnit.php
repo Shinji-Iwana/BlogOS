@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Support\HtmlString;
 
 /**
- * 数字と単位（D-213-04・D-217-01）：文の中に混ざった数字の単位（例：「▲ +¥12（+5%）」「45.2%（143.3MB ／ 上限 5,000MB）」）も、
+ * 数字と単位（D-213-04・D-217-01）：文の中に混ざった数字の単位（例：「▲ +¥12（+5%）」「45.2%（143.3MB / 上限 5,000MB）」）も、
  * 単位を span.num-unit に入れて、数字より少し小さくする（public/css/blogos.css）。
  *
  * 数字と単位だけの文字（表のセルの「45件」など）は、画面の共通のスクリプト（public/js/blogos.js の initUnits）が小さくする。

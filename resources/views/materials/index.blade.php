@@ -162,7 +162,7 @@
                                     <a href="{{ route('materials.edit', ['id' => $material->id]) }}">{{ $material->name }}</a>
                                     @if ($material->successors->isNotEmpty())<br><span class="text-warn">新しい版：{{ $material->successors->pluck('name')->implode('、') }}</span>@endif
                                     @if ($material->previous)<br><span class="text-muted">前の版：{{ $material->previous->name }}</span>@endif
-                                    @if ($programProblems[$material->id] ?? [])<br><span class="text-error">提携中でないリンク：{{ implode('／', $programProblems[$material->id]) }}</span>@endif
+                                    @if ($programProblems[$material->id] ?? [])<br><span class="text-error">提携中でないリンク：{{ implode(' / ', $programProblems[$material->id]) }}</span>@endif
                                 </td>
                                 <td style="white-space:nowrap;">{{ $material->kind->label() }}</td>
                                 <td>{{ $material->edition }} {{ $material->published_on?->format('Y-m-d') }}</td>
@@ -182,7 +182,7 @@
                                     @if (($usability[$material->id] ?? []) === [])
                                         使える
                                     @else
-                                        <span class="text-error">使えない：{{ implode('／', $usability[$material->id]) }}</span>
+                                        <span class="text-error">使えない：{{ implode(' / ', $usability[$material->id]) }}</span>
                                     @endif
                                     @if ($material->categories->isEmpty())<br><span class="text-warn">カテゴリが未登録（どの記事の候補にもなりにくい）</span>@endif
                                 </td>

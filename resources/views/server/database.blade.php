@@ -36,7 +36,7 @@
             <td>
                 @if ($database['usage_ratio'] !== null)
                     {{-- 値と単位の間に空白を入れず、単位は小さく（D-217-02） --}}
-                    <strong>{{ \App\Support\NumUnit::html(number_format($database['usage_ratio'] * 100, 1) . '%') }}</strong>（{{ \App\Support\NumUnit::html(number_format($database['total_bytes'] / 1024 ** 2, 1) . 'MB ／ 上限 ' . number_format($database['capacity_bytes'] / 1024 ** 2) . 'MB') }}）
+                    <strong>{{ \App\Support\NumUnit::html(number_format($database['usage_ratio'] * 100, 1) . '%') }}</strong>（{{ \App\Support\NumUnit::html(number_format($database['total_bytes'] / 1024 ** 2, 1) . 'MB / 上限 ' . number_format($database['capacity_bytes'] / 1024 ** 2) . 'MB') }}）
                 @else
                     上限を設定していない（設定の BLOGOS_DB_CAPACITY_MB）
                 @endif

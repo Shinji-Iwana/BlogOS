@@ -193,7 +193,7 @@
     @if (! $image->isReady())
         @php $missing = $image->missingForReady(); @endphp
         @if ($missing !== [])
-            <p class="text-warn">確認済みにするには：{{ implode('／', $missing) }}</p>
+            <p class="text-warn">確認済みにするには：{{ implode(' / ', $missing) }}</p>
         @endif
         <form method="POST" action="{{ route('images.ready', ['id' => $image->id]) }}" style="display:inline;">
             @csrf

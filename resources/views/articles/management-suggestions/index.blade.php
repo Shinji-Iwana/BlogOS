@@ -60,7 +60,7 @@
                                 <td class="text-muted">今：{{ $main ?? '未設定' }}</td>
                                 <td class="text-muted">今：{{ $subs ?: '未設定' }}</td>
                                 <td class="text-muted">今：{{ $m?->main_search_intent ?: '未設定' }}</td>
-                                <td class="text-muted">今：{{ $m?->sub_search_intents ? implode('／', $m->sub_search_intents) : '未設定' }}</td>
+                                <td class="text-muted">今：{{ $m?->sub_search_intents ? implode(' / ', $m->sub_search_intents) : '未設定' }}</td>
                                 <td class="text-muted">今：{{ $m?->target_versions ?: '未設定' }}</td>
                                 <td rowspan="2" style="max-width:260px;">{{ $s->reason }}</td>
                             </tr>

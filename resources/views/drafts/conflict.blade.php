@@ -15,7 +15,7 @@
     @include('partials.flash')
 
     <p>
-        編集の起点：{{ \App\Support\DisplayTime::format($draft->base_wordpress_modified_gmt) }} の版 ／
+        編集の起点：{{ \App\Support\DisplayTime::format($draft->base_wordpress_modified_gmt) }} の版 /
         WordPressの最新：{{ \App\Support\DisplayTime::format($latestModified) }} の版
     </p>
 

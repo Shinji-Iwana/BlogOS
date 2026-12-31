@@ -25,7 +25,7 @@ class ScheduledTasks
             'description' => 'WordPress の記事・カテゴリ・メディアなどを取り込む（Queue で1ブログずつ処理する）',
             'frequency'   => 'daily', 'weekday' => null, 'time' => '03:00',
             'after'       => [], 'can_disable' => true, 'manual' => true,
-            'counts'      => '処理件数：取得した件数／変更件数：作成・更新・削除した件数',
+            'counts'      => '処理件数：取得した件数 / 変更件数：作成・更新・削除した件数',
         ],
         'model:prune' => [
             'label'       => '古い記録の削除',
@@ -48,14 +48,14 @@ class ScheduledTasks
             'frequency'   => 'daily', 'weekday' => null, 'time' => '04:45',
             'after'       => [], 'can_disable' => true, 'manual' => true,
             'menu_label'  => 'WordPressの更新確認',
-            'counts'      => '処理件数：確認した件数／変更件数：更新がある件数',
+            'counts'      => '処理件数：確認した件数 / 変更件数：更新がある件数',
         ],
         'environment:check' => [
             'label'       => 'サーバー環境の点検',
             'description' => 'PHP・BlogOS の部品・Laravel・DB の、セキュリティの修正が入っているか、サポートの終わりが近くないかを確かめる（XServer情報の画面で出す。D-88）',
             'frequency'   => 'daily', 'weekday' => null, 'time' => '04:50',
             'after'       => [], 'can_disable' => true, 'manual' => true,
-            'counts'      => '処理件数：確かめた対象の数／変更件数：対応が必要な数（すぐ対応・計画して対応）',
+            'counts'      => '処理件数：確かめた対象の数 / 変更件数：対応が必要な数（すぐ対応・計画して対応）',
         ],
         'google:fetch' => [
             'label'       => 'Google のデータの取得',
@@ -110,7 +110,7 @@ class ScheduledTasks
             'frequency'   => 'weekly', 'weekday' => 1, 'time' => '06:45',
             'after'       => [], 'can_disable' => true, 'manual' => true,
             'menu_label'  => 'アフィリエイト提携先との同期',
-            'counts'      => '処理件数：確認したプログラムの数／変更件数：提携終了の疑いの数',
+            'counts'      => '処理件数：確認したプログラムの数 / 変更件数：提携終了の疑いの数',
         ],
         'database:measure-usage' => [
             'label'       => 'DBの使用量の計算',
