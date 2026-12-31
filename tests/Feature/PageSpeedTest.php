@@ -200,7 +200,7 @@ class PageSpeedTest extends TestCase
                 'デスクトップ', 'score-gauge-good', '>95</span>', '良好', 'パフォーマンス', '<table class="data">'], false)
             // 4つの区分の点数は円グラフだけで出し、表には出さない（D-82-05）
             ->assertDontSee('45（不良）')->assertSeeInOrder(['<table class="data">', 'LCP', '3.2秒'], false)
-            ->assertSee('改善が必要（LCP 2.9秒 / INP 180ms / CLS 0.05）')
+            ->assertSee('改善が必要（LCP 2.9秒 / INP 180<span class="num-unit">ms</span> / CLS 0.05）', false)
             // 合格しなかった項目は、端末ごとのパネルの共通の表（最初は区分の順。D-194-04）
             ->assertDontSee('携帯：合格しなかった項目（1件）')
             ->assertSeeInOrder(['<h2>携帯：合格しなかった項目</h2>', '<p class="list-count">全 1件</p>', '区分<span class="list-sort-icon" aria-label="昇順">↑</span>', 'ユーザー補助 / SEO', '画像要素に [alt] 属性が指定されていません', '<h2>デスクトップ：合格しなかった項目</h2>', '<p class="list-count">全 0件</p>'], false)

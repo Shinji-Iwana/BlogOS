@@ -23,7 +23,7 @@
         OpenAI の画面で見た残高と、課金した額を登録し（「残高の見込み」パネルの右上の編集のアイコンで
         「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高</a>」、新規のアイコンで
         「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-purchase-modal">課金額</a>」）、その後のAPI実行の費用の目安を引いて、残高を見込みます。
-        見込みが ${{ number_format($status['warning'], 2) }} 以下になったら画面で知らせ、足りなくなる見込みならAPI実行を止めます（${{ number_format($status['reserve'], 2) }} は、見込みのずれに備えて残します）。
+        見込みが <span class="num-unit">$</span>{{ number_format($status['warning'], 2) }} 以下になったら画面で知らせ、足りなくなる見込みならAPI実行を止めます（<span class="num-unit">$</span>{{ number_format($status['reserve'], 2) }} は、見込みのずれに備えて残します）。
     </p>
 
     <section class="panel">
@@ -33,18 +33,18 @@
         <p>まだ残高が登録されていません。右上の編集のアイコン（「<a href="{{ route('ai.credits.index') }}" data-modal-open="credit-balance-modal">OpenAIの画面で見た残高</a>」）から登録してください。</p>
     @else
         <table class="data">
-            <tr><th>最後に登録した残高</th><td>${{ number_format($status['base']->amount, 2) }}（{{ \App\Support\DisplayTime::format($status['base']->occurred_at) }}）</td></tr>
-            <tr><th>その後の課金</th><td>＋ ${{ number_format($status['purchases'], 2) }}</td></tr>
-            <tr><th>その後のAPI実行の費用の目安</th><td>− ${{ number_format($status['spent'], 4) }}</td></tr>
-            <tr><th>残高の見込み</th><td><strong>${{ number_format($status['balance'], 2) }}</strong></td></tr>
+            <tr><th>最後に登録した残高</th><td><span class="num-unit">$</span>{{ number_format($status['base']->amount, 2) }}（{{ \App\Support\DisplayTime::format($status['base']->occurred_at) }}）</td></tr>
+            <tr><th>その後の課金</th><td>+ <span class="num-unit">$</span>{{ number_format($status['purchases'], 2) }}</td></tr>
+            <tr><th>その後のAPI実行の費用の目安</th><td>− <span class="num-unit">$</span>{{ number_format($status['spent'], 4) }}</td></tr>
+            <tr><th>残高の見込み</th><td><strong><span class="num-unit">$</span>{{ number_format($status['balance'], 2) }}</strong></td></tr>
         </table>
         @if ($status['days_since_check'] >= $reconcileDays)
             <p class="text-warn">最後に残高を登録してから{{ $status['days_since_check'] }}日たちました。OpenAI の画面の残高と比べて、ずれていないか確認してください（ずれていたら、実際の残高を登録すると見込みが直ります）。</p>
         @endif
     @endif
     <p class="text-muted">
-        今月（日本時間）のAPI実行の費用の目安：${{ number_format($spent, 2) }}
-        @if ($budget !== null)（月の支出の上限 ${{ number_format($budget, 2) }}。.env の BLOGOS_AI_MONTHLY_BUDGET_USD）@else（月の支出の上限は設けていません）@endif
+        今月（日本時間）のAPI実行の費用の目安：<span class="num-unit">$</span>{{ number_format($spent, 2) }}
+        @if ($budget !== null)（月の支出の上限 <span class="num-unit">$</span>{{ number_format($budget, 2) }}。.env の BLOGOS_AI_MONTHLY_BUDGET_USD）@else（月の支出の上限は設けていません）@endif
     </p>
     </section>
 
@@ -126,8 +126,8 @@
                     <td class="cell-num">{{ number_format($row['cached_input_tokens']) }}</td>
                     <td class="cell-num">{{ number_format($row['output_tokens']) }}</td>
                     <td class="cell-num">{{ $row['web_search_calls'] !== null ? number_format($row['web_search_calls']) : '-' }}</td>
-                    <td class="cell-num">${{ number_format($row['cost'], 4) }}</td>
-                    <td class="cell-num">${{ number_format($row['requests'] > 0 ? $row['cost'] / $row['requests'] : 0, 4) }}</td>
+                    <td class="cell-num"><span class="num-unit">$</span>{{ number_format($row['cost'], 4) }}</td>
+                    <td class="cell-num"><span class="num-unit">$</span>{{ number_format($row['requests'] > 0 ? $row['cost'] / $row['requests'] : 0, 4) }}</td>
                     <td class="cell-num">{{ $purposeTotal > 0 ? number_format($row['cost'] / $purposeTotal * 100, 1) : '0.0' }}%</td>
                 </tr>
             @empty
@@ -141,7 +141,7 @@
                     <td class="cell-num">{{ number_format(array_sum(array_column($byPurpose, 'cached_input_tokens'))) }}</td>
                     <td class="cell-num">{{ number_format(array_sum(array_column($byPurpose, 'output_tokens'))) }}</td>
                     <td class="cell-num">{{ number_format(array_sum(array_map(fn ($row) => (int) $row['web_search_calls'], $byPurpose))) }}</td>
-                    <td class="cell-num">${{ number_format($purposeTotal, 4) }}</td>
+                    <td class="cell-num"><span class="num-unit">$</span>{{ number_format($purposeTotal, 4) }}</td>
                     <td></td>
                     <td class="cell-num">100%</td>
                 </tr>
@@ -181,7 +181,7 @@
                         <td class="cell-num">{{ number_format($row->cached_input_tokens) }}</td>
                         <td class="cell-num">{{ number_format($row->output_tokens) }}</td>
                         <td class="cell-num">{{ number_format($row->web_search_calls) }}</td>
-                        <td class="cell-num">${{ number_format($row->cost, 4) }}</td>
+                        <td class="cell-num"><span class="num-unit">$</span>{{ number_format($row->cost, 4) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="8">この期間のAPI実行はありません。</td></tr>
@@ -194,7 +194,7 @@
                         <td class="cell-num">{{ number_format($usage->sum('cached_input_tokens')) }}</td>
                         <td class="cell-num">{{ number_format($usage->sum('output_tokens')) }}</td>
                         <td class="cell-num">{{ number_format($usage->sum('web_search_calls')) }}</td>
-                        <td class="cell-num">${{ number_format($usage->sum('cost'), 4) }}</td>
+                        <td class="cell-num"><span class="num-unit">$</span>{{ number_format($usage->sum('cost'), 4) }}</td>
                     </tr>
                 @endif
             </tbody>

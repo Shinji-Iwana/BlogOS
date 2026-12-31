@@ -811,7 +811,7 @@ final class ListTable
     /**
      * 条件パネルの欄（検索可にした項目。並びは表示項目の順）。1つもなければ、条件パネルを出さない
      *
-     * @return list<array{item: ListItem, heading: string, value: array<string, mixed>|null, options: list<array{0: string, 1: string}>, wide: bool}>
+     * @return list<array{item: ListItem, heading: string, value: array<string, mixed>|null, options: list<array{0: string, 1: string, 2?: string|null}>, wide: bool}>
      */
     public function filterFields(): array
     {
@@ -839,18 +839,19 @@ final class ListTable
     }
 
     /**
-     * 決まった値の選ぶ欄の選択肢（[値, 文字]）。空になりうる項目は「（空）」も出す
+     * 決まった値の選ぶ欄の選択肢（[値, 名前, 値の英語の名前]）。空になりうる項目は「（空）」も出す。
+     * 値の英語の名前は、名前と値が違うときだけ（画面では、名前の後に括弧を付けず薄い色で出す。D-220-03。以前は「名前（値）」の1つの文字）
      *
-     * @return list<array{0: string, 1: string}>
+     * @return list<array{0: string, 1: string, 2: string|null}>
      */
     protected function choiceOptions(ListItem $item): array
     {
         $options = [];
         foreach ($item->choices as $value => $label) {
-            $options[] = [(string) $value, $label === (string) $value ? $label : "{$label}（{$value}）"];
+            $options[] = [(string) $value, $label, $label === (string) $value ? null : (string) $value];
         }
         if ($item->nullable) {
-            $options[] = [self::NULL, '（空）'];
+            $options[] = [self::NULL, '（空）', null];
         }
 
         return $options;

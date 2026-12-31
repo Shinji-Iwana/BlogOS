@@ -305,7 +305,7 @@ class AiApiPolicy
         $spent = $this->spentThisMonth();
         if ($budget !== null && $spent + $max > $budget) {
             throw new AiApiUnavailableException(sprintf(
-                '月の支出の上限を超えるおそれがあるため、実行しません（今月の費用の目安 $%.2f ＋ 今回の最大 $%.2f ＞ 上限 $%.2f）。上限は .env の BLOGOS_AI_MONTHLY_BUDGET_USD で変えられます（空にすると上限なし）。',
+                '月の支出の上限を超えるおそれがあるため、実行しません（今月の費用の目安 $%.2f + 今回の最大 $%.2f ＞ 上限 $%.2f）。上限は .env の BLOGOS_AI_MONTHLY_BUDGET_USD で変えられます（空にすると上限なし）。',
                 $spent,
                 $max,
                 $budget

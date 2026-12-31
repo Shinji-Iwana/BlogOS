@@ -180,7 +180,7 @@
             @if ($generation->use_web_search)
                 <tr><th>Web検索</th><td>使う（検索した回数：{{ $generation->web_search_calls ?? 0 }}回）</td></tr>
             @endif
-            <tr><th>費用の目安</th><td>{{ $generation->estimated_cost !== null ? '$' . number_format($generation->estimated_cost, 4) : '-' }}（設定の料金表による計算。実際の請求はOpenAIの画面で確認）</td></tr>
+            <tr><th>費用の目安</th><td>{{ \App\Support\NumUnit::html($generation->estimated_cost !== null ? '$' . number_format($generation->estimated_cost, 4) : '-') }}（設定の料金表による計算。実際の請求はOpenAIの画面で確認）</td></tr>
         @endif
         <tr><th>テンプレート</th><td>{{ $generation->template_key }} {{ $generation->template_version }}</td></tr>
         <tr><th>品質基準</th><td>共通基準 {{ $generation->quality_common_version }}{{ $generation->quality_profile ? '、' . $generation->quality_profile . ' ' . $generation->quality_profile_version : '' }}</td></tr>

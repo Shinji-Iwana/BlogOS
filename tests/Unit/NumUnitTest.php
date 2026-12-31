@@ -6,7 +6,7 @@ use App\Support\NumUnit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * 数字と単位（D-217-01・D-217-02）：文の中の数字の単位も小さくし、容量は「値＋単位」（間に空白を入れない）で書く
+ * 数字と単位（D-217-01・D-217-02・D-220-02）：文の中の数字の単位も小さくし、容量は「値＋単位」（間に空白を入れない）で書く
  */
 class NumUnitTest extends TestCase
 {
@@ -20,6 +20,10 @@ class NumUnitTest extends TestCase
         $this->assertSame('143.3' . $u('MB') . ' / 上限 5,000' . $u('MB'), (string) NumUnit::html('143.3MB / 上限 5,000MB'));
         $this->assertSame('使用率 1.2' . $u('%') . ' / 全体の 3.4' . $u('%'), (string) NumUnit::html('使用率 1.2% / 全体の 3.4%'));
         $this->assertSame('512' . $u('B'), (string) NumUnit::html('512B'));
+        // ms・KiB も小さくする。数字と単位の間の空白1つは残す（PageSpeed Insights の値。D-220-02）
+        $this->assertSame('LCP 2.5秒 / INP 200' . $u('ms'), (string) NumUnit::html('LCP 2.5秒 / INP 200ms'));
+        $this->assertSame('推定される削減サイズ 18 ' . $u('KiB'), (string) NumUnit::html('推定される削減サイズ 18 KiB'));
+        $this->assertSame("18\u{00A0}" . $u('KiB'), (string) NumUnit::html("18\u{00A0}KiB"));
     }
 
     public function test_other_text_is_escaped_and_kept(): void

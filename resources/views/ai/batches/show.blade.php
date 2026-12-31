@@ -57,7 +57,7 @@
                 @if (($counts[$status->value] ?? 0) > 0) {{ $status->label() }} {{ $counts[$status->value] }}件 @endif
             @endforeach
         </td></tr>
-        <tr><th>費用の目安</th><td>${{ number_format($progress['cost'], 4) }}</td></tr>
+        <tr><th>費用の目安</th><td><span class="num-unit">$</span>{{ number_format($progress['cost'], 4) }}</td></tr>
         @if ($batch->stop_reason)<tr><th>止めた理由</th><td class="text-error">{{ $batch->stop_reason }}</td></tr>@endif
         <tr><th>日時</th><td>{{ \App\Support\DisplayTime::format($batch->created_at) }}〜{{ \App\Support\DisplayTime::format($batch->completed_at) }}</td></tr>
     </table>

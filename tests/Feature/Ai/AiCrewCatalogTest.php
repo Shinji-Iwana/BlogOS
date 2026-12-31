@@ -65,7 +65,7 @@ class AiCrewCatalogTest extends TestCase
             ->assertSee('<a href="' . route('ai.crew.index') . '">AI稼働状況</a>', false)
             ->assertSeeInOrder(['<span class="panel-title-text">画像</span>', 'themes/ironman/images/crew/plan.png', '<span class="panel-title-text">実行元</span>'], false)
             ->assertSee('<p class="list-count">全 4件</p>', false)
-            ->assertSeeInOrder(['<th>実行モード</th>', '<th>どこから実行するか</th>', '<th>詳細</th>'], false)
+            ->assertSeeInOrder(['<th>実行モード</th>', '<th>どこから実行するか</th>', '<th class="list-col-actions">操作</th>'], false)
             // 実行モードと「詳細」は、詳細仕様を開く
             ->assertSee('<a href="' . route('ai.crew.source', ['member' => 'plan', 'source' => 'topic_planning']) . '">記事の企画</a>', false)
             ->assertSee('class="btn-secondary panel-icon-link crew-source-detail">詳細</a>', false)

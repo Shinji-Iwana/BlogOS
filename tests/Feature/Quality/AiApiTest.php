@@ -131,7 +131,7 @@ class AiApiTest extends TestCase
         $this->assertSame(EvaluatorType::Ai, $evaluation->evaluator_type);
         $this->assertSame($generation->id, $evaluation->ai_generation_id);
 
-        $this->get(route('ai.generations.show', ['id' => $generation->id]))->assertOk()->assertSee('$0.1720')->assertSee('うち推論 4,000');
+        $this->get(route('ai.generations.show', ['id' => $generation->id]))->assertOk()->assertSee('<span class="num-unit">$</span>0.1720', false)->assertSee('うち推論 4,000');
     }
 
     public function test_revision_via_api_uses_mode_defaults(): void

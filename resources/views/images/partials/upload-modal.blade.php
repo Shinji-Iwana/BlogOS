@@ -43,7 +43,7 @@
                 <span class="modal-label">ファイル</span>
                 <input type="file" name="file" accept="image/png,image/jpeg,image/webp" data-resize="upload-note" required>
                 <div id="upload-note" class="text-muted"></div>
-                <div class="text-muted">PNG・JPEG・WebP（{{ number_format(config('blogos.ai.image.max_upload_kb') / 1024) }}MB まで）。横幅が{{ config('blogos.ai.image.max_width') }}px を超える画像は、送る前に縮めます。</div>
+                <div class="text-muted">PNG・JPEG・WebP（{{ number_format(config('blogos.ai.image.max_upload_kb') / 1024) }}<span class="num-unit">MB</span> まで）。横幅が{{ config('blogos.ai.image.max_width') }}px を超える画像は、送る前に縮めます。</div>
             </div>
 
             <div class="blog-switch-actions">

@@ -93,9 +93,9 @@
                         @foreach ($summary['categories'] as $category)
                             <tr>
                                 <td style="white-space:nowrap;">{{ $category['label'] }}</td>
-                                <td>{{ $category['average'] ?? '-' }}</td>
+                                <td class="cell-num">{{ $category['average'] ?? '-' }}</td>
                                 @foreach ($category['grades'] as $count)
-                                    <td>{{ number_format($count) }}件</td>
+                                    <td class="cell-num">{{ number_format($count) }}件</td>
                                 @endforeach
                             </tr>
                         @endforeach

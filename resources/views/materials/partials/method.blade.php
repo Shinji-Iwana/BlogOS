@@ -33,7 +33,7 @@
         </label>
         @if ($webSearch ?? false)
             <input type="hidden" name="web_search" value="0">
-            <label><input type="checkbox" name="web_search" value="1" @checked(old('web_search', true))> Web検索を使う（API実行だけ。検索1回ごとに約${{ $api['webSearch']['cost_per_call'] }}、1回の実行で{{ $api['webSearch']['max_calls'] }}回まで）</label>
+            <label><input type="checkbox" name="web_search" value="1" @checked(old('web_search', true))> Web検索を使う（API実行だけ。検索1回ごとに約<span class="num-unit">$</span>{{ $api['webSearch']['cost_per_call'] }}、1回の実行で{{ $api['webSearch']['max_calls'] }}回まで）</label>
         @endif
     </p>
 @endif

@@ -3874,6 +3874,29 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：resources/views/partials/toggle.blade.php・toggle-state.blade.php（新規）、partials/list/sortable-table・list-panel、scheduled-tasks（index・modal・show・partials/task-row・partials/enabled）、ai/settings/reevaluation-modal、voice/settings-modal、animations/index、materials/reviews（index・partials/article-row）、public/js/animations.js、public/css/blogos.css、public/themes/ironman/css/components/form.css。
 * テスト：ScheduledTaskTest（列の名前・トグルボタン・止められません）、AnimationTest（列の名前・トグルボタン）、VoiceTest、AiBatchTest（トグルボタンの中のチェック）。
 
+### 項目220：WordPress情報の有効・無効のトグル、単位を小さくする範囲、条件パネルの選択肢の出し方（2026-12-31）
+
+利用者の指示：WordPress情報のプラグイン・テーマの「状態」を「有効 / 無効」にしてトグルボタンで出す。金額の全角の「＋」を半角の「+」にする。$・MB・KB・%・ms・KiB・￥ の単位が小さくなっていない箇所を直す。PageSpeed Insights情報・教材一覧の数値の列を右揃えにする。AI稼働状況の詳細の「詳細」の列を「操作」にする。条件パネルの決まった値の選択肢を、XServer情報の DB のテーブル名と同じ出し方にする。画像一覧の条件パネルの「種類」「状態」を、4つに分けた1つ分の幅いっぱいにする。
+
+**D-220-01 WordPress情報のプラグイン・テーマの有効・無効もトグルボタンで出す**（docs/BLOGOS_UI.md 4-3。D-219-01 の対象外を取り消す）
+* プラグイン・テーマの表の「状態」の列を「有効 / 無効」にし、値を一覧の値と同じトグルボタン（partials/toggle-state。見るだけ）で出す。列の幅は D-219-02 と同じ（折り返さない一番狭い幅）。WordPress 本体の表は状態がないため、今までどおり。
+* WordPress側の拡張の有効・無効（文の中の説明）は、今までどおり対象外。
+
+**D-220-02 単位を小さくする範囲を広げる・金額の符号は半角**（docs/BLOGOS_UI.md 3-2。D-213-04・D-217-01 を広げる）
+* 小さくする単位に KiB・MiB・GiB・ms を足した（PageSpeed Insights の TBT・削減サイズなど）。D-217-01 の「時間の単位は変えない」のうち、ms だけを取り消す（秒・分などは変えない）。
+* 数字と単位の間の空白1つ（改行しない空白も）があっても小さくする（App\Support\NumUnit::html。PageSpeed Insights の値は「18 KiB」の形のため）。数字と単位だけの値（public/js/blogos.js）は、符号と金額の間に空白があっても小さくする（「+ $0.20」「− $0.2693」）。
+* 文の中の金額・割合も小さくした：AIの費用と残高（最後に登録した残高・説明の文・今月の費用の目安）、AIの料金表、費用の目安と残高の見込みの行（AIの実行の画面・ポップアップ）、残高の知らせ、Web検索の費用、まとめて実行の費用の目安、AIの生成・画像の費用、編集案の修正の量、採点項目の見出し、記事の種類の表の収益記事の割合、記事の実績のクリック率の目安、画像のアップロードの上限、PageSpeed Insights（実際の利用者の判定の INP・合格しなかった項目の値）。選ぶ欄の選択肢（option）の中は小さくできないため、そのまま。
+* 金額の符号の全角の「＋」を半角の「+」にした（AIの費用と残高の「その後の課金」、月の支出の上限を超えるときのメッセージ）。
+* 探し方：レビュー画面の全画面の html を開き、数字の前後の単位のうち小さくなっていない文字を書き出して直した（取り込んだWordPressのデータの画面・URL の中は対象外）。
+
+**D-220-03 条件パネルの決まった値の選択肢は「名前 値」、選ぶ欄は1つ分の幅いっぱい**（docs/BLOGOS_UI.md 3-9。D-153-06・D-217-03 と同じ出し方）
+* 決まった値の選択肢を「公開済み（publish）」から「公開済み publish」にし、値（英語の名前）は括弧を付けず薄い色（text-muted）で出す。選んだものを出す欄（「作業中 editing / 確認待ち review」）も同じ形。名前と値が同じものは名前だけ。
+* 条件パネルの選ぶ欄（select）は、4つに分けた1つ分の幅いっぱいに広げる（画像一覧の種類・状態・出どころ。以前は中の文字の幅）。
+
+* そのほか（今のルールに合わせた修正）：PageSpeed Insights情報のトップページの表（LCP・CLS・TBT・FCP・Speed Index）、記事のまとめ（平均・良好・改善が必要・不良）、多い問題（記事の数）、記事ごとの最新の結果（パフォーマンス・ユーザー補助・おすすめの方法・SEO・LCP・CLS・TBT）、教材一覧の使っている記事を右揃え（D-118-02）。AI稼働状況の詳細の実行元の「詳細」の列を「操作」にし、操作の列の幅と揃え方にした（D-219-02）。トップページの表（pagespeed/scores）は記事の画面のパネルでも使うため、そちらも右揃えになる。
+* 実装：App\Support\NumUnit、ListSettings\ListTable（choiceOptions）、ListSettings\Definitions\PageSpeedRunList、Services\Ai\AiApiPolicy、resources/views（wordpress-updates、ai/credits・prices・batches・generations・crew/show、partials/ai-cost-line・ai-credit-notice・ai-modal・list/filter-panel、materials（index・partials/method）、pagespeed（index・scores・partials）、images（show・partials/upload-modal）、drafts/edit、quality/evaluations/create、topics/partials/type-matrix、analytics（performance・partials/performance-row））、public/js/blogos.js・list-settings.js、public/css/blogos.css。
+* テスト：NumUnitTest（ms・KiB・空白）ほか、表示の変わったテスト。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |

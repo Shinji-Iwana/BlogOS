@@ -68,13 +68,13 @@
                     @if ($webSearch ?? false)
                         <p class="ai-modal-web-search">
                             <input type="hidden" name="web_search" value="0">
-                            <label><input type="checkbox" name="web_search" value="1" @checked($old('web_search', true))> Web検索を使う（API実行だけ。検索1回ごとに約${{ $api['webSearch']['cost_per_call'] }}、1回の実行で{{ $api['webSearch']['max_calls'] }}回まで）</label>
+                            <label><input type="checkbox" name="web_search" value="1" @checked($old('web_search', true))> Web検索を使う（API実行だけ。検索1回ごとに約<span class="num-unit">$</span>{{ $api['webSearch']['cost_per_call'] }}、1回の実行で{{ $api['webSearch']['max_calls'] }}回まで）</label>
                         </p>
                     @endif
                 @endif
                 {{-- 補足の文（費用の目安など）は、実行方式の枠の中の一番下（Web検索を使うの下。D-151-02） --}}
                 @if (! empty($note))
-                    <p class="text-muted ai-modal-note">{{ $note }}</p>
+                    <p class="text-muted ai-modal-note">{{ \App\Support\NumUnit::html($note) }}</p>
                 @endif
             </fieldset>
 

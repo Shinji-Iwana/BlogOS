@@ -11,7 +11,7 @@
 <td data-label="クリック" class="cell-num" style="white-space:nowrap;">{{ number_format($m['clicks']) }}@if ($p['clicks'] > 0 || $m['clicks'] > 0)<br><span class="{{ $diff < 0 ? 'text-error' : 'text-ok' }}">{{ $diff >= 0 ? '+' : '' }}{{ $diff }}</span>@endif</td>
 <td data-label="クリック率" class="cell-num" style="white-space:nowrap;">
     {{ $m['impressions'] > 0 ? number_format($m['ctr'] * 100, 1) . '%' : '-' }}
-    @if ($m['position'] !== null)<br><span class="text-muted">（{{ number_format(\App\Services\Google\ArticlePerformanceService::expectedCtr($m['position']) * 100, 1) }}%）</span>@endif
+    @if ($m['position'] !== null)<br><span class="text-muted">（{{ number_format(\App\Services\Google\ArticlePerformanceService::expectedCtr($m['position']) * 100, 1) }}<span class="num-unit">%</span>）</span>@endif
 </td>
 <td data-label="平均順位" class="cell-num">{{ $m['position'] !== null ? number_format($m['position'], 1) : '-' }}</td>
 <td data-label="ページビュー" class="cell-num">{{ number_format($m['views']) }}</td>

@@ -124,7 +124,7 @@ class CategorySuggestionTest extends TestCase
         $this->assertMatchesRegularExpression('#<option value="' . $aws->id . '" >AWS（子カテゴリ 0個）</option>\s*<option value="' . $js->id . '" >JavaScript（子カテゴリ 2個）</option>#u', $html);
         $this->assertStringNotContainsString('>基礎（子カテゴリ', $html);
         $this->assertStringContainsString('選んだ親カテゴリの下に、足りない子カテゴリ（名前・スラッグ・範囲・ロードマップの中の位置）の案を出します。</p>', $html);
-        $this->assertStringContainsString('Web検索ありの API 実行で、1回あたり約 $0.05 です。</p>', $html);
+        $this->assertStringContainsString('Web検索ありの API 実行で、1回あたり約 <span class="num-unit">$</span>0.05 です。</p>', $html);
         // 初めて開いたときは、ポップアップを閉じたまま
         $this->assertDoesNotMatchRegularExpression('#id="category-planning-modal"[^>]*data-modal-autoopen#', $html);
 

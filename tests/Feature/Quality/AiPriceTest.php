@@ -233,7 +233,7 @@ class AiPriceTest extends TestCase
         $html = $this->get(route('ai.prices.index'))->assertOk()
             ->assertSee('<h1>OpenAI API料金表情報 <span class="tip"', false)
             ->assertDontSee('トップページに戻る')
-            ->assertSee('文字の入力 $0.6 / 音声の出力 $16', false)
+            ->assertSee('文字の入力 <span class="num-unit">$</span>0.6 / 音声の出力 <span class="num-unit">$</span>16', false)
             ->assertSee('<h2>音声の操作のモデル <span class="tip"', false)
             // 音声の操作のモデルの表のモデルの列は、折り返さない（D-179-02）
             ->assertSeeInOrder(['<h2>音声の操作のモデル', '<th class="cell-nowrap">モデル</th>', '<td class="cell-nowrap">gpt-transcribe</td>'], false)

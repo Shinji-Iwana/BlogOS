@@ -246,7 +246,7 @@
                                 </select>
                             </label>
                             モデル：{{ $api['imageModel'] }}
-                            @if ($imageCost !== null)・1枚の最大の目安：約 ${{ number_format($imageCost, 3) }}（{{ $api['quality'] }}）@endif
+                            @if ($imageCost !== null)・1枚の最大の目安：約 <span class="num-unit">$</span>{{ number_format($imageCost, 3) }}（{{ $api['quality'] }}）@endif
                         </p>
                         <p class="text-muted">@include('partials.ai-cost-line')</p>
                         <button type="submit">@include('partials.button-icon', ['to' => 'blogos']){{ $image->hasFile() ? '作り直す' : '画像を作る' }}</button>
@@ -294,7 +294,7 @@
             @foreach ($image->generations as $generation)
                 <li>
                     <a href="{{ route('ai.generations.show', ['id' => $generation->id]) }}">#{{ $generation->id }} {{ $generation->purpose->label() }}</a>
-                    （{{ $generation->status->label() }}{{ $generation->estimated_cost !== null ? ' / $' . number_format($generation->estimated_cost, 4) : '' }} / {{ \App\Support\DisplayTime::format($generation->created_at) }}）
+                    （{{ $generation->status->label() }}{{ \App\Support\NumUnit::html($generation->estimated_cost !== null ? ' / $' . number_format($generation->estimated_cost, 4) : '') }} / {{ \App\Support\DisplayTime::format($generation->created_at) }}）
                     @if ($generation->error)<span class="text-error">{{ $generation->error }}</span>@endif
                 </li>
             @endforeach

@@ -186,7 +186,7 @@
                                     @endif
                                     @if ($material->categories->isEmpty())<br><span class="text-warn">カテゴリが未登録（どの記事の候補にもなりにくい）</span>@endif
                                 </td>
-                                <td style="white-space:nowrap;">
+                                <td class="cell-num cell-nowrap">
                                     {{ $material->article_materials_count }}件
                                     @if ($needsReview[$material->id] ?? 0)<br><a href="{{ route('materials.reviews.index') }}" class="text-warn">見直し {{ $needsReview[$material->id] }}件</a>@endif
                                 </td>

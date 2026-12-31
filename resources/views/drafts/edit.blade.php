@@ -36,7 +36,7 @@
         作成元：{{ $draft->origin->label() }}
         @if ($draft->ai_generation_id)
             （<a href="{{ route('ai.generations.show', ['id' => $draft->ai_generation_id]) }}">AI実行記録 #{{ $draft->ai_generation_id }}</a>
-            / 人の修正：{{ $draft->human_edited ? 'あり' : 'なし' }}{{ $draft->edit_ratio !== null && $draft->human_edited ? '（修正の量 ' . round($draft->edit_ratio * 100) . '%）' : '' }}）
+            / 人の修正：{{ $draft->human_edited ? 'あり' : 'なし' }}{{ \App\Support\NumUnit::html($draft->edit_ratio !== null && $draft->human_edited ? '（修正の量 ' . round($draft->edit_ratio * 100) . '%）' : '') }}）
         @endif
         @if ($editable)
             / <a href="{{ route('ai.generations.create', ['mode' => 'quality_diagnosis', 'target' => 'drafts:' . $draft->id]) }}">AIで品質診断する</a>

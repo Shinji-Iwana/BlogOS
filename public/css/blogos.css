@@ -1850,7 +1850,8 @@ table.data.type-matrix-detail > thead > tr > th {
     grid-column: span 2;
 }
 
-.list-filter-field input[type="text"] {
+.list-filter-field input[type="text"],
+.list-filter-field select {
     width: 100%;
     box-sizing: border-box;
 }
@@ -2043,7 +2044,7 @@ table.data.type-matrix-detail > thead > tr > th {
     white-space: nowrap;
 }
 
-/* 数字と単位：数字と単位だけの文字の単位（%・¥・$・件・位・MB など）は、数字より少し小さくする（全ての画面。数字と単位だけの文字は public/js/blogos.js が、文の中の単位は画面が App\Support\NumUnit::html で span.num-unit に入れる。D-213-04・D-217-01） */
+/* 数字と単位：数字と単位だけの文字の単位（%・¥・$・件・位・MB・KiB・ms など）は、数字より少し小さくする（全ての画面。数字と単位だけの文字は public/js/blogos.js が、文の中の単位は画面が App\Support\NumUnit::html か span.num-unit で入れる。D-213-04・D-217-01・D-220-02） */
 .num-unit {
     font-size: 0.75em;
 }

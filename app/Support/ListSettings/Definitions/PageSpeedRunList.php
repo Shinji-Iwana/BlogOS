@@ -97,7 +97,7 @@ final class PageSpeedRunList extends ListDefinition
                 'load' => $this->perModel(PageSpeedRun::class, function (PageSpeedRun $run) {
                     $html = $run->error ? '<span class="text-error">' . e($run->error) . '</span>' : '';
                     if ($run->failed_audits) {
-                        $items = collect($run->failed_audits)->map(fn ($audit) => '<li>' . e($audit['title'] . (! empty($audit['display_value']) ? '（' . $audit['display_value'] . '）' : '')) . '</li>')->implode('');
+                        $items = collect($run->failed_audits)->map(fn ($audit) => '<li>' . \App\Support\NumUnit::html($audit['title'] . (! empty($audit['display_value']) ? '（' . $audit['display_value'] . '）' : '')) . '</li>')->implode('');
                         $html .= '<details><summary>' . e('合格しなかった項目（' . count($run->failed_audits) . '件）') . '</summary><ul>' . $items . '</ul></details>';
                     }
 

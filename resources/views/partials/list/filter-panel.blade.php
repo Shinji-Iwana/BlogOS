@@ -4,7 +4,7 @@
     項目は「上にラベル、下に値」（ポップアップの項目と同じ形。D-99・D-109）。パソコンは4つに分けて並べ、文字・日時の範囲は2つ分、数の範囲・選ぶ欄は1つ分を使う。
     入りきらない項目は次の行へ（S）。スマホは1列。「検索」は右端（GET で送る。並べ替えは残し、ページは1ページ目に戻す）。
     欄の形：文字は「含む」、数・日時は範囲、決まった値は選ぶ欄（複数選べる）、1対1のテーブルの名前の項目は、押せない入力欄と虫眼鏡のボタン（選択のポップアップ。U・X）。
-    選んだ値は「 / 」でつなぐ（D-132-02）。動きは public/js/list-settings.js。
+    選んだ値は「 / 」でつなぐ（D-132-02）。決まった値の選択肢は「名前 値」の形で、値（英語の名前）は括弧を付けず薄い色で出す（D-220-03）。動きは public/js/list-settings.js。
     受け取る値：$list（App\Support\ListSettings\ListTable）、$title（任意。パネルの題名。省略時は「条件」）
 --}}
 @php
@@ -52,8 +52,8 @@
                             <details class="list-multi" data-list-multi>
                                 <summary><span class="list-multi-text"></span></summary>
                                 <div class="list-multi-list">
-                                    @foreach ($field['options'] as [$optionValue, $optionText])
-                                        <label><input type="checkbox" name="{{ $fieldName }}[]" value="{{ $optionValue }}" @checked(in_array($optionValue, $fieldSelected, true))>{{ $optionText }}</label>
+                                    @foreach ($field['options'] as [$optionValue, $optionText, $optionSub])
+                                        <label><input type="checkbox" name="{{ $fieldName }}[]" value="{{ $optionValue }}" @checked(in_array($optionValue, $fieldSelected, true))>{{ $optionText }}@if ($optionSub !== null) <span class="text-muted">{{ $optionSub }}</span>@endif</label>
                                     @endforeach
                                 </div>
                             </details>

@@ -60,7 +60,7 @@
         </section>
 
         <section class="panel">
-        <h2>採点項目（○：配点どおり、△：50%、×：0点）</h2>
+        <h2>採点項目（○：配点どおり、△：50<span class="num-unit">%</span>、×：0点）</h2>
         @foreach (collect($applicable)->groupBy('category', true) as $category => $items)
             <h3>{{ $category }}</h3>
             <table class="data">

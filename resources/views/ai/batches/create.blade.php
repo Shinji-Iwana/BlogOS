@@ -84,7 +84,7 @@
     <h2>対象：{{ count($targets) }}件</h2>
     <p>
         @if ($averageCost !== null)
-            費用の目安：約${{ number_format($averageCost * count($targets), 2) }}（{{ $model }} の過去の{{ $mode->label() }}の平均 ${{ number_format($averageCost, 4) }} × {{ count($targets) }}件）。
+            費用の目安：約<span class="num-unit">$</span>{{ number_format($averageCost * count($targets), 2) }}（{{ $model }} の過去の{{ $mode->label() }}の平均 <span class="num-unit">$</span>{{ number_format($averageCost, 4) }} × {{ count($targets) }}件）。
         @else
             費用の目安：{{ $model }} で{{ $mode->label() }}を実行したことがないため、計算できません。
         @endif

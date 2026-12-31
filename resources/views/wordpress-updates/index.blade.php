@@ -23,7 +23,7 @@
     <h2>{{ $typeLabel }}</h2>
     @include('partials.list.sortable-table', [
         'list'    => $componentLists[$type],
-        'columns' => [['heading' => '名前', 'key' => 'name'], ['heading' => '状態', 'key' => 'status'], ['heading' => 'インストール中', 'key' => 'installed'], ['heading' => '最新', 'key' => 'latest'], ['heading' => '必要な PHP', 'key' => 'php'], ['heading' => 'お知らせ']],
+        'columns' => [['heading' => '名前', 'key' => 'name'], $type === 'core' ? ['heading' => '状態', 'key' => 'status'] : ['heading' => '有効 / 無効', 'key' => 'status', 'class' => 'list-col-toggle'], ['heading' => 'インストール中', 'key' => 'installed'], ['heading' => '最新', 'key' => 'latest'], ['heading' => '必要な PHP', 'key' => 'php'], ['heading' => 'お知らせ']],
         'row'     => 'wordpress-updates.partials.component-row',
         'empty'   => $components->isEmpty() ? 'まだ確認していません。' : 'ありません。',
     ])

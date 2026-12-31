@@ -17,7 +17,7 @@
     @else
         <p class="text-muted">
             Search Console・GA4 の数字（{{ $period['from']->toDateString() }}〜{{ $period['to']->toDateString() }}。前の期間 {{ $period['previous_from']->toDateString() }}〜{{ $period['previous_to']->toDateString() }} と比べる）と、品質評価を並べ、決まった規則で次にやることを出します。
-            実績は点数にしません。クリック率の目安は、掲載順位ごとの一般的な傾向から置いたもので（例：1位 28%・3位 11%・10位 2.5%）、その半分より低いと「クリック率が低い」とします。
+            実績は点数にしません。クリック率の目安は、掲載順位ごとの一般的な傾向から置いたもので{{ \App\Support\NumUnit::html('（例：1位 28%・3位 11%・10位 2.5%）') }}、その半分より低いと「クリック率が低い」とします。
             表示回数が少ない記事のクリック率は、たまたまの差が大きいため判断しません（{{ \App\Services\Google\ArticlePerformanceService::MIN_IMPRESSIONS }}回以上だけ）。
         </p>
         <p>

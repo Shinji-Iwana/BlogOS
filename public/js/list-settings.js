@@ -164,13 +164,22 @@
     // ------------------------------------------------------------------
     // 2. 条件パネル
     // ------------------------------------------------------------------
-    // 複数選べる選ぶ欄：選んだものを「 / 」でつないで出す。一覧は、パネルの切り抜き（clip-path）に隠れないよう、開いている間だけ body の直下に移して出す
+    // 複数選べる選ぶ欄：選んだものを「 / 」でつないで出す（選択肢と同じ形。値の英語の名前は薄い色。D-220-03）。一覧は、パネルの切り抜き（clip-path）に隠れないよう、開いている間だけ body の直下に移して出す
     const multiText = (box) => {
-        const checked = [...box._list.querySelectorAll('input:checked')].map((c) => c.parentElement.textContent.trim());
+        const checked = [...box._list.querySelectorAll('input:checked')].map((c) => c.parentElement);
         const text = box.querySelector('.list-multi-text');
-        text.textContent = checked.length ? checked.join(SEPARATOR) : '（指定なし）';
+        text.replaceChildren();
+        checked.forEach((label, index) => {
+            if (index > 0) {
+                text.append(SEPARATOR);
+            }
+            [...label.childNodes].filter((node) => node.nodeName !== 'INPUT').forEach((node) => text.append(node.cloneNode(true)));
+        });
+        if (!checked.length) {
+            text.textContent = '（指定なし）';
+        }
         text.classList.toggle('is-empty', !checked.length);
-        box.title = checked.length ? checked.join(SEPARATOR) : '';
+        box.title = checked.map((label) => label.textContent.replace(/\s+/g, ' ').trim()).join(SEPARATOR);
     };
     const openMulti = (box) => {
         const rect = box.querySelector('summary').getBoundingClientRect();
