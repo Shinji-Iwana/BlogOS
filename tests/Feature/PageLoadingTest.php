@@ -71,6 +71,7 @@ class PageLoadingTest extends TestCase
     {
         // バックアップの表の1行は、部品 server/partials/backup-row（D-177-01）
         $view = file_get_contents(resource_path('views/server/partials/backup-row.blade.php'));
-        $this->assertStringContainsString("<a href=\"{{ route('server.backups.download', ['backup' => \$row->id, 'key' => \$file['key']]) }}\" download>", $view);
+        // ファイルは「アイコン＋短い名前・容量・状態」の3行の枠で、枠の全体がリンク（D-224-01）
+        $this->assertStringContainsString("<a href=\"{{ route('server.backups.download', ['backup' => \$row->id, 'key' => \$file['key']]) }}\" download class=\"backup-file ", $view);
     }
 }

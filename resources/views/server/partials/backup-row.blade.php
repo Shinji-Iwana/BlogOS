@@ -7,16 +7,17 @@
 </td>
 <td data-label="ファイル（押すとダウンロード）">
     @if ($row->status === \App\Models\Backup::SUCCEEDED)
-        <ul>
+        {{-- ファイルを横に並べ、1つのファイルは「アイコン＋短い名前・容量・ダウンロードの状態」の3行（D-224-01）。全体を押すとダウンロード。元の名前はツールチップ --}}
+        <div class="backup-files">
             @foreach ($row->files as $file)
-                <li>
-                    {{-- download：画面を移らないため、ロード中の表示を出さない（D-163-01） --}}
-                    <a href="{{ route('server.backups.download', ['backup' => $row->id, 'key' => $file['key']]) }}" download>{{ $file['label'] }}</a>
-                    （{{ $size($file['bytes']) }}）
-                    @if ($file['downloaded_at'])<span class="text-muted">ダウンロード済み</span>@endif
-                </li>
+                {{-- download：画面を移らないため、ロード中の表示を出さない（D-163-01） --}}
+                <a href="{{ route('server.backups.download', ['backup' => $row->id, 'key' => $file['key']]) }}" download class="backup-file {{ $file['downloaded_at'] ? 'is-downloaded' : 'is-not-downloaded' }}" data-tip="{{ $file['label'] }}">
+                    <span class="backup-file-name">@include('server.partials.backup-file-icon', ['backupFileKey' => $file['key']])<span>{{ \App\Models\Backup::shortLabel($file) }}</span></span>
+                    <span class="backup-file-size">{{ $size($file['bytes']) }}</span>
+                    <span class="backup-file-state">{{ $file['downloaded_at'] ? 'ダウンロード済み' : '未ダウンロード' }}</span>
+                </a>
             @endforeach
-        </ul>
+        </div>
     @endif
     @if ($row->message)
         <span class="{{ $row->status === \App\Models\Backup::FAILED ? 'text-error' : 'text-muted' }}">{!! nl2br(e($row->message)) !!}</span>

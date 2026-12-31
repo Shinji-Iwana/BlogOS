@@ -126,3 +126,40 @@ td:empty::after,
 td.cell-empty::after {
     color: var(--im-text-faint);
 }
+
+/* XServer情報のバックアップの表のファイル（D-224-01。形は blogos.css）。アイコンは水色、まだダウンロードしていないものは金色 */
+a.backup-file {
+    border-color: var(--im-line);
+    background: var(--im-bg-input);
+    color: var(--im-text);
+}
+
+a.backup-file:hover,
+a.backup-file:focus-visible {
+    border-color: var(--im-cyan-bright);
+    box-shadow: 0 0 6px var(--im-cyan-glow);
+}
+
+.backup-file-name {
+    color: var(--im-text);
+}
+
+.backup-file-icon {
+    color: var(--im-cyan);
+}
+
+.backup-file-badge-bg {
+    fill: var(--im-bg-panel-solid);
+}
+
+.backup-file-state {
+    color: var(--im-text-muted);
+}
+
+a.backup-file.is-not-downloaded {
+    border-color: var(--im-gold-deep);
+}
+
+a.backup-file.is-not-downloaded .backup-file-state {
+    color: var(--im-gold-text);
+}

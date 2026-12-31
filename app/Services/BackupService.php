@@ -26,13 +26,13 @@ class BackupService
     protected const STALE_RUNNING_HOURS = 3;
 
     /**
-     * ファイルの種類（この順に作る・画面に出す）
+     * ファイルの種類（この順に作る・画面に出す）。short は XServer情報のバックアップの表の、アイコンの横の短い名前（D-224-01）
      */
     public const FILES = [
-        'wordpress_db' => ['file' => 'wordpress-db.sql.gz', 'label' => 'WordPress の DB', 'encrypted' => false],
-        'blogos_db'    => ['file' => 'blogos-db.sql.gz', 'label' => 'BlogOS の DB', 'encrypted' => false],
-        'wp_content'   => ['file' => 'wp-content.tar.gz', 'label' => 'WordPress のファイル（wp-content）', 'encrypted' => false],
-        'secrets'      => ['file' => 'secrets.zip', 'label' => '秘密の情報（パスワード付き zip）', 'encrypted' => true],
+        'wordpress_db' => ['file' => 'wordpress-db.sql.gz', 'label' => 'WordPress の DB', 'short' => 'WP の DB', 'encrypted' => false],
+        'blogos_db'    => ['file' => 'blogos-db.sql.gz', 'label' => 'BlogOS の DB', 'short' => 'BlogOS の DB', 'encrypted' => false],
+        'wp_content'   => ['file' => 'wp-content.tar.gz', 'label' => 'WordPress のファイル（wp-content）', 'short' => 'WP のファイル', 'encrypted' => false],
+        'secrets'      => ['file' => 'secrets.zip', 'label' => '秘密の情報（パスワード付き zip）', 'short' => '秘密の情報', 'encrypted' => true],
     ];
 
     /**

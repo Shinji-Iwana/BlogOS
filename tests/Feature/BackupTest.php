@@ -103,7 +103,11 @@ class BackupTest extends TestCase
         $notice = Notice::where('kind', 'backup')->sole();
         $this->assertSame('warn', $notice->level);
         $this->assertStringContainsString('ダウンロードしていません', $notice->message);
-        $this->get(route('server.index'))->assertOk()->assertSee('未ダウンロードあり');
+        $this->get(route('server.index'))->assertOk()->assertSee('未ダウンロードあり')
+            // ファイルごとの枠：短い名前・状態（元の名前はツールチップ。D-224-01）
+            ->assertSee(['WP の DB', 'BlogOS の DB', 'WP のファイル', '秘密の情報', '未ダウンロード'])
+            ->assertSee('data-tip="WordPress のファイル（wp-content）"', false)
+            ->assertDontSee('>ダウンロード済み</span>', false);
 
         // 全てのファイルをダウンロードすると、ダウンロード済みになり、お知らせは解消する
         foreach (array_column($backup->files, 'key') as $key) {

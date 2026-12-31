@@ -62,6 +62,16 @@ class Backup extends Model
     }
 
     /**
+     * ファイルの短い名前（XServer情報のバックアップの表の、アイコンの横。D-224-01）。種類が分からないものは、記録した名前
+     *
+     * @param  array{key: string, label: string}  $file
+     */
+    public static function shortLabel(array $file): string
+    {
+        return \App\Services\BackupService::FILES[$file['key']]['short'] ?? $file['label'];
+    }
+
+    /**
      * まだダウンロードしていないファイルの名前
      *
      * @return list<string>

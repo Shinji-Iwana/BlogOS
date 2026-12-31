@@ -805,6 +805,73 @@ a .cell-cut[data-tip] {
     cursor: pointer;
 }
 
+/* XServer情報のバックアップの表のファイル（D-224-01）：横に並べ、1つは「アイコン＋短い名前・容量・ダウンロードの状態」の3行。
+   まだダウンロードしていないものは、枠と状態の文字を注意の色。カードの形（3-10）では2つずつ並べる */
+.backup-files {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+a.backup-file {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 92px;
+    padding: 7px 8px 6px;
+    border: 1px solid #999;
+    border-radius: 4px;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-decoration: none;
+    color: inherit;
+}
+
+.backup-file-name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: .8em;
+}
+
+.backup-file-icon {
+    width: 26px;
+    height: 26px;
+    flex: none;
+}
+
+.backup-file-badge-bg {
+    fill: #fff;
+    stroke: none;
+}
+
+.backup-file-size {
+    font-variant-numeric: tabular-nums;
+}
+
+.backup-file-state {
+    font-size: .78em;
+    color: #666;
+}
+
+a.backup-file.is-not-downloaded {
+    border-color: #b60;
+}
+
+a.backup-file.is-not-downloaded .backup-file-state {
+    color: #b60;
+}
+
+table.stacked .backup-files {
+    flex-wrap: wrap;
+}
+
+table.stacked a.backup-file {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+}
+
 input,
 select,
 textarea {

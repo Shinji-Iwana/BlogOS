@@ -3969,6 +3969,19 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：public/css/blogos.css（--drawer-width・表の形）、public/js/blogos.js（layout・cutTexts・applyCuts・scrollBox、ツールチップの押したときの扱い）、public/js/list-settings.js（横のスクロールバーの分の高さ）。
 * テスト：ListPageTest（カードの形の決め方を、幅 480px 以下に変えたことを確かめる）。表の形は画面の見た目のため、確認画面と履歴の画像で、前と後の形を確かめた。
 
+### 項目224：XServer情報のバックアップの表の、ファイルの出し方（2027-01-01）
+
+利用者の指示：XServer情報のバックアップのパネルで、ファイル（WordPress の DB・BlogOS の DB・WordPress のファイル・秘密の情報）のダウンロードのリンクを、4つそれぞれ「アイコン＋容量＋ダウンロード済み」などの情報を縦に3つ出す形で並べる。確認画面（server-backup。案A：アイコン・容量・状態の3行、案B：A のアイコンの横に短い名前）を見たうえで、案Bにした。
+
+**D-224-01 バックアップのファイルは横に並べ、1つのファイルは「アイコン＋短い名前・容量・ダウンロードの状態」の3行の枠**（docs/BLOGOS_UI.md 3-2）
+* 1回分のバックアップの「ファイル」のセルに、4つのファイルの枠を横に並べる（以前は、名前のリンク・容量・「ダウンロード済み」の1行を縦の箇条書きにしていた）。
+* 1行目：ファイルの種類のアイコンと短い名前。WordPress の DB は DB の形＋WordPress の印と「WP の DB」、BlogOS の DB は DB の形＋アークリアクターの印と「BlogOS の DB」、WordPress のファイルはフォルダの形＋WordPress の印と「WP のファイル」、秘密の情報は鍵の形と「秘密の情報」。印の形は、送るボタンのアイコン（D-121-01）と同じ。
+* 2行目：容量（値＋単位。D-213-04）。3行目：「ダウンロード済み」または「未ダウンロード」。まだダウンロードしていないものは、枠と状態の文字を注意の色（ironman は金色）にする。
+* 枠の全体がダウンロードのリンク。元の名前（例：「WordPress のファイル（wp-content）」）は、マウスを乗せる・押すとツールチップに出す（押すとダウンロードもする。D-223-04 のリンクの扱いと同じ）。
+* カードの形（D-223-02）のときは、2つずつ2段に並べる。
+* 実装：app/Services/BackupService.php（FILES の short）、app/Models/Backup.php（shortLabel）、resources/views/server/partials/backup-row.blade.php、resources/views/server/partials/backup-file-icon.blade.php（新規）、public/css/blogos.css、public/themes/ironman/css/components/table.css。
+* テスト：BackupTest（短い名前・「未ダウンロード」・元の名前のツールチップ）、PageLoadingTest（枠の全体が download 付きのリンク）。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |
