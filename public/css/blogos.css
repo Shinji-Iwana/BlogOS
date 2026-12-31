@@ -759,11 +759,15 @@ table.data:not(.stacked) > * > tr > .list-col-actions {
 
 
 /* ==========================================================
-   表を横スクロールなしで見せる（D-50）
+   表の形（D-50・D-223-02〜D-223-05）
    ----------------------------------------------------------
-   ・表は画面の幅に収める（セルの中の長い英数字・URL も折り返す）
-   ・収まらない表と、列が細くなりすぎる表は、public/js/blogos.js が table.data.stacked にする：
-     行ごとのカードの形にし、各セルの前に列の見出し（data-label）を出す
+   ・表を置く画面の幅が 480px 以下（iPhone の縦・iPhone の右のパネル）では、public/js/blogos.js が全ての表を table.data.stacked にする：
+     行ごとのカードの形にし、各セルの前に列の見出し（data-label）を出す。それより広いときは、カードの形にしない
+   ・一覧の表（列の見出しの行がある表。js が .table-list を付ける）は、表の形のとき、セルを折り返さない（<br> などで元から2行のものはそのまま）。
+     25文字を超える文字は、js が25文字で区切って「…」を付ける（.cell-cut。全文はツールチップ）。
+     1つのセルが行の全体にまたがる行（開くと出る詳しい行など。js が .cell-wrap を付ける）は折り返す
+   ・表は置かれている場所の幅に収め、収まらない列は、表の中の横スクロールで見る（js が .table-scroll で包む。一覧のパネルの表は .list-table-scroll）
+   ・「項目名と値」の表（列の見出しの行がない表）は、今までどおり幅に収め、セルの中の長い英数字・URL も折り返す
    ・入力欄も、置かれている場所の幅からはみ出さない
    ========================================================== */
 
@@ -776,6 +780,29 @@ table.data > * > tr > td,
 table.data > tr > th,
 table.data > tr > td {
     overflow-wrap: anywhere;
+}
+
+table.data.table-list:not(.stacked) {
+    max-width: none;
+}
+
+table.data.table-list:not(.stacked) > * > tr > :is(th, td):not(.cell-wrap) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* 区切った文字（全文はツールチップ）。リンクの中は、リンクの形のまま */
+.cell-cut[data-tip] {
+    cursor: help;
+}
+
+a .cell-cut[data-tip] {
+    cursor: pointer;
 }
 
 input,
@@ -1121,26 +1148,35 @@ body.voice-listening .voice-button {
    ----------------------------------------------------------
    トップページのリンク・メニューと、声で開く画面を、画面を移らずに、右から出るパネルに表示する（public/js/blogos.js）。
    ・上の端は、ヘッダーとメニューの下（--drawer-top。blogos.js が測る）。メニューの項目は、パネルより上に出る
-   ・幅（--drawer-width）：パソコン 62%、タブレット 75%、スマホは全体
+   ・幅（--drawer-width。D-223-01）：画面の幅 1920px 以上は 1100px、821〜1919px は 820px、820px 以下は画面の幅の全体。
+     スマホの横向き（高さ 500px 以下で、指で操作する画面）は 440px
    ・パネルの中の画面（html.is-embedded）は、ヘッダー・メニュー・会話の欄・パネルを出さない
    ========================================================== */
 
 :root {
-    --drawer-width: min(62vw, 1100px);
+    --drawer-width: 820px;
 }
 
-@media (max-width: 1024px) {
+@media (min-width: 1920px) {
 
     :root {
-        --drawer-width: 75vw;
+        --drawer-width: 1100px;
     }
 
 }
 
-@media (max-width: 768px) {
+@media (max-width: 820px) {
 
     :root {
         --drawer-width: 100vw;
+    }
+
+}
+
+@media (max-height: 500px) and (pointer: coarse) {
+
+    :root {
+        --drawer-width: 440px;
     }
 
 }

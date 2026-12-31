@@ -295,7 +295,14 @@
         const table = scroll.querySelector('table');
         const className = table ? table.className : (scroll.hasAttribute('data-list-scroll-grid') ? 'data list-table' : null);
         if (className !== null) {
-            scroll.style.maxHeight = fixedHeight(scroll, className) + 'px';
+            const height = fixedHeight(scroll, className);
+            scroll.style.maxHeight = height + 'px';
+            // 列が収まらず、表の中に横のスクロールバーが出るときは、その分だけ高くする（15行が隠れないように。D-223-05）
+            const style = window.getComputedStyle(scroll);
+            const bar = scroll.offsetHeight - scroll.clientHeight - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+            if (bar > 0) {
+                scroll.style.maxHeight = (height + bar) + 'px';
+            }
         }
     });
 
@@ -314,7 +321,7 @@
         document.querySelectorAll('[data-list-filter]').forEach((form) => form.addEventListener('submit', () => document.querySelectorAll('.list-multi[open]').forEach(closeMulti)));
         fitTables();
     });
-    // スマホの表のカード（public/js/blogos.js）は、読み込みの後に切り替わるため、高さを測り直す
+    // スマホの表のカード・表の文字の区切り（public/js/blogos.js）は、読み込みの後に切り替わるため、高さを測り直す
     window.addEventListener('load', () => setTimeout(fitTables, 300));
     window.addEventListener('resize', fitTables);
     // 一覧のページ送りで、表を入れ替えたとき（public/js/blogos.js。D-215-01）

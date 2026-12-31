@@ -92,8 +92,10 @@ class ListPageTest extends TestCase
         $this->assertStringNotContainsString('dt-date', $js);
         $this->assertStringNotContainsString('twoLines', $js);
         $this->assertStringNotContainsString('dt-inline', $js);
-        // 日時のある表は、長い文章のセルが細くなりすぎたら、カードの形にする
-        $this->assertStringContainsString("if (!table.querySelector('.cell-dt, .cell-nowrap')) {", $js);
+        // カードの形は、表を置く画面の幅が 480px 以下のときだけ（D-223-02。以前の、日時のある表で長い文章のセルが細くなりすぎたらカードの形にする決め方はやめた）
+        $this->assertStringContainsString('const CARD_MAX_WIDTH = 480;', $js);
+        $this->assertStringContainsString("table.classList.toggle('stacked', cards);", $js);
+        $this->assertStringNotContainsString("if (!table.querySelector('.cell-dt, .cell-nowrap')) {", $js);
 
         $css = file_get_contents(public_path('css/blogos.css'));
         $this->assertMatchesRegularExpression('/table\.data > \* > tr > \.cell-dt \{\s+white-space: nowrap;\s+overflow-wrap: normal;\s+\}/', $css);

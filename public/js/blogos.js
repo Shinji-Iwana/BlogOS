@@ -14,11 +14,13 @@
  * ・トップページのリンク・メニューと、声で開く画面を、画面を移らずに横から出るパネルに表示する（下の「画面のパネル」）。
  * ・window.BlogOS.openScreen(url)・closeScreen()・reloadWhenIdle() を、voice.js などから使う。
  *
- * ■ 表を横スクロールなしで見せる
- * ・一覧の表（table.data）は、まず画面の幅に収める（セルの中の長い英数字も折り返す。public/css/blogos.css）。
- * ・それでも収まらない表と、列が細くなりすぎる表（見出しが1文字ずつ縦に並ぶ）は、
- *   行ごとのカードの形（table.data.stacked。各セルの前に列の見出しを出す）に切り替える。
- * ・表示した後に測り、画面の大きさが変わったとき・折りたたみ（details）を開いたときに測り直す。
+ * ■ 表の形（D-223-02〜D-223-05）
+ * ・表を置く画面の幅が 480px 以下（iPhone の縦・iPhone の右のパネル）では、全ての表を、
+ *   行ごとのカードの形（table.data.stacked。各セルの前に列の見出しを出す）にする。それより広いときは、カードの形にしない。
+ * ・一覧の表（列の見出しの行がある表。table-list）は、表の形のとき、セルを折り返さない（<br> などで元から2行のものはそのまま）。
+ *   25文字を超える文字は、25文字で区切って「…」を付け、全文はツールチップに出す（マウスを乗せる・押す。リンクは押すとリンク先を開く）。
+ *   表は置かれている場所の幅に収め、収まらない列は表の中の横スクロールで見る（.table-scroll。一覧のパネルの表は、元からある .list-table-scroll）。
+ * ・画面の大きさが変わったとき・折りたたみ（details）を開いたときに整え直す。
  *
  * ■ 数字と単位（D-213-04）
  * ・数字と単位だけの文字（143.3 MB・¥87・45件など）は、単位を少し小さくする（下の「数字と単位」）。
@@ -34,15 +36,11 @@
 (function () {
     'use strict';
 
-    // 見出しのセルが、この幅（文字の大きさの何倍か。約2文字）より細くなったら「細くなりすぎ」とする（見出しが1〜2文字ずつ縦に並ぶ）
-    const MIN_HEADER_EM = 2.2;
+    // 表を置く画面の幅がこれ以下なら、全ての表をカードの形にする（iPhone の縦・iPhone の右のパネル 440px。D-223-02）
+    const CARD_MAX_WIDTH = 480;
 
-    // 見出しのセルが、この行数より多く折れたら「細くなりすぎ」とする（例：「ステータス」が1文字ずつ縦に並ぶ）
-    const MAX_HEADER_LINES = 3;
-
-    // この文字数より長い文章のセルが、この幅（文字の大きさの何倍か。約6文字）より細くなったら「細くなりすぎ」とする（D-111-01）
-    const LONG_TEXT = 20;
-    const MIN_TEXT_EM = 6;
+    // 一覧の表の、1つの文字のかたまりがこの文字数を超えたら、この文字数で区切って「…」を付ける（D-223-04）
+    const CUT_LENGTH = 25;
 
     /**
      * 列の見出しの行（thead の最後の行。thead がなければ、th だけの最初の行）
@@ -75,6 +73,10 @@
         }
         // 列の見出しの行は中央揃え（D-118-01。public/css/blogos.css）
         header.classList.add('table-header-row');
+        // 一覧の表（D-223-03）。列の幅を決めておく表（table-layout: fixed。評価の項目の表など）は、その画面の形に任せる
+        if (window.getComputedStyle(table).tableLayout !== 'fixed') {
+            table.classList.add('table-list');
+        }
 
         // 見出しの行の colspan を広げて、列ごとの見出しにする
         const labels = [];
@@ -188,50 +190,102 @@
         });
     }
 
+    // 区切らない文字（入力欄・コード・日時・単位・「?」の説明など）
+    const CUT_SKIP = 'script, style, textarea, select, option, button, svg, pre, [hidden], .tip, .dt, .num-unit, .cell-cut, .cell-nowrap';
+
     /**
-     * 表が、置かれている場所の幅に収まっているか（列が細くなりすぎていないかも見る）
+     * 一覧の表の、25文字を超える文字のかたまり（文字のノード）を span.cell-cut で包み、全文（data-full）と区切った文字（data-short）を持たせる（D-223-04）。
+     * 1つの表で1回だけ。見出しの行と、1つのセルが行の全体にまたがる行（開くと出る詳しい行など）は変えない。中の別の表の文字は、その表で変える
      */
-    function fits(table) {
-        const box = table.parentElement;
-        const style = window.getComputedStyle(box);
-        const available = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        if (table.scrollWidth > available + 1) {
-            return false;
+    function cutTexts(table) {
+        if (table.dataset.cutReady) {
+            return;
         }
-
+        table.dataset.cutReady = '1';
         const header = headerRow(table);
-        if (!header) {
-            return true;
-        }
-        const fontSize = parseFloat(window.getComputedStyle(table).fontSize);
-        const minWidth = fontSize * MIN_HEADER_EM;
-
-        if (Array.from(header.cells).some((cell) => cell.textContent.trim().length > 2
-            && (cell.getBoundingClientRect().width < minWidth || lines(cell) > MAX_HEADER_LINES))) {
-            return false;
-        }
-
-        // 日時・ID・金額などの折り返さないセルがある表は、長い文章のセルが細くなりすぎていないかも見る（D-111-01・D-116）。
-        // それらの列は細くならないため、ほかの列が細くなる。見出しが短い列（「名前」など）は、上の判定では見つからない
-        if (!table.querySelector('.cell-dt, .cell-nowrap')) {
-            return true;
-        }
-        const minTextWidth = fontSize * MIN_TEXT_EM;
-
-        return !Array.from(table.tBodies).some((body) => Array.from(body.rows).some((row) => row !== header
-            && Array.from(row.cells).some((cell) => cell.textContent.trim().length > LONG_TEXT
-                && cell.getBoundingClientRect().width < minTextWidth)));
+        const columns = header ? Array.from(header.cells).reduce((sum, cell) => sum + (cell.colSpan || 1), 0) : 0;
+        Array.from(table.tBodies).forEach((body) => {
+            Array.from(body.rows).forEach((row) => {
+                if (row === header || (row.cells.length === 1 && columns > 1 && row.cells[0].colSpan >= columns)) {
+                    if (row !== header && row.cells[0]) {
+                        row.cells[0].classList.add('cell-wrap');
+                    }
+                    return;
+                }
+                Array.from(row.cells).forEach((cell) => {
+                    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                    const nodes = [];
+                    while (walker.nextNode()) {
+                        const node = walker.currentNode;
+                        const parent = node.parentElement;
+                        if (parent && parent.closest('table') === table && !parent.closest(CUT_SKIP)
+                            && Array.from(node.nodeValue.replace(/\s+/g, ' ').trim()).length > CUT_LENGTH) {
+                            nodes.push(node);
+                        }
+                    }
+                    nodes.forEach((node) => {
+                        const text = node.nodeValue;
+                        const full = text.replace(/\s+/g, ' ').trim();
+                        const span = document.createElement('span');
+                        span.className = 'cell-cut';
+                        span.dataset.full = full;
+                        span.dataset.short = Array.from(full).slice(0, CUT_LENGTH).join('') + '…';
+                        span.textContent = full;
+                        const fragment = document.createDocumentFragment();
+                        const before = text.match(/^\s*/)[0];
+                        const after = text.match(/\s*$/)[0];
+                        if (before !== '') {
+                            fragment.appendChild(document.createTextNode(before));
+                        }
+                        fragment.appendChild(span);
+                        if (after !== '' && after !== text) {
+                            fragment.appendChild(document.createTextNode(after));
+                        }
+                        node.parentNode.replaceChild(fragment, node);
+                    });
+                });
+            });
+        });
     }
 
     /**
-     * セルの文字が何行に折れているか
+     * 区切った文字を、表の形のときは区切った文字（全文はツールチップ）に、カードの形のときは全文にする（D-223-04）
      */
-    function lines(cell) {
-        const style = window.getComputedStyle(cell);
-        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
-        const height = cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    function applyCuts(table, full) {
+        table.querySelectorAll('.cell-cut').forEach((span) => {
+            if (span.closest('table') !== table) {
+                return;
+            }
+            const text = full ? span.dataset.full : span.dataset.short;
+            if (span.textContent !== text) {
+                span.textContent = text;
+            }
+            if (full) {
+                span.removeAttribute('data-tip');
+            } else {
+                span.dataset.tip = span.dataset.full;
+            }
+        });
+    }
 
-        return Math.round(height / lineHeight);
+    /**
+     * 一覧の表を、置かれている場所の中で横にスクロールできるようにする（D-223-05）。
+     * 置かれている場所が元からスクロールする（一覧のパネルの .list-table-scroll・選ぶポップアップの表など）ときは、そのまま（見出しを上に残す動きを壊さない）。
+     * それ以外は、表を div.table-scroll で包む
+     */
+    function scrollBox(table) {
+        const parent = table.parentElement;
+        if (!parent || parent.classList.contains('table-scroll')) {
+            return;
+        }
+        const style = window.getComputedStyle(parent);
+        if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+            return;
+        }
+        const box = document.createElement('div');
+        box.className = 'table-scroll';
+        parent.insertBefore(box, table);
+        box.appendChild(table);
     }
 
     /**
@@ -259,15 +313,17 @@
         tables.forEach(dateTimes);
         tables.forEach(noWraps);
 
-        // いったん表の形に戻してから測る
-        tables.forEach((table) => table.classList.remove('stacked'));
+        // 表を置く画面の幅が 480px 以下なら全ての表をカードの形に、それより広いときは表の形にする（D-223-02）
+        const cards = document.documentElement.clientWidth <= CARD_MAX_WIDTH;
         tables.forEach((table) => {
-            // 閉じた折りたたみの中など、表示されていない表は測らない
-            if (table.offsetParent === null) {
+            table.classList.toggle('stacked', cards);
+            if (!table.classList.contains('table-list')) {
                 return;
             }
-            if (!fits(table)) {
-                table.classList.add('stacked');
+            cutTexts(table);
+            applyCuts(table, cards);
+            if (!cards) {
+                scrollBox(table);
             }
         });
     }
@@ -759,7 +815,7 @@
     // ==========================================================
     // 説明のツールチップ（D-61-02。resources/views/partials/tip）
     // ----------------------------------------------------------
-    // data-tip を付けた要素（「?」）に、マウスを乗せる・Tab で選ぶ・押すと、説明を出す。
+    // data-tip を付けた要素（「?」・表の区切った文字〈D-223-04〉）に、マウスを乗せる・Tab で選ぶ・押すと、説明（全文）を出す。
     // ポップアップの中でも切れないよう、画面に固定した1つの枠（.tip-box）に出し、画面からはみ出さない位置に置く。
     // 外を押す・Esc・スクロールで消す。「?」を押しても、項目（ラジオボタンなど）は選ばない。
     // ==========================================================
@@ -802,6 +858,11 @@
         document.addEventListener('focusout', (event) => { if (tipOf(event)) { hide(); } });
         document.addEventListener('click', (event) => {
             const tip = tipOf(event);
+            // 表の区切った文字（D-223-04）がリンク・ボタンの中にあるときは、押すと今どおりリンク先を開く（全文は、マウスを乗せたときに出す）
+            if (tip && !tip.classList.contains('tip') && tip.closest('a, button')) {
+                hide();
+                return;
+            }
             if (tip) {
                 // 項目（label の中のラジオボタンなど）を選ばない
                 event.preventDefault();
