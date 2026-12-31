@@ -599,6 +599,152 @@ table.data.data-compact > * > tr > td {
     cursor: not-allowed;
 }
 
+/* 有効・無効のトグルボタン（D-219-01。docs/BLOGOS_UI.md 4-3）
+   ・ポップアップの「有効」：partials/toggle（押せる。中身はチェックボックス）。一覧・詳細の値：partials/toggle-state（見るだけ）
+   ・ボタンの中に「有効」「無効」を出し、有効はつまみが右、無効はつまみが左。色はテーマで決める（ironman は components/form.css） */
+.toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+}
+
+.toggle:has(.toggle-input:disabled) {
+    cursor: not-allowed;
+}
+
+.toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+
+.toggle-track {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+    width: 66px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 1px solid #999;
+    border-radius: 12px;
+    background: #e6e6e6;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 22px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.toggle-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #888;
+    transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.toggle-on,
+.toggle-off {
+    position: absolute;
+    top: 0;
+    transition: opacity 0.2s ease;
+}
+
+.toggle-on {
+    left: 10px;
+    color: #fff;
+    opacity: 0;
+}
+
+.toggle-off {
+    right: 9px;
+    color: #666;
+}
+
+/* 有効（押せるボタンはチェックが入っているとき、見るだけのものは is-on） */
+.toggle-input:checked + .toggle-track,
+.toggle-track.is-on {
+    border-color: #2a7ae2;
+    background: #2a7ae2;
+}
+
+.toggle-input:checked + .toggle-track .toggle-knob,
+.toggle-track.is-on .toggle-knob {
+    transform: translateX(42px);
+    background: #fff;
+}
+
+.toggle-input:checked + .toggle-track .toggle-on,
+.toggle-track.is-on .toggle-on {
+    opacity: 1;
+}
+
+.toggle-input:checked + .toggle-track .toggle-off,
+.toggle-track.is-on .toggle-off {
+    opacity: 0;
+}
+
+.toggle-input:focus-visible + .toggle-track {
+    outline: 2px solid #2a7ae2;
+    outline-offset: 2px;
+}
+
+/* 押せないとき（例：止められない定期実行、上の有効が無効のときの下の有効） */
+.toggle-input:disabled + .toggle-track {
+    opacity: 0.45;
+}
+
+/* 一覧・詳細の値の添え書き（ブログの名前・止められません）：括弧を付けず、トグルボタンの下の行に */
+.toggle-state-note {
+    display: block;
+    margin-top: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toggle-track,
+    .toggle-knob,
+    .toggle-on,
+    .toggle-off {
+        transition: none;
+    }
+}
+
+/* 見えないが読み上げる文字（例：トグルボタンの「有効」「無効」） */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* 一覧の「有効 / 無効」と「操作」の列（D-219-02）：折り返さない一番狭い幅に固定する（残りの幅は、ほかの列に回る）。
+   「操作」の列のボタンと「-」は中央揃え。スマホの幅の、行ごとのカードの形（stacked）では決めない */
+table.data:not(.stacked) > * > tr > :is(.list-col-toggle, .list-col-actions) {
+    width: 1px;
+    white-space: nowrap;
+}
+
+table.data:not(.stacked) > * > tr > .list-col-actions {
+    text-align: center;
+}
+
 
 /* ==========================================================
    画面の区切りとボタンの種類（D-49-11）

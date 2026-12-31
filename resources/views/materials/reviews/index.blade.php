@@ -82,7 +82,7 @@
     @endif
     @include('partials.list.sortable-table', [
         'list'    => $articles,
-        'columns' => [['heading' => '記事', 'key' => 'title'], ['heading' => '教材と理由', 'key' => 'materials'], ['heading' => '操作']],
+        'columns' => [['heading' => '記事', 'key' => 'title'], ['heading' => '教材と理由', 'key' => 'materials'], ['heading' => '操作', 'class' => 'list-col-actions']],
         'row'     => 'materials.reviews.partials.article-row',
         'rowWith' => ['pending' => $pending],
         'empty'   => '見直しが必要な記事はありません。',

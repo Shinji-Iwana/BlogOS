@@ -375,3 +375,39 @@ a.panel-icon-link:focus-visible {
 table.data.ls-list > thead > tr > th {
     background: linear-gradient(rgba(102, 217, 255, 0.08), rgba(102, 217, 255, 0.08)), var(--im-bg-panel-solid);
 }
+
+/* 有効・無効のトグルボタン（public/css/blogos.css の .toggle・.toggle-track。D-219-01）：
+   無効は暗い枠に灰色のつまみ、有効は青く光る枠と、光るつまみ */
+.toggle-track {
+    border-color: #3a4a55;
+    background: #121a21;
+}
+
+.toggle-knob {
+    background: #6b7b86;
+}
+
+.toggle-on {
+    color: #bff0ff;
+}
+
+.toggle-off {
+    color: #7d8d98;
+}
+
+.toggle-input:checked + .toggle-track,
+.toggle-track.is-on {
+    border-color: #66d9ff;
+    background: rgba(102, 217, 255, 0.22);
+    box-shadow: 0 0 8px rgba(102, 217, 255, 0.45), inset 0 0 6px rgba(102, 217, 255, 0.25);
+}
+
+.toggle-input:checked + .toggle-track .toggle-knob,
+.toggle-track.is-on .toggle-knob {
+    background: #66d9ff;
+    box-shadow: 0 0 6px #66d9ff;
+}
+
+.toggle-input:focus-visible + .toggle-track {
+    outline-color: #66d9ff;
+}

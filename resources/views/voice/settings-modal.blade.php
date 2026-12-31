@@ -67,9 +67,9 @@
             @method('PUT')
             <input type="hidden" name="_form" value="voice">
 
-            {{-- 有効のチェック。外すと、その下の設定値を押せなくする（定期実行のポップアップと同じ。D-103-03・D-107） --}}
+            {{-- 有効のトグルボタン（partials/toggle。D-219-01）。無効にすると、その下の設定値を押せなくする（定期実行のポップアップと同じ。D-103-03・D-107） --}}
             <p>
-                <label><input type="checkbox" name="enabled" value="1" data-enable-switch="voice" @checked($voiceFailed ? old('enabled') : $voiceSettings->enabled())> 有効</label>
+                @include('partials.toggle', ['toggle' => ['name' => 'enabled', 'switch' => 'voice', 'checked' => (bool) ($voiceFailed ? old('enabled') : $voiceSettings->enabled())]])
                 @include('partials.tip', ['tip' => $tips['enabled']])
             </p>
 

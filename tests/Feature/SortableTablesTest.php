@@ -32,11 +32,11 @@ class SortableTablesTest extends TestCase
         $html = $this->get(route('wordpress-updates.index'))->assertOk()
             // 以前の「表示件数：○件（名前の順）」はなくした
             ->assertDontSee('表示件数：')
-            ->assertSeeInOrder(['<h2>プラグイン</h2>', '<p class="list-count">全 3<span class="num-unit">件</span></p>', 'data-list-scroll', $this->sortedHead('名前', '↑'), 'Akismet', 'Jetpack', 'Yoast SEO', '全 3<span class="num-unit">件</span> を表示', '« 前へ'], false)
+            ->assertSeeInOrder(['<h2>プラグイン</h2>', '<p class="list-count">全 3件</p>', 'data-list-scroll', $this->sortedHead('名前', '↑'), 'Akismet', 'Jetpack', 'Yoast SEO', '全 3件 を表示', '« 前へ'], false)
             // 0件の表も同じ形（WordPress 本体・テーマ）
-            ->assertSeeInOrder(['<h2>テーマ</h2>', '<p class="list-count">全 0<span class="num-unit">件</span></p>', 'ありません。', '全 0<span class="num-unit">件</span> を表示'], false)
+            ->assertSeeInOrder(['<h2>テーマ</h2>', '<p class="list-count">全 0件</p>', 'ありません。', '全 0件 を表示'], false)
             // パネル「API」も同じ形。最初は決まった並び（名前に ↑）
-            ->assertSeeInOrder(['<h2>API</h2>', '<p class="list-count">全 12<span class="num-unit">件</span></p>', $this->sortedHead('名前', '↑'), 'API Root', 'Settings', '全 12<span class="num-unit">件</span> を表示'], false)
+            ->assertSeeInOrder(['<h2>API</h2>', '<p class="list-count">全 12件</p>', $this->sortedHead('名前', '↑'), 'API Root', 'Settings', '全 12件 を表示'], false)
             ->assertSee('js/list-settings.js', false)
             ->getContent();
         $this->assertSame(1, substr_count($html, 'js/list-settings.js'));
@@ -58,12 +58,12 @@ class SortableTablesTest extends TestCase
         // （DB の「テーブルごとの件数と容量」は、今回の対象外のため表示件数の行のまま）
         $this->get(route('server.index'))->assertOk()
             // サーバー環境の点検（0件）・バックアップ（作った日時の新しい順）・ファイル。古い記録の削除は、定期実行「古い記録の削除」の詳細に移した（D-188-04）
-            ->assertSeeInOrder(['<h2>環境点検', '<p class="list-count">全 0<span class="num-unit">件</span></p>', $this->sortedHead('対象', '↑'), 'まだ点検していません。', '全 0<span class="num-unit">件</span> を表示'], false)
-            ->assertSeeInOrder(['バックアップ', '次回の作成：', '<p class="list-count">全 2<span class="num-unit">件</span></p>', $this->sortedHead('作った日時', '↓'), '20<span class="num-unit">B</span>', '10<span class="num-unit">B</span>', '全 2<span class="num-unit">件</span> を表示'], false)
-            ->assertSeeInOrder(['<h2>ファイル', '<p class="list-count">全', $this->sortedHead('フォルダ', '↑'), 'ログ', '件</span> を表示'], false)
+            ->assertSeeInOrder(['<h2>環境点検', '<p class="list-count">全 0件</p>', $this->sortedHead('対象', '↑'), 'まだ点検していません。', '全 0件 を表示'], false)
+            ->assertSeeInOrder(['バックアップ', '次回の作成：', '<p class="list-count">全 2件</p>', $this->sortedHead('作った日時', '↓'), '20<span class="num-unit">B</span>', '10<span class="num-unit">B</span>', '全 2件 を表示'], false)
+            ->assertSeeInOrder(['<h2>ファイル', '<p class="list-count">全', $this->sortedHead('フォルダ', '↑'), 'ログ', '件 を表示'], false)
             ->assertDontSee('今削除の対象');
         $this->get(route('scheduled-tasks.show', ['key' => 'model:prune']))->assertOk()
-            ->assertSeeInOrder(['<span class="panel-title-text">詳細</span>', '<h2>古い記録の削除', '<p class="list-count">全', $this->sortedHead('記録', '↑'), '今削除の対象', '件</span> を表示'], false);
+            ->assertSeeInOrder(['<span class="panel-title-text">詳細</span>', '<h2>古い記録の削除', '<p class="list-count">全', $this->sortedHead('記録', '↑'), '今削除の対象', '件 を表示'], false);
 
         // バックアップを合計の昇順に
         $this->get(route('server.index', ['backups_sort' => 'total', 'backups_dir' => 'asc']))->assertOk()

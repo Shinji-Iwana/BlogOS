@@ -95,7 +95,7 @@
                  編集案の作成の下の設定（モデル・推論の深さ・改修範囲・改修の繰り返し）は、編集案の作成も有効のときだけ押せる（D-103-04） --}}
             <p>
                 <input type="hidden" name="auto_reevaluation_enabled" value="0">
-                <label><input type="checkbox" name="auto_reevaluation_enabled" value="1" data-enable-switch="reevaluation" @checked($value('auto_reevaluation_enabled', $reevaluationSetting->auto_reevaluation_enabled))> 有効（{{ $selectedBlog->display_name }}）</label>
+                @include('partials.toggle', ['toggle' => ['name' => 'auto_reevaluation_enabled', 'switch' => 'reevaluation', 'checked' => (bool) $value('auto_reevaluation_enabled', $reevaluationSetting->auto_reevaluation_enabled), 'note' => $selectedBlog->display_name, 'label' => '有効（' . $selectedBlog->display_name . '）']])
                 @include('partials.tip', ['tip' => $tips['enabled']])
             </p>
 
@@ -139,7 +139,7 @@
             </p>
             <p data-enabled-by="reevaluation">
                 <input type="hidden" name="auto_revision_enabled" value="0">
-                <label><input type="checkbox" name="auto_revision_enabled" value="1" data-enable-switch="revision" @checked($value('auto_revision_enabled', $reevaluationSetting->auto_revision_enabled))> 基準（{{ $reevaluationRevision['below_score'] }}点）未満の記事の編集案を作る</label>
+                @include('partials.toggle', ['toggle' => ['name' => 'auto_revision_enabled', 'switch' => 'revision', 'checked' => (bool) $value('auto_revision_enabled', $reevaluationSetting->auto_revision_enabled), 'note' => '基準（' . $reevaluationRevision['below_score'] . '点）未満の記事の編集案を作る', 'label' => '基準（' . $reevaluationRevision['below_score'] . '点）未満の記事の編集案を作る']])
             </p>
             {{-- モデルと推論の深さは、左右に並べる（D-104-01） --}}
             <div class="modal-field-row">

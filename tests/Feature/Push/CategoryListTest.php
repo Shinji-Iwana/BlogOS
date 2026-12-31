@@ -368,10 +368,10 @@ class CategoryListTest extends TestCase
         // 一覧パネルには「検索条件」を出さない（履歴パネルには、直近7日の更新日時の「検索条件」が出る。D-162-01）
         $this->assertStringNotContainsString('検索条件', substr($html, 0, strpos($html, 'id="list-categories-histories-panel"')));
         $this->assertStringContainsString('検索条件', substr($html, strpos($html, 'id="list-categories-histories-panel"')));
-        $this->assertStringContainsString('<p class="list-count">全 3<span class="num-unit">件</span></p>', $html);
-        $this->assertStringContainsString('<p>全 3<span class="num-unit">件</span> を表示</p>', $html);
+        $this->assertStringContainsString('<p class="list-count">全 3件</p>', $html);
+        $this->assertStringContainsString('<p>全 3件 を表示</p>', $html);
         // ページが1つでも、ページ送りを「« 前へ 1 次へ »」で出す（前へ・次へは押せない。D-166-01）
-        $this->assertMatchesRegularExpression('/<p>全 3<span class="num-unit">件<\/span> を表示<\/p>\s*<p class="list-pages">\s*<span>« 前へ<\/span>\s*<strong aria-current="page">1<\/strong>\s*<span>次へ »<\/span>\s*<\/p>/u', $html);
+        $this->assertMatchesRegularExpression('/<p>全 3件 を表示<\/p>\s*<p class="list-pages">\s*<span>« 前へ<\/span>\s*<strong aria-current="page">1<\/strong>\s*<span>次へ »<\/span>\s*<\/p>/u', $html);
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">一覧</span>'), strpos($html, '<span class="panel-title-text">条件</span>'));
         // 選択のポップアップの選択肢は、一覧の行の親カテゴリ（と「（なし）」）だけ
         preg_match('#<script type="application/json" data-pick-options>(.*?)</script>#s', $html, $options);
@@ -379,25 +379,25 @@ class CategoryListTest extends TestCase
 
         // 親カテゴリを選んで検索：その子だけ（孫は出さない）。「検索条件」の表
         $html = $this->get(route('categories.index', ['f' => ['parent_id.name' => [(string) $javascript->id]]]))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td></tr>\s*</table>\s*<p class="list-count">全 1<span class="num-unit">件</span></p>#su', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">一覧</span>.*?</h2>\s*<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>親カテゴリ</th><td>JavaScript</td></tr>\s*</table>\s*<p class="list-count">全 1件</p>#su', $html);
         $this->assertStringContainsString('<input type="hidden" name="f[parent_id.name][]" value="' . $javascript->id . '">', $html);
         $this->assertStringContainsString('<td data-label="名前">基礎</td>', $html);
         $this->assertStringNotContainsString('<td data-label="名前">未分類</td>', $html);
         // 「（なし）」も選べる（親のないカテゴリ）。複数は「 / 」でつなぐ（D-132-02）
         $html = $this->get(route('categories.index', ['f' => ['parent_id.name' => [(string) $javascript->id, '__null__']]]))->assertOk()->getContent();
         $this->assertStringContainsString('<tr><th>親カテゴリ</th><td>JavaScript / （なし）</td></tr>', $html);
-        $this->assertStringContainsString('<p class="list-count">全 3<span class="num-unit">件</span></p>', $html);
+        $this->assertStringContainsString('<p class="list-count">全 3件</p>', $html);
 
         // 名前の「含む」
         $html = $this->get(route('categories.index', ['f' => ['base.name' => '基']]))->assertOk()->getContent();
         $this->assertStringContainsString('<tr><th>名前</th><td>「基」を含む</td></tr>', $html);
-        $this->assertStringContainsString('<p class="list-count">全 1<span class="num-unit">件</span></p>', $html);
+        $this->assertStringContainsString('<p class="list-count">全 1件</p>', $html);
         // 条件パネルにない項目（スラッグ）の条件も、URL にあれば使い、「検索条件」の表に項目の名前で出す（引き継いだ条件のため。D-153-16）
-        $this->get(route('categories.index', ['f' => ['base.slug' => 'zzz']]))->assertOk()->assertSee('<p class="list-count">全 0<span class="num-unit">件</span></p>', false)
+        $this->get(route('categories.index', ['f' => ['base.slug' => 'zzz']]))->assertOk()->assertSee('<p class="list-count">全 0件</p>', false)
             ->assertSee('<tr><th>スラッグ</th><td>「zzz」を含む</td></tr>', false)
             ->assertSee('<input type="hidden" name="f[base.slug]" value="zzz">', false);
         // 以前の ?parent= は使わない
-        $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全 3<span class="num-unit">件</span></p>', false);
+        $this->get(route('categories.index', ['parent' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全 3件</p>', false);
         $this->assertNotNull($basic);
     }
 
@@ -415,7 +415,7 @@ class CategoryListTest extends TestCase
         // 「詳細」パネルの下に「関連記事」パネル。題名の行は設定（歯車）のアイコンだけ。「検索条件」はカテゴリ：このカテゴリ
         $this->assertLessThan(strpos($html, '<span class="panel-title-text">関連記事</span>'), strpos($html, '<span class="panel-title-text">詳細</span>'));
         $this->assertMatchesRegularExpression('#<section class="panel list-panel" id="[^"]+-panel">\s*<h2[^>]*>\s*<span class="panel-title-text">関連記事</span>\s*<span class="panel-title-icons">\s*<button type="button" class="btn-secondary panel-icon-button" data-modal-open="[^"]+-settings" data-modal-mode="edit" title="表示項目"#u', $html);
-        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>カテゴリ</th><td>基礎</td></tr>\s*</table>\s*<p class="list-count">全 2<span class="num-unit">件</span></p>#su', $html);
+        $this->assertMatchesRegularExpression('#<span class="panel-title-text">関連記事</span>.*?<p class="list-conditions-title">検索条件</p>\s*<table class="data detail-table list-conditions">\s*<tr><th>カテゴリ</th><td>基礎</td></tr>\s*</table>\s*<p class="list-count">全 2件</p>#su', $html);
         $this->assertStringNotContainsString('<span class="panel-title-text">条件</span>', $html);
         $this->assertStringNotContainsString('<span class="panel-title-text">履歴</span>', $html);
         $this->assertStringNotContainsString('title="DB（投稿', $html);
@@ -433,7 +433,7 @@ class CategoryListTest extends TestCase
 
         // 親カテゴリ（JavaScript）には、直接付いた投稿（101）だけ。カテゴリ一覧の「記事」の数と同じ
         $javascript = Category::where('wordpress_id', 10)->sole();
-        $this->get(route('categories.show', ['id' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全 1<span class="num-unit">件</span></p>', false)->assertSee('<tr><th>カテゴリ</th><td>JavaScript</td></tr>', false);
+        $this->get(route('categories.show', ['id' => $javascript->id]))->assertOk()->assertSee('<p class="list-count">全 1件</p>', false)->assertSee('<tr><th>カテゴリ</th><td>JavaScript</td></tr>', false);
         // 投稿のないカテゴリ
         $this->get(route('categories.show', ['id' => Category::where('wordpress_id', 1)->value('id')]))->assertOk()->assertSee('このカテゴリの記事はありません。');
     }

@@ -4,7 +4,8 @@
     絞り込みは、ほかの一覧の画面と同じ「条件」パネル（種類・状態。「検索」で送る）にまとめ、
     「一覧」パネルの一番上に「検索条件」を出す（D-174-03。以前は種類・状態のリンク）。
     一覧パネルは、共通の一覧パネル（partials/list/list-panel）と同じ並び：検索条件 → 全○件 → 画像を並べた一覧 → 「全○件を表示」とページ送り。
-    画像を並べる一覧のため、15行のスクロール・表示項目の設定（歯車）・DB のアイコンはない。
+    画像を並べる一覧のため、表示項目の設定（歯車）・DB のアイコンはない。
+    画像を並べた部分は、ほかの一覧の表と同じ高さ（見出し1行＋折り返しのない1行×15行）に固定し、超える分は中でスクロールする（D-218-02。以前は高さを決めていなかった）。
     画像のアップロードは、一覧パネルの題名の行のアップロードのアイコンから開く、画像のポップアップ（新規のモード）にした（D-174-01・D-174-02。以前は画面の中の枠）
     図を AI で作る欄は、一覧パネルの題名の行の AI（OpenAI）のアイコン「企画」から開く、図の企画のポップアップ（共通の AI のポップアップ）にした（D-175-01・D-175-02。以前は画面の中の「AI で図を作る」の枠）
     一覧には、BlogOS の画像に加えて、BlogOS の画像とつながっていない WordPress のメディアの画像（BlogOS を通さずに WordPress で入れたもの）も出し、
@@ -96,6 +97,8 @@
         @if ($images->isEmpty())
             <p>ありません。</p>
         @else
+            {{-- ほかの一覧の表と同じ高さ（見出し1行＋折り返しのない1行×15行）に固定し、超える分は中でスクロール（D-218-02。高さは public/js/list-settings.js が決める） --}}
+            <div class="list-table-scroll" data-list-scroll data-list-scroll-grid>
             <div style="display:flex; flex-wrap:wrap; gap:12px;">
                 @foreach ($images as $image)
                     @if ($image instanceof \App\Models\Media)
@@ -134,9 +137,11 @@
                     </div>
                 @endforeach
             </div>
+            </div>
         @endif
         {{ $images->links('partials.list.pager') }}
     </section>
+    @include('partials.list.fit-script')
 
     {{-- 図の企画（AI のモード）と画像のポップアップ（新規のモード）。パネルの切り抜きに閉じ込められないよう、パネルの外に置く --}}
     @include('images.partials.design-modal')

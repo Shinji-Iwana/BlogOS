@@ -117,7 +117,10 @@
         const all = read();
         rows.forEach((row) => {
             const key = row.dataset.key;
-            row.querySelector('[data-cell="enabled"]').textContent = all[key].on ? '有効' : '無効';
+            // 有効 / 無効：トグルボタンの形（partials/toggle-state。D-219-01）の向きと、見えない文字を変える
+            const enabledCell = row.querySelector('[data-cell="enabled"]');
+            enabledCell.querySelector('.toggle-track').classList.toggle('is-on', all[key].on);
+            enabledCell.querySelector('[data-toggle-word]').textContent = all[key].on ? '有効' : '無効';
             row.querySelector('[data-cell="type"]').textContent = typeText(key, all);
             row.querySelectorAll('[data-dim]').forEach((cell) => cell.classList.toggle('schedule-row-disabled', !all[key].on));
         });

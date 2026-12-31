@@ -109,13 +109,13 @@ class AiCreditTest extends TestCase
         $this->assertStringNotContainsString('登録の記録（新しい順）', $html);
         $this->assertMatchesRegularExpression('/<section class="panel list-panel" id="[^"]*-panel">\s*<h2 class="panel-title-row">\s*<span class="panel-title-text">登録の記録<\/span>/', $html);
         preg_match('/<span class="panel-title-text">登録の記録<\/span>.*?<\/section>/s', $html, $panel);
-        $this->assertStringContainsString('<p class="list-count">全 3<span class="num-unit">件</span></p>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全 3件</p>', $panel[0]);
         $this->assertStringContainsString('<div class="list-table-scroll" data-list-scroll>', $panel[0]);
         $this->assertMatchesRegularExpression('/<th class="list-sortable"><a [^>]*>日時<span class="list-sort-icon" aria-label="降順">↓<\/span><\/a><\/th>/', $panel[0]);
         foreach (['種類', '金額', 'メモ', '登録した人'] as $heading) {
             $this->assertMatchesRegularExpression('/<th class="list-sortable"><a [^>]*>' . $heading . '<\/a><\/th>/', $panel[0], $heading);
         }
-        $this->assertStringContainsString('全 3<span class="num-unit">件</span> を表示', $panel[0]);
+        $this->assertStringContainsString('全 3件 を表示', $panel[0]);
         $this->assertStringContainsString(route('database.blogos-db.index', ['table' => 'ai_credit_entries']), $panel[0]);
         $this->assertStringContainsString('title="表示項目"', $panel[0]);
         // 行：新しい順（最後の残高の確認 → 課金 → 最初の残高の確認）。金額・種類・見込みと差・右端の削除

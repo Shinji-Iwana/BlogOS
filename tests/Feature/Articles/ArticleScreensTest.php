@@ -263,7 +263,7 @@ class ArticleScreensTest extends TestCase
         $this->assertStringContainsString('<span class="panel-title-text">反映記録</span>', $panel[0]);
         // 「検索条件」（投稿：#ID）・全○件・ID のリンク（反映の記録の画面）・結果が確定していない記録の行は赤
         $this->assertMatchesRegularExpression('/<tr><th>投稿<\/th><td>#' . $post->id . '<\/td><\/tr>/', $panel[0]);
-        $this->assertStringContainsString('<p class="list-count">全 2<span class="num-unit">件</span></p>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全 2件</p>', $panel[0]);
         $this->assertStringContainsString('href="' . route('push-operations.show', ['id' => $second->id]) . '"', $panel[0]);
         $this->assertStringContainsString('二回目の反映', $panel[0]);
         $this->assertStringNotContainsString('ほかの記事の反映', $panel[0]);
@@ -297,7 +297,7 @@ class ArticleScreensTest extends TestCase
         preg_match('/<section class="panel list-panel" id="list-article-ai-generations-panel">.*?<\/section>/s', $html, $panel);
         $this->assertNotEmpty($panel);
         $this->assertStringContainsString('<span class="panel-title-text">AI実行履歴</span>', $panel[0]);
-        $this->assertStringContainsString('<p class="list-count">全 2<span class="num-unit">件</span></p>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全 2件</p>', $panel[0]);
         $this->assertStringContainsString('ID<span class="list-sort-icon" aria-label="降順">↓</span>', $panel[0]);
         $this->assertStringContainsString('href="' . route('ai.generations.show', ['id' => $second->id]) . '"', $panel[0]);
         $this->assertStringContainsString(\App\Enums\AiMode::SeoAnalysis->label(), $panel[0]);
@@ -399,7 +399,7 @@ class ArticleScreensTest extends TestCase
         $html = $this->get(route('articles.show', ['type' => 'posts', 'id' => $post->id]))->assertOk()->getContent();
         preg_match('/<section class="panel list-panel" id="list-article-relations-panel">.*?<\/section>/s', $html, $panel);
         $this->assertNotEmpty($panel);
-        $this->assertStringContainsString('<p class="list-count">全 1<span class="num-unit">件</span></p>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全 1件</p>', $panel[0]);
         $this->assertStringContainsString('関係<span class="list-sort-icon" aria-label="昇順">↑</span>', $panel[0]);
         $this->assertStringContainsString('<td data-label="本文からのリンク">あり</td>', $panel[0]);
         $this->assertStringContainsString('href="' . route('articles.show', ['type' => 'posts', 'id' => $other->id]) . '"', $panel[0]);

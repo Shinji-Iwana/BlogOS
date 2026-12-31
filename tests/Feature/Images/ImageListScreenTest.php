@@ -112,7 +112,8 @@ class ImageListScreenTest extends TestCase
             ->assertSee('<button type="submit" class="btn-secondary">検索</button>', false)
             ->assertSee('<option value="">（指定なし）</option>', false)
             ->assertDontSee('全て</option>', false)
-            ->assertSeeInOrder(['<section class="panel list-panel" id="images-panel">', '<p class="list-count">全 2<span class="num-unit">件</span></p>'], false)
+            // 画像を並べた部分は、ほかの一覧の表と同じ高さに固定してスクロール（D-218-02）
+            ->assertSeeInOrder(['<section class="panel list-panel" id="images-panel">', '<p class="list-count">全 2件</p>', '<div class="list-table-scroll" data-list-scroll data-list-scroll-grid>', '図解の案', '<nav class="list-pager"', 'js/list-settings.js'], false)
             ->assertDontSee('<p class="list-conditions-title">検索条件</p>', false)
             ->assertSee('図解の案')->assertSee('確認済みの画面')
             // 以前の種類・状態のリンクはない
@@ -127,7 +128,7 @@ class ImageListScreenTest extends TestCase
             ->assertSee('<tr><th>状態</th><td>' . ImageStatus::Ready->label() . '</td></tr>', false)
             // 指定なしの出どころは出さない
             ->assertDontSee('<tr><th>出どころ</th>', false)
-            ->assertSee('<p class="list-count">全 1<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 1件</p>', false)
             ->assertSee('確認済みの画面')->assertDontSee('図解の案');
     }
 
@@ -152,7 +153,7 @@ class ImageListScreenTest extends TestCase
         $this->get(route('images.index'))->assertOk()
             ->assertSee('<select name="origin">', false)
             ->assertDontSee('<tr><th>出どころ</th>', false)
-            ->assertSee('<p class="list-count">全 4<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 4件</p>', false)
             // 新しい順：BlogOS の画像（今日作った）が先、2020年にアップロードしたメディアが後
             ->assertSeeInOrder(['登録済みの画面', '確認済みの画面', '図解の案', 'WordPressだけの画像'])
             ->assertSee('<a href="' . $edit . '">WordPressだけの画像</a>', false)
@@ -164,18 +165,18 @@ class ImageListScreenTest extends TestCase
         $this->get(route('images.index', ['origin' => 'wordpress']))->assertOk()
             ->assertSee('<option value="wordpress" selected>', false)
             ->assertSee('<tr><th>出どころ</th><td>WordPress にだけある</td></tr>', false)
-            ->assertSee('<p class="list-count">全 1<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 1件</p>', false)
             ->assertSee('WordPressだけの画像')->assertDontSee('確認済みの画面');
         $this->get(route('images.index', ['origin' => 'registered']))->assertOk()
-            ->assertSee('<p class="list-count">全 1<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 1件</p>', false)
             ->assertSee('登録済みの画面')->assertDontSee('WordPressだけの画像')->assertDontSee('図解の案');
         $this->get(route('images.index', ['origin' => 'blogos']))->assertOk()
-            ->assertSee('<p class="list-count">全 2<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 2件</p>', false)
             ->assertSee('図解の案')->assertSee('確認済みの画面')->assertDontSee('登録済みの画面')->assertDontSee('WordPressだけの画像');
 
         // 種類・状態で絞り込むと、メディアは出ない（種類・状態がないため）
         $this->get(route('images.index', ['status' => 'ready']))->assertOk()
-            ->assertSee('<p class="list-count">全 2<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 2件</p>', false)
             ->assertDontSee('WordPressだけの画像');
 
         // メディアの行から、メディアの詳細を開ける

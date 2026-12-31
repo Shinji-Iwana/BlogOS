@@ -46,7 +46,7 @@ class PlanningPopupTest extends TestCase
 
         // 教材案一覧：候補が0件でも「新しい教材の候補」のパネル（共通の一覧パネル。D-197-01）を出し、「企画」のアイコンを置く
         $this->get(route('materials.suggestions.index'))->assertOk()
-            ->assertSeeInOrder(['id="list-material-candidates-panel"', '<span class="panel-title-text">新しい教材の候補</span>', $icon, '<p class="list-count">全 0<span class="num-unit">件</span></p>', 'ありません。'], false)
+            ->assertSeeInOrder(['id="list-material-candidates-panel"', '<span class="panel-title-text">新しい教材の候補</span>', $icon, '<p class="list-count">全 0件</p>', 'ありません。'], false)
             ->assertSee('id="material-discovery-modal"', false)
             ->assertDontSee('<span class="panel-title-text">教材の情報の案', false);
 

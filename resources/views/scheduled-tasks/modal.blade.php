@@ -69,21 +69,21 @@
                 @include('partials.selected-blog-field')
             @endif
 
-            {{-- 並びは、有効 → 設定値 → 次回実行 → 前回実行（D-103-02） --}}
+            {{-- 並びは、有効 → 設定値 → 次回実行 → 前回実行（D-103-02）。有効はトグルボタン（partials/toggle。D-219-01） --}}
             @if ($blogColumn !== null)
                 <p>
-                    <label><input type="checkbox" name="enabled" value="1" @checked($scheduleValues['enabled'])> 有効（{{ $selectedBlog?->display_name ?? 'ブログが選ばれていません' }}）</label>
+                    @include('partials.toggle', ['toggle' => ['name' => 'enabled', 'checked' => (bool) $scheduleValues['enabled'], 'note' => $selectedBlog?->display_name ?? 'ブログが選ばれていません', 'label' => '有効（' . ($selectedBlog?->display_name ?? 'ブログが選ばれていません') . '）']])
                     @include('partials.tip', ['tip' => $blogTip])
                 </p>
             @elseif ($scheduledTask['can_disable'])
                 <p>
-                    <label><input type="checkbox" name="enabled" value="1" data-enable-switch="schedule" @checked($scheduleValues['enabled'])> 有効</label>
+                    @include('partials.toggle', ['toggle' => ['name' => 'enabled', 'switch' => 'schedule', 'checked' => (bool) $scheduleValues['enabled']]])
                     @include('partials.tip', ['tip' => '外すと、定期実行をしません（画面「定期実行」の「即時実行」は使えます）。'])
                 </p>
             @else
                 {{-- 止められない定期実行（古い記録の削除）：有効のまま変えられない。送らない（保存の処理が、常に有効にする） --}}
                 <p>
-                    <label><input type="checkbox" checked disabled> 有効</label>
+                    @include('partials.toggle', ['toggle' => ['noValue' => true, 'checked' => true, 'disabled' => true]])
                     @include('partials.tip', ['tip' => $scheduledTask['manual']
                         ? 'この定期実行は止められません（止めると、保存期間を過ぎた記録が削除されず、データベースが増え続けるため）。時刻は変えられます。'
                         : '有効・無効は、ブログごとに決めます。時刻は変えられます。'])

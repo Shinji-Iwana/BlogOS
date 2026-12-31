@@ -62,7 +62,7 @@ class BlogOsDbTest extends TestCase
             ->assertSee('<span class="panel-title-text">条件</span>', false)
             ->assertDontSee('<h2>レコード</h2>', false)
             ->assertDontSee('<p class="list-conditions-title">検索条件</p>', false)
-            ->assertSeeInOrder(['<span class="panel-title-text">一覧</span>', '<p class="list-count">全 2<span class="num-unit">件</span></p>'], false)
+            ->assertSeeInOrder(['<span class="panel-title-text">一覧</span>', '<p class="list-count">全 2件</p>'], false)
             ->assertSeeInOrder(['>' . $new . '</a>', '>' . $old . '</a>'], false)
             ->assertDontSee('>message</a></th>', false)
             ->assertSee('>status</a></th>', false);
@@ -151,7 +151,7 @@ class BlogOsDbTest extends TestCase
         $listUrl = route('database.blogos-db.index', ['table' => 'post_histories', 'column' => 'post_id', 'value' => $post->id]);
 
         $this->get(route('database.blogos-db.show', ['table' => 'posts', 'id' => $post->id]))->assertOk()
-            ->assertSeeInOrder(['<span class="panel-title-text">履歴</span>', 'href="' . e($listUrl) . '"', 'title="DB（変更履歴一覧）"', '<p class="list-count">全 1<span class="num-unit">件</span></p>'], false)
+            ->assertSeeInOrder(['<span class="panel-title-text">履歴</span>', 'href="' . e($listUrl) . '"', 'title="DB（変更履歴一覧）"', '<p class="list-count">全 1件</p>'], false)
             ->assertSee(' / 同期で取り込んだ WordPress 側の変更 / title_raw</summary>', false)
             ->assertSeeInOrder(['change_set_id', 'set-1', 'field', 'title_raw', 'old_value', '古い題名', 'new_value', 'source', 'wp_sync', 'changed_at'], false)
             ->assertDontSee('（post_histories）');

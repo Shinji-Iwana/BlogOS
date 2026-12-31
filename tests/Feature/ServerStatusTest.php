@@ -145,7 +145,7 @@ class ServerStatusTest extends TestCase
             // 2列の表の先頭に、データベース（名前と版）。「/ ○テーブル」は出さない。テーブルの表は閉じた欄の外で、
             // 列はテーブル・件数・容量の3つ（WordPress側で削除済みの列はなくした）。最初は容量の大きい順（↓）（D-178-01）
             ->assertSeeInOrder(['<h2>DB（BlogOS）</h2>', '<tr><th>データベース</th><td>' . $database . '（', '使用率', '<p class="list-count">全',
-                '>テーブル</a></th>', '>件数</a></th>', '>容量（データと索引）<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', '件</span> を表示'], false)
+                '>テーブル</a></th>', '>件数</a></th>', '>容量（データと索引）<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', '件 を表示'], false)
             ->assertDontSee('テーブルごとの件数と容量')->assertDontSee('うちWordPress側で削除済み')->assertDontSee('テーブル</p>', false);
         $this->serverPageWithAllTables()
             ->assertSee('<a href="' . route('database.blogos-db.index', ['table' => 'tags']) . '">タグ</a> <span class="text-muted">tags</span></td>', false)
@@ -202,7 +202,7 @@ class ServerStatusTest extends TestCase
             // 読むだけで、WordPress の DB を変えない
             $this->actingAs(User::factory()->create())->get(route('server.index'))->assertOk()->assertSee('WordPress：' . $blog->display_name)
                 // 2列の表の先頭に、サイトの URL（リンク）→ データベース（名前と版）。以前の表の上の文は出さない（D-178-01）
-                ->assertSeeInOrder(['WordPress：' . $blog->display_name, '<tr><th>サイトの URL</th><td><a href="https://blog.example.test"', '<tr><th>データベース</th><td>' . $schema . '（', '使用率', '<p class="list-count">全 1<span class="num-unit">件</span></p>'], false)
+                ->assertSeeInOrder(['WordPress：' . $blog->display_name, '<tr><th>サイトの URL</th><td><a href="https://blog.example.test"', '<tr><th>データベース</th><td>' . $schema . '（', '使用率', '<p class="list-count">全 1件</p>'], false)
                 ->assertDontSee('サイトの URL：')
                 // WordPress の DB のテーブルは、WordPress の DB の一覧へつなぐ（BlogOS の DB の一覧へのリンクにしない。D-81）
                 ->assertSee('<a href="' . route('database.wordpress-db.index', ['schema' => $schema, 'table' => 'wp_options']) . '">サイトの設定</a> <span class="text-muted">wp_options</span>', false)

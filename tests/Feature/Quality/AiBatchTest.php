@@ -448,13 +448,13 @@ class AiBatchTest extends TestCase
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('ai.settings.edit'));
         $this->get('/ai/settings')->assertMethodNotAllowed();
         $this->get(route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate']))->assertOk()
-            ->assertSeeInOrder(['<span class="panel-title-text">詳細</span>', '<span class="panel-title-text">今日の時点で対象になる記事</span>', '<p class="list-count">全 3<span class="num-unit">件</span></p>',
-                '>順<span class="list-sort-icon" aria-label="昇順">↑</span></a></th>', '全 3<span class="num-unit">件</span> を表示'], false);
+            ->assertSeeInOrder(['<span class="panel-title-text">詳細</span>', '<span class="panel-title-text">今日の時点で対象になる記事</span>', '<p class="list-count">全 3件</p>',
+                '>順<span class="list-sort-icon" aria-label="昇順">↑</span></a></th>', '全 3件 を表示'], false);
         // 記事の名前で並べ替えられる。ほかの定期実行の詳細には出さない
         $this->get(route('scheduled-tasks.show', ['key' => 'ai:auto-reevaluate', 'targets_sort' => 'article', 'targets_dir' => 'desc']))->assertOk()
             ->assertSee('>記事<span class="list-sort-icon" aria-label="降順">↓</span></a></th>', false);
         $this->get(route('scheduled-tasks.show', ['key' => 'blogs:sync']))->assertOk()->assertDontSee('今日の時点で対象になる記事');
-        $this->get(route('home'))->assertOk()->assertSee('name="auto_reevaluation_enabled" value="1" data-enable-switch="reevaluation" >', false);
+        $this->get(route('home'))->assertOk()->assertSee('name="auto_reevaluation_enabled" value="1" data-enable-switch="reevaluation">', false);
         $this->artisan('ai:auto-reevaluate')->assertSuccessful();
         $this->assertSame(0, AiBatch::count());
         $this->artisan('ai:auto-reevaluate', ['--dry-run' => true])->expectsOutputToContain('[未評価] 記事1')->assertSuccessful();

@@ -1,7 +1,7 @@
 {{--
     画面「アニメーション」（ironman テーマのアニメーションの設定の一覧。メニューの「設定 → アニメーション」。D-198。以前は「画面のテーマ」のポップアップの中。D-73-02）
 
-    項目ごとに、適用範囲・有効・種類・負荷を出し、「編集」のポップアップで有効・種類を変える。「全て動かす」「全て止める」で、まとめて変える。
+    項目ごとに、適用範囲・有効 / 無効（トグルボタンの形。D-219-01）・種類・負荷を出し、「操作」の列の「編集」のポップアップで有効・種類を変える（列の名前は D-219-02）。「全て動かす」「全て止める」で、まとめて変える。
     設定はこのブラウザだけに保存する（localStorage。機器ごとに選べるように）ため、有効・種類の値と、並べ替え・保存は public/js/animations.js が行う
     （サーバーは値を知らないので、共通の部品 partials/list/sortable-table は使わず、同じ見た目の表をここで作る）。
     項目・種類・説明・負荷は App\Support\Animations。
@@ -50,10 +50,10 @@
                     <tr>
                         <th class="list-sortable"><a href="#" data-animation-sort="label" title="押すと並べ替え（昇順 → 降順 → 解除）">アニメーション</a></th>
                         <th class="list-sortable"><a href="#" data-animation-sort="scope" title="押すと並べ替え（昇順 → 降順 → 解除）">適用範囲</a> @include('partials.tip', ['tip' => $scopeTip])</th>
-                        <th class="list-sortable"><a href="#" data-animation-sort="enabled" title="押すと並べ替え（昇順 → 降順 → 解除）">有効</a></th>
+                        <th class="list-sortable list-col-toggle"><a href="#" data-animation-sort="enabled" title="押すと並べ替え（昇順 → 降順 → 解除）">有効 / 無効</a></th>
                         <th>種類</th>
                         <th class="list-sortable"><a href="#" data-animation-sort="load" title="押すと並べ替え（昇順 → 降順 → 解除）">負荷</a> @include('partials.tip', ['tip' => '動いている間に使う CPU の目安です（画面の大きさ・機器・種類で変わります）。'])</th>
-                        <th>編集</th>
+                        <th class="list-col-actions">操作</th>
                     </tr>
                 </thead>
                 <tbody id="animation-rows">
@@ -67,10 +67,10 @@
                                 @endif
                             </td>
                             <td data-label="適用範囲" data-dim>{{ $scopes[$item['scope']][0] }}</td>
-                            <td data-dim data-cell="enabled">{{ $item['init'][0] ? '有効' : '無効' }}</td>
+                            <td data-dim data-cell="enabled" class="list-col-toggle">@include('partials.toggle-state', ['toggleState' => ['on' => (bool) $item['init'][0]]])</td>
                             <td data-dim data-cell="type">{{ isset($item['types']) ? $item['types'][$item['init'][1]][0] : '-' }}</td>
                             <td data-label="負荷" data-dim>{{ $item['load'] }}</td>
-                            <td class="cell-nowrap"><button type="button" class="btn-secondary" data-modal-open="animation-{{ $key }}-modal" data-modal-mode="edit">編集</button></td>
+                            <td class="list-col-actions"><button type="button" class="btn-secondary" data-modal-open="animation-{{ $key }}-modal" data-modal-mode="edit">編集</button></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -92,7 +92,7 @@
                 @include('partials.modal-title', ['title' => $item['label'], 'tip' => $item['tip']])
                 <form data-animation-form="{{ $key }}" data-no-loading>
                     <p>
-                        <label><input type="checkbox" name="enabled"> 有効</label>
+                        @include('partials.toggle', ['toggle' => ['name' => 'enabled', 'noValue' => true]])
                         @include('partials.tip', ['tip' => '外すと、この動きを止めます。種類の選び方は残ります。'])
                     </p>
                     @isset($item['types'])

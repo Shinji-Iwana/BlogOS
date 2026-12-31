@@ -1,14 +1,14 @@
 {{--
     表示項目の設定をする一覧の、表の下の行（D-153-06。docs/BLOGOS_UI.md 3-9）。
-    左に「全 ○件 を表示」（ページが複数なら「全 ○件 中 a〜b件 を表示」。「件」は数字より少し小さく。D-217-04）、同じ行の右端にページ送り。
+    左に「全 ○件 を表示」（ページが複数なら「全 ○件 中 a〜b件 を表示」。空白の位置は D-217-04。「件」は数字と同じ大きさ。D-218-01）、同じ行の右端にページ送り。
     ページ送りは、ページが1つ（0件を含む）でも「« 前へ 1 次へ »」で出す（前へ・次へは押せない形。D-166-01）。
     partials/list/list-panel から $paginator->links('partials.list.pager') で出す（ページが1つでも出す）。
 --}}
 <nav class="list-pager" role="navigation" aria-label="ページ送り">
     @if ($paginator->hasPages())
-        <p>全 {{ number_format($paginator->total()) }}<span class="num-unit">件</span> 中 {{ number_format($paginator->firstItem()) }}〜{{ number_format($paginator->lastItem()) }}<span class="num-unit">件</span> を表示</p>
+        <p>全 {{ number_format($paginator->total()) }}件 中 {{ number_format($paginator->firstItem()) }}〜{{ number_format($paginator->lastItem()) }}件 を表示</p>
     @else
-        <p>全 {{ number_format($paginator->total()) }}<span class="num-unit">件</span> を表示</p>
+        <p>全 {{ number_format($paginator->total()) }}件 を表示</p>
     @endif
     <p class="list-pages">
         @if ($paginator->onFirstPage())

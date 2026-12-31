@@ -32,7 +32,7 @@
     <table class="data detail-table" style="width:100%;">
         <tr><th>定期実行</th><td>{{ $row['label'] }}</td></tr>
         <tr><th>内容</th><td>{{ $task['description'] }}</td></tr>
-        <tr><th>有効</th><td>@include('scheduled-tasks.partials.enabled')</td></tr>
+        <tr><th>有効 / 無効</th><td>@include('scheduled-tasks.partials.enabled')</td></tr>
         <tr><th>いつ</th><td>{{ $row['when'] }}@foreach ($row['warnings'] as $warning)<br><span class="text-error">順番の注意：{{ $warning }}</span>@endforeach</td></tr>
         <tr><th>次回実行</th><td>{{ $row['next'] }}</td></tr>
         <tr><th>前回実行</th><td>@include('scheduled-tasks.partials.last-run')</td></tr>

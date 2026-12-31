@@ -265,10 +265,11 @@
     //    1行の高さは、表と同じ class の見えない表（見出し1行・折り返しのない1行）を、その場に置いて測る（テーマ・画面の幅の違いも入る）。
     //    スマホの幅の、行ごとのカードの形（stacked。表ごとに、幅に収まらないときだけ）でも、ふつうの表の形で測る（どの表も同じ高さにするため）。
     //    行が少ない表は、行の分の高さのまま（上限の高さにする）
+    //    表ではなく画像などを並べた一覧（data-list-scroll-grid。例：画像の一覧）も、一覧の表（data list-table）と同じ高さにする（D-218-02）
     // ------------------------------------------------------------------
-    const fixedHeight = (scroll, table) => {
+    const fixedHeight = (scroll, className) => {
         const probe = document.createElement('table');
-        probe.className = table.className;
+        probe.className = className;
         probe.classList.remove('stacked');
         probe.setAttribute('aria-hidden', 'true');
         probe.style.cssText = 'position:absolute; visibility:hidden; left:0; top:0; width:100%;';
@@ -283,8 +284,9 @@
     const fitTables = () => document.querySelectorAll('[data-list-scroll]').forEach((scroll) => {
         scroll.style.maxHeight = '';
         const table = scroll.querySelector('table');
-        if (table) {
-            scroll.style.maxHeight = fixedHeight(scroll, table) + 'px';
+        const className = table ? table.className : (scroll.hasAttribute('data-list-scroll-grid') ? 'data list-table' : null);
+        if (className !== null) {
+            scroll.style.maxHeight = fixedHeight(scroll, className) + 'px';
         }
     });
 

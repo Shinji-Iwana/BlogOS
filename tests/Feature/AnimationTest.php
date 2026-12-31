@@ -40,11 +40,18 @@ class AnimationTest extends TestCase
         app(ThemeService::class)->select('ironman', null);
 
         $response = $this->get(route('animations.index'))->assertOk()
-            ->assertSee('全 16<span class="num-unit">件</span>', false)
+            ->assertSee('全 16件', false)
             // ロード中の表示は、必ず開き終わってから出すため、設定に出さない
             ->assertDontSee('右パネルを開くときのロード中の表示')
             ->assertSee('全て動かす')->assertSee('全て止める')
-            ->assertSee(route('reactor.compare'), false);
+            ->assertSee(route('reactor.compare'), false)
+            // 列の名前は「有効 / 無効」「操作」（D-219-02）。有効 / 無効の値と、編集のポップアップの有効は、トグルボタン（D-219-01）
+            ->assertSee('<th class="list-sortable list-col-toggle"><a href="#" data-animation-sort="enabled" title="押すと並べ替え（昇順 → 降順 → 解除）">有効 / 無効</a></th>', false)
+            ->assertSee('<th class="list-col-actions">操作</th>', false)
+            ->assertDontSee('<th>編集</th>', false)
+            ->assertSee('<td data-dim data-cell="enabled" class="list-col-toggle"><span class="toggle-track', false)
+            ->assertSee('<span class="visually-hidden" data-toggle-word>', false)
+            ->assertSee('<input type="checkbox" class="toggle-input" role="switch" aria-label="有効" name="enabled"><span class="toggle-track" aria-hidden="true">', false);
 
         $this->assertCount(16, Animations::ITEMS);
         foreach (Animations::ITEMS as $key => $item) {

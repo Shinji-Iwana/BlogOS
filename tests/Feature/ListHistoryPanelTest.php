@@ -165,7 +165,7 @@ class ListHistoryPanelTest extends TestCase
         preg_match('#<section class="panel list-panel" id="list-categories-histories-panel">.*?</section>#s', $response->getContent(), $panel);
         $this->assertStringContainsString('<p class="list-conditions-title">検索条件</p>', $panel[0]);
         $this->assertStringContainsString('2026-11-29〜2026-12-05', $panel[0]);
-        $this->assertStringContainsString('全 4<span class="num-unit">件</span>', $panel[0]);
+        $this->assertStringContainsString('全 4件', $panel[0]);
 
         // DB のアイコン → DB確認のカテゴリの変更履歴の一覧も、同じ更新日時の条件（「検索条件」の表に changed_at として出る）
         $url = $history->carryUrl(route('database.blogos-db.index', ['table' => 'category_histories']));
@@ -210,7 +210,7 @@ class ListHistoryPanelTest extends TestCase
         $this->assertStringNotContainsString('<h2>変更履歴</h2>', $html);
         $this->assertStringContainsString('編集案詳細履歴表示項目', $html);
         $this->assertStringContainsString('title="DB（変更履歴一覧）"', $html);
-        $this->assertStringContainsString('全 2<span class="num-unit">件</span>', $html);
+        $this->assertStringContainsString('全 2件', $html);
 
         // DB のアイコン → この編集案の、直近7日の履歴だけ
         $carried = $this->get($list->carryUrl(route('database.blogos-db.index', ['table' => 'article_draft_histories'])))->assertOk();

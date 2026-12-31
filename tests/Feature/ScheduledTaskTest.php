@@ -160,7 +160,7 @@ class ScheduledTaskTest extends TestCase
         $this->assertGreaterThan(strpos($html, '<span class="panel-title-text">詳細</span>'), strpos($html, 'id="list-scheduled-task-detail-runs-panel"'));
         $this->assertStringContainsString('<span class="panel-title-text">履歴</span>', $panel[0]);
         $this->assertStringContainsString('<tr><th>定期実行</th><td>WordPressとの同期</td></tr>', $panel[0]);
-        $this->assertStringContainsString('<p class="list-count">全 2<span class="num-unit">件</span></p>', $panel[0]);
+        $this->assertStringContainsString('<p class="list-count">全 2件</p>', $panel[0]);
         $this->assertStringContainsString('<td data-label="処理" class="cell-num">222</td>', $panel[0]);
         $this->assertStringContainsString('同期の失敗', $panel[0]);
         $this->assertStringNotContainsString('>777</td>', $panel[0]);
@@ -262,9 +262,9 @@ class ScheduledTaskTest extends TestCase
         $this->assertStringNotContainsString('（定期実行）</span>', $html);
         $this->assertMatchesRegularExpression('/id="scheduled-affiliate-check-links-modal".*?<span class="modal-kind-icon" title="定期実行" aria-hidden="true">.*?<span class="modal-title-text">アフィリエイト提携先との同期<\/span>/s', $html);
 
-        // 古い記録の削除：有効は、チェックしたまま変えられない（送らない）
+        // 古い記録の削除：有効は、有効のまま変えられない（送らない）。有効はトグルボタン（D-219-01）
         preg_match('/id="scheduled-model-prune-modal".*?<\/form>/s', $html, $prune);
-        $this->assertStringContainsString('<input type="checkbox" checked disabled>', $prune[0]);
+        $this->assertStringContainsString('<input type="checkbox" class="toggle-input" role="switch" aria-label="有効" checked disabled><span class="toggle-track" aria-hidden="true"><span class="toggle-on">有効</span><span class="toggle-off">無効</span><span class="toggle-knob"></span></span></label>', $prune[0]);
         $this->assertStringNotContainsString('name="enabled"', $prune[0]);
         $this->assertStringContainsString('この定期実行は止められません', $prune[0]);
 
@@ -282,7 +282,9 @@ class ScheduledTaskTest extends TestCase
         $html = $this->get(route('home'))->assertOk()->getContent();
         preg_match('/id="scheduled-materials-check-modal".*?<\/form>/s', $html, $modal);
         $this->assertStringContainsString(route('scheduled-tasks.update-blog', ['key' => 'materials:check']), $modal[0]);
-        $this->assertStringContainsString('name="enabled" value="1" > 有効（Example Blog）', $modal[0]);
+        // 有効はトグルボタン。隣に「有効」の文字は出さず、ブログの名前を括弧なしで出す（D-219-01）
+        $this->assertStringContainsString('aria-label="有効（Example Blog）" name="enabled" value="1"><span class="toggle-track" aria-hidden="true">', $modal[0]);
+        $this->assertStringContainsString('<span class="toggle-note">Example Blog</span></label>', $modal[0]);
 
 
         // いつと、ブログの有効を保存する。保存した後は、開いていた画面に戻る
@@ -389,18 +391,24 @@ class ScheduledTaskTest extends TestCase
         // 一覧：13個を、メニューの以前の順（ScheduledTasks::MENU）で、共通の一覧の表に出す（全○件・見出しで並べ替え。D-177-01）
         $html = $this->get(route('scheduled-tasks.index'))->assertOk()->getContent();
         $this->assertStringContainsString('<h1>定期実行 ', $html);
-        $this->assertStringContainsString('全 13<span class="num-unit">件</span>', $html);
+        $this->assertStringContainsString('全 13件', $html);
         preg_match_all('/<td data-label="定期実行" class="[^"]*"><a href="[^"]+">([^<]+)<\/a><\/td>/', $html, $labels);
         $this->assertSame($all, $labels[1]);
         $this->assertStringContainsString('<a href="' . route('scheduled-tasks.show', ['key' => 'blogs:sync']) . '">WordPressとの同期</a>', $html);
         $this->assertMatchesRegularExpression('/<th class="list-sortable"><a [^>]*>定期実行<span class="list-sort-icon" aria-label="昇順">↑<\/span><\/a><\/th>/', $html);
-        foreach (['有効', 'いつ', '次回実行', '前回実行', '即時実行'] as $heading) {
-            $this->assertMatchesRegularExpression('/<th( class="list-sortable"><a [^>]*)?>' . $heading . '</', $html, $heading);
+        // 列の名前は「有効 / 無効」「操作」（D-219-02。以前は「有効」「即時実行」）。この2列は、折り返さない一番狭い幅（list-col-toggle・list-col-actions）
+        foreach (['有効 / 無効', 'いつ', '次回実行', '前回実行', '操作'] as $heading) {
+            $this->assertMatchesRegularExpression('/<th( class="[^"]*")?(><a [^>]*)?>' . preg_quote($heading, '/') . '</', $html, $heading);
         }
+        $this->assertMatchesRegularExpression('/<th class="list-sortable list-col-toggle"><a [^>]*>有効 \/ 無効<\/a><\/th>/', $html);
+        $this->assertStringContainsString('<th class="list-col-actions">操作</th>', $html);
+        // 有効 / 無効の値は、トグルボタンの形（見るだけ）。止められないものは「止められません」を、括弧なしで下の行に（D-219-01）
+        $this->assertStringContainsString('<td data-label="有効 / 無効" class="list-col-toggle"><span class="toggle-track is-on" aria-hidden="true">', $html);
+        $this->assertMatchesRegularExpression('/>古い記録の削除<\/a><\/td>\s*<td data-label="有効 \/ 無効" class="list-col-toggle"><span class="toggle-track is-on".*?<span class="visually-hidden" data-toggle-word>有効<\/span><span class="text-muted toggle-state-note">止められません<\/span>/s', $html);
         // 右端の「即時実行」：今すぐ実行できるもの（11個）は、確認のポップアップを開くボタン。料金がかかる2つは「-」
         $this->assertSame(11, substr_count($html, '-run-modal">即時実行</button>'));
         $this->assertSame(11, substr_count($html, 'class="blog-switch-modal site-modal schedule-run-modal"'));
-        $this->assertMatchesRegularExpression('/>記事の再評価<\/a><\/td>.*?<td data-label="即時実行" class="cell-nowrap">\s*-\s*<\/td>/s', $html);
+        $this->assertMatchesRegularExpression('/>記事の再評価<\/a><\/td>.*?<td data-label="操作" class="list-col-actions">\s*-\s*<\/td>/s', $html);
         $this->assertStringContainsString('<button type="button" class="btn-secondary" data-modal-open="scheduled-wordpress-check-updates-run-modal">即時実行</button>', $html);
         $this->assertStringNotContainsString('id="scheduled-ai-auto-reevaluate-run-modal"', $html);
         // 一覧には編集のアイコンを出さない
@@ -428,7 +436,7 @@ class ScheduledTaskTest extends TestCase
         $this->assertStringContainsString('<a href="' . route('scheduled-tasks.index') . '">定期実行</a> / <a href="' . route('scheduled-tasks.runs') . '">定期実行履歴</a>', $detail);
         $this->assertStringContainsString('<table class="data detail-table" style="width:100%;">', $detail);
         preg_match_all('/<tr><th>([^<]+)<\/th><td>/', explode('id="list-scheduled-task-detail-runs-panel"', explode('<section class="panel">', $detail, 2)[1], 2)[0], $rows);
-        $this->assertSame(['定期実行', '内容', '有効', 'いつ', '次回実行', '前回実行', '数える件数', '即時実行'], $rows[1]);
+        $this->assertSame(['定期実行', '内容', '有効 / 無効', 'いつ', '次回実行', '前回実行', '数える件数', '即時実行'], $rows[1]);
         $this->assertStringContainsString('data-modal-open="scheduled-wordpress-check-updates-modal"', $detail);
         $this->assertMatchesRegularExpression('/<div class="panel-actions">\s*<button type="button" class="btn-secondary" data-modal-open="scheduled-wordpress-check-updates-run-modal">即時実行<\/button>/', $detail);
         $this->assertStringContainsString('id="scheduled-wordpress-check-updates-run-modal"', $detail);

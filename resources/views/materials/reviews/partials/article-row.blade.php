@@ -6,7 +6,7 @@
         <div>{{ $item['material']?->name }}：<span class="text-warn">{{ $item['reason'] }}</span></div>
     @endforeach
 </td>
-<td data-label="操作" style="white-space:nowrap;">
+<td data-label="操作" class="list-col-actions">
     @if (isset($pending[$type][$row['article']->id]))
         <span class="text-muted">確認待ちの結果あり</span><br>
     @endif

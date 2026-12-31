@@ -27,7 +27,7 @@ class ListPagingTest extends TestCase
     {
         $html = $this->get(route('articles.index', ['type' => 'posts']))->assertOk()
             // 入れ替える部分（「全○件」→ 表 → ページ送り）が、並んだ要素になっている
-            ->assertSeeInOrder(['id="list-articles-posts-panel">', '<p class="list-count">全 0<span class="num-unit">件</span></p>', '<div class="list-table-scroll" data-list-scroll>', '<nav class="list-pager"'], false)
+            ->assertSeeInOrder(['id="list-articles-posts-panel">', '<p class="list-count">全 0件</p>', '<div class="list-table-scroll" data-list-scroll>', '<nav class="list-pager"'], false)
             ->getContent();
 
         // ふつうの一覧は、画面ごと読み込み直す印を付けない
@@ -82,7 +82,7 @@ class ListPagingTest extends TestCase
     public function test_moved_tables_use_the_common_pager(): void
     {
         $html = $this->get(route('ai.batches.create'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<p class="list-count">全 \d+<span class="num-unit">件</span></p>\s*<div class="list-table-scroll" data-list-scroll>.*?</div>\s*<nav class="list-pager"#s', $html);
+        $this->assertMatchesRegularExpression('#<p class="list-count">全 \d+件</p>\s*<div class="list-table-scroll" data-list-scroll>.*?</div>\s*<nav class="list-pager"#s', $html);
 
         $matrix = File::get(resource_path('views/topics/partials/type-matrix.blade.php'));
         $this->assertStringContainsString("event.target.closest('.type-matrix > tbody > .expand-row')", $matrix);

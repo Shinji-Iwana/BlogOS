@@ -52,19 +52,19 @@ class MaterialListTest extends TestCase
             // 一覧パネル：全○件 → 表 → 全○件を表示とページ送り。指定なしなら検索条件は出さない（条件パネルの欄は「（指定なし）」。D-194-06）
             ->assertSee('<option value="">（指定なし）</option>', false)
             ->assertDontSee('<p class="list-conditions-title">検索条件</p>', false)
-            ->assertSeeInOrder(['<p class="list-count">全 2<span class="num-unit">件</span></p>', '全 2<span class="num-unit">件</span> を表示', '<strong aria-current="page">1</strong>'], false);
+            ->assertSeeInOrder(['<p class="list-count">全 2件</p>', '全 2件 を表示', '<strong aria-current="page">1</strong>'], false);
 
         $this->get(route('materials.index', ['kind' => 'book', 'category' => $js->id]))->assertOk()
             ->assertSee('<option value="book" selected>', false)
             ->assertSee('<tr><th>種類</th><td>書籍</td></tr>', false)
             ->assertSee('<tr><th>カテゴリ</th><td>JavaScript（親カテゴリに登録した教材も出す）</td></tr>', false)
-            ->assertSee('<p class="list-count">全 1<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 1件</p>', false)
             ->assertSee('JavaScript入門</a>', false)
             ->assertDontSee('Python講座</a>', false);
 
         // 条件に合う教材がないときも、一覧パネルを出す
         $this->get(route('materials.index', ['kind' => 'school']))->assertOk()
-            ->assertSee('<p class="list-count">全 0<span class="num-unit">件</span></p>', false)
+            ->assertSee('<p class="list-count">全 0件</p>', false)
             ->assertSee('<td colspan="11">ありません。</td>', false);
     }
 }

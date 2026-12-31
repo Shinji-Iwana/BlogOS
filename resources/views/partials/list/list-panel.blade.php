@@ -57,7 +57,8 @@
                         @endif
                     @endforeach
                     @isset($rowActions)
-                        <th>{{ $rowActions['heading'] }}</th>
+                        {{-- 行ごとの操作の列：折り返さない一番狭い幅で、中央揃え（D-219-02） --}}
+                        <th class="list-col-actions">{{ $rowActions['heading'] }}</th>
                     @endisset
                 </tr>
             </thead>
@@ -68,7 +69,7 @@
                             <td data-label="{{ $column['heading'] }}"@if ($column['item']->numeric()) class="cell-num"@endif>{{ $list->cell($columnIndex, $listRow) }}</td>
                         @endforeach
                         @isset($rowActions)
-                            <td data-label="{{ $rowActions['heading'] }}">@include($rowActions['view'], ['row' => $listRow] + ($rowActions['with'] ?? []))</td>
+                            <td data-label="{{ $rowActions['heading'] }}" class="list-col-actions">@include($rowActions['view'], ['row' => $listRow] + ($rowActions['with'] ?? []))</td>
                         @endisset
                     </tr>
                 @empty

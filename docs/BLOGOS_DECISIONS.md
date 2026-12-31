@@ -3840,6 +3840,40 @@ Chrome のタスクマネージャーで、トップページを開いている�
 * 実装：app/Support/NumUnit.php（新規）、resources/views/partials/list/count.blade.php（新規）・pager.blade.php、件数の行を出していた20の画面・部品（partials/list/list-panel・sortable-table、activities、ai/batches・credits・crew、animations、articles、database/blogos-db/show、drafts、images/index、materials、topics）、analytics/adsense、server/index・database・partials/table-row。
 * テスト：tests/Unit/NumUnitTest.php（新規）、ServerStatusTest（テーブル名）、件数の行・ページ送りの文を見ていたテスト（ListPageTest・ListPagingTest・ListPanelTest など26ファイル）。
 
+### 項目218：共通の一覧の「件」を元の大きさに戻し、画像の一覧も15行分の高さに固定する（2026-12-31）
+
+利用者の指示：共通の一覧の表の上・表の下の「件」を小さくしたが、実際の画面では違和感があるため、その「件」だけ元に戻す。画像の画面の一覧パネルも、ほかの一覧と同じ大きさで固定し、スクロールで見られるようにそろえる。
+
+**D-218-01 共通の一覧の件数の行の「件」は、数字と同じ大きさにする**（D-217-04 の「件」を小さくする部分だけを取り消す）
+* 表の上「全 ○件」と、表の下「全 ○件 を表示」「全 ○件 中 a〜b件 を表示」の「件」を、数字と同じ大きさに戻した。空白の位置（D-217-04）は変えない。
+* 文の中の単位を小さくする部品（App\Support\NumUnit。D-217-01）の「件」は、そのまま（今は件数の行では使っていない）。
+
+**D-218-02 画像を並べた一覧も、一覧の表と同じ高さに固定する**（docs/BLOGOS_UI.md 3-1）
+* 画像の画面の一覧パネルの、画像を並べた部分を、ほかの一覧の表と同じ高さ（見出し1行＋折り返しのない1行×15行。D-192-01）に固定し、超える分は中でスクロールする（以前は高さを決めず、1ページの画像が全部並んでいた）。
+* 高さは public/js/list-settings.js が、一覧の表（data list-table）と同じ測り方で決める。表ではない一覧は data-list-scroll-grid で示す。
+
+* 実装：resources/views/partials/list/count.blade.php・pager.blade.php、resources/views/images/index.blade.php、public/js/list-settings.js。
+* テスト：件数の行・ページ送りの文を見ていたテスト（D-217-04 で変えたもの）、ImageListScreenTest（画像の一覧のスクロールの枠）。
+
+### 項目219：有効・無効をトグルボタンで出し、一覧の「有効 / 無効」「操作」の列をそろえる（2026-12-31）
+
+利用者の指示：確認画面（トグルボタンの案）を BlogOS に入れる。一覧の列の名前「有効」は「有効 / 無効」に、ボタンの列の名前（「編集」「即時実行」）は「操作」にそろえ、この2列は折り返さない最小の幅に固定し、操作の列は中央揃えにする。定期実行の一覧のブログの名前は、横に並べず2行目に括弧なしで出す。
+
+**D-219-01 有効・無効はトグルボタンで出す**（docs/BLOGOS_UI.md 4-3）
+* ポップアップの「有効」のチェックを、トグルボタン（ボタンの中に「有効」「無効」。有効はつまみが右・色付き、無効はつまみが左・灰色）にした。隣の「有効」の文字は出さない。ブログごとに決めるもの（教材情報の同期・記事の再評価）は、隣にブログの名前を括弧なしで出す。記事の再評価の「基準（○点）未満の記事の編集案を作る」も同じトグルボタンにし、その文を隣に出す。
+* 中身はチェックボックスのまま（送る値・有効で設定を押せる・押せないにする動き D-103-03・D-103-04 は変えない）。押せないとき（止められない定期実行、上の有効が無効のときの下の有効）は薄く出す。
+* 一覧・詳細の値（定期実行の一覧・詳細、アニメーションの一覧）も、同じ見た目のトグルボタンで出す（見るだけで、押して切り替えはしない。切り替えはポップアップで）。添え書き（ブログの名前・止められません）は、括弧を付けずに下の行に薄く出す（以前は「有効（現役システムエンジニアの備忘録）」と横に並べていた）。
+* 部品：resources/views/partials/toggle（押せる）・partials/toggle-state（見るだけ）。値は配列（toggle・toggleState）で渡す（Blade の部品は呼び出し元の変数を受け継ぐため、同じ名前の変数と混ざらないように）。色はテーマで決める（public/css/blogos.css。ironman は components/form.css）。
+* 対象：定期実行のポップアップ（3つの形）、記事の再評価のポップアップ（有効・編集案の作成）、音声操作の設定、アニメーションの編集。WordPress のプラグインの「状態」（有効・無効は WordPress の値）と、WordPress側の拡張の有効・無効（文の中の説明）は対象外。
+
+**D-219-02 一覧の「有効 / 無効」「操作」の列**（docs/BLOGOS_UI.md 3-6）
+* 一覧の表の、有効・無効の列の見出しは「有効 / 無効」（以前は「有効」）、行ごとのボタンの列の見出しは「操作」（以前は定期実行の「即時実行」、アニメーションの「編集」）にそろえた。定期実行の詳細の表の項目名も「有効 / 無効」にした。
+* この2列は、折り返さない一番狭い幅に固定する（残りの幅はほかの列に回る）。「操作」の列のボタンと「-」は中央揃え。スマホの幅のカードの形では、幅と揃え方は決めない。
+* 部品：見出し・セルの class（list-col-toggle・list-col-actions）。partials/list/sortable-table は列の 'class' で付ける。共通の一覧パネル（partials/list/list-panel）の行ごとの操作の列（rowActions。もとから「操作」）と、教材の見直しの「操作」の列にも同じ class を付けた（AIの費用と残高・記事の詳細・インデックスの状態・カテゴリごとのアイキャッチ・教材の見直し）。
+
+* 実装：resources/views/partials/toggle.blade.php・toggle-state.blade.php（新規）、partials/list/sortable-table・list-panel、scheduled-tasks（index・modal・show・partials/task-row・partials/enabled）、ai/settings/reevaluation-modal、voice/settings-modal、animations/index、materials/reviews（index・partials/article-row）、public/js/animations.js、public/css/blogos.css、public/themes/ironman/css/components/form.css。
+* テスト：ScheduledTaskTest（列の名前・トグルボタン・止められません）、AnimationTest（列の名前・トグルボタン）、VoiceTest、AiBatchTest（トグルボタンの中のチェック）。
+
 | 事項 | 決める時期 |
 | --- | --- |
 | OpenAI APIの契約と、作業ごとの標準モデルの最終決定（3モデルでの比較試験を含む） | AI実行の切り替え処理の実装時 |
